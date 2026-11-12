@@ -1,0 +1,59 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #14233d;
+  background: #f4f6fa;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 280px;
+}
+
+.home {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: clamp(3rem, 10vw, 7rem) 1.5rem;
+}
+
+.eyebrow {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  line-height: 1.15;
+}
+
+.intro {
+  font-size: 1.2rem;
+}
+
+.placeholder {
+  margin-top: 2.5rem;
+  padding: 1.5rem;
+  border: 1px solid #d7deea;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.placeholder h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
+.placeholder p {
+  margin-bottom: 0;
+}
