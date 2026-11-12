@@ -1,0 +1,22 @@
+export const STUDY_LOCATIONS = [
+  'Homer Babbidge Library', 'Student Union', 'Oak Hall',
+  'McHugh Hall', 'School of Business', 'Gentry Building',
+] as const
+export type StudyLocation = (typeof STUDY_LOCATIONS)[number]
+
+export interface StudyGroup {
+  id: string
+  title: string
+  course: string
+  description: string
+  location: StudyLocation
+  startsAt: string
+  endsAt: string
+  capacity: number
+  organizerId: string
+  organizerName: string
+  memberIds: string[]
+}
+
+export type NewStudyGroup = Pick<StudyGroup,
+  'title' | 'course' | 'description' | 'location' | 'startsAt' | 'endsAt' | 'capacity'>

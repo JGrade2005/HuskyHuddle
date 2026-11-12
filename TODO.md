@@ -35,7 +35,7 @@ Build a responsive web application where a student can sign in, create a profile
 
 ### Technical decisions
 
-- [ ] Confirm React and TypeScript for the responsive web interface.
+- [x] Confirm React and TypeScript for the responsive web interface.
 - [ ] Choose a backend: Python Flask or Node.js; record the reasoning.
 - [ ] Choose database and hosting services; compare PostgreSQL and a managed option such as Supabase.
 - [ ] Decide how authentication, the backend, and the database will integrate.
@@ -148,3 +148,36 @@ Schema design begins in Phase 1; this phase completes persistence and integratio
 - How should canceled, completed, or abandoned groups be handled?
 - Who owns each initial task, and what are the milestone dates?
 - Which features should be cut first if the schedule becomes tight?
+
+## Implemented Prototype (Browser-local, No Authentication)
+
+These checkboxes track prototype work only. Backend, security, shared persistence,
+full group editing, and end-to-end verification requirements above remain open.
+
+- [x] Initialize React + TypeScript + Vite with a shared source structure.
+- [x] Display group details with organizer, times, location, and remaining spots.
+- [x] Search groups by course, title, and description; filter by location and date.
+- [x] Create groups with input validation and include the organizer in capacity.
+- [x] Join and leave groups, prevent joining full groups, and show My groups.
+- [x] Allow the demo organizer to cancel their own groups after confirmation.
+- [x] Persist local demo groups and memberships across refreshes in localStorage.
+- [x] Show empty results and input/storage error messages.
+- [x] Document demo limitations, group rules, and a manual walkthrough in README.md.
+
+Next steps: review the prototype together and add group editing,
+then agree on backend storage and identity integration before multi-user use.
+### Mock Account and Map Prototype
+
+- [x] Add a mock login/logout flow without collecting credentials or implementing real authentication.
+- [x] View and edit a browser-local student profile: name, major, academic year, and bio.
+- [x] Preserve demo group ownership and memberships when the profile name changes.
+- [x] Add a large Leaflet/OpenStreetMap campus map with six building-level meeting points.
+- [x] Display open-seat counts and distinguish full/started groups from locations with no matching groups.
+- [x] Connect map selection, group-location pin links, and list filters.
+- [x] Keep availability counts consistent with joins, departures, creation, and cancellation.
+- [x] Preserve existing saved groups and offer additional fictional samples without duplicate IDs.
+- [x] Provide keyboard-accessible location buttons and a fallback when map tiles fail.
+- [x] Verify mock login, profile saving, map/list selection, persistence, and mobile width in headless Chrome.
+
+Real authentication, access controls, shared storage, room availability, and indoor
+floor-plan integration remain unimplemented. Map markers identify buildings only.

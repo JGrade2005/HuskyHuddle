@@ -18,11 +18,7 @@ body {
   min-width: 280px;
 }
 
-.home {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: clamp(3rem, 10vw, 7rem) 1.5rem;
-}
+.home { max-width: 1240px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
 
 .eyebrow {
   font-size: 0.875rem;
@@ -41,19 +37,57 @@ h1 {
   font-size: 1.2rem;
 }
 
-.placeholder {
-  margin-top: 2.5rem;
-  padding: 1.5rem;
-  border: 1px solid #d7deea;
-  border-radius: 0.75rem;
-  background: #fff;
+.site-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem max(1.5rem, calc((100% - 1192px) / 2)); background: #102440; color: white; }
+.brand { color: inherit; font-size: 1.3rem; font-weight: 750; text-decoration: none; }
+.brand span { display: block; font-size: 0.75rem; font-weight: 400; color: #d4dfef; }
+.demo-badge { padding: 0.3rem 0.75rem; border: 1px solid #879cb9; border-radius: 2rem; font-size: 0.8rem; }
+.hero { max-width: 700px; }
+.demo-notice { padding: 1rem; margin: 1.5rem 0 2rem; background: #e6edf7; border-radius: 0.5rem; font-size: 0.875rem; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 2rem; }
+.section-heading, .card-heading, .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.section-heading h2 { margin: 0; }
+.section-heading span, .muted, .field-hint { color: #53627a; }
+.field-hint { font-size: 0.8rem; }
+.panel, .group-card { background: white; border: 1px solid #d7deea; border-radius: 0.75rem; padding: 1.5rem; }
+.view-switch { display: flex; gap: 0.5rem; margin: 1rem 0; }
+.view-switch button { border: 1px solid #b2c0d3; border-radius: 0.5rem; padding: 0.6rem 1rem; background: white; color: #14233d; }
+.view-switch .active { background: #102440; color: white; border-color: #102440; }
+.filters { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; padding: 1rem; }
+.search-field { grid-column: 1 / -1; }
+.filters > button { grid-column: 1 / -1; justify-self: start; }
+label { display: grid; gap: 0.35rem; font-size: 0.875rem; font-weight: 600; }
+input, select, textarea, button { font: inherit; }
+input, select, textarea { width: 100%; min-width: 0; padding: 0.65rem; color: #14233d; border: 1px solid #a9b7ca; border-radius: 0.4rem; background: white; }
+textarea { resize: vertical; }
+button { cursor: pointer; }
+.button { border: 1px solid #173b68; border-radius: 0.4rem; background: #173b68; color: white; padding: 0.65rem 1rem; font-weight: 600; }
+.button:hover:not(:disabled) { background: #102440; color: white; }
+.button.secondary { background: white; color: #173b68; }
+button:disabled { cursor: not-allowed; opacity: 0.55; }
+:focus-visible { outline: 3px solid #b35d00; outline-offset: 3px; }
+.group-list { display: grid; gap: 1rem; }
+.group-card h3 { margin: 0.9rem 0 0.5rem; font-size: 1.25rem; overflow-wrap: anywhere; }
+.description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.badge { background: #edf2f9; color: #173b68; padding: 0.2rem 0.6rem; border-radius: 0.35rem; font-size: 0.8rem; font-weight: 700; overflow-wrap: anywhere; }
+.membership { color: #21633f; font-size: 0.8rem; font-weight: 700; }
+dl { font-size: 0.875rem; }
+dl > div { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 0.5rem; margin: 0.5rem 0; }
+dt { color: #53627a; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.card-footer { border-top: 1px solid #e3e8f0; padding-top: 1rem; font-size: 0.875rem; }
+.create-panel h2 { margin-top: 0; }
+.create-panel form { display: grid; gap: 1rem; }
+.create-panel .field-hint, .success:empty { margin: 0; }
+.success { color: #21633f; font-size: 0.875rem; }
+.error { color: #922c25; background: #fff0ed; border: 1px solid #e8b9b3; border-radius: 0.4rem; padding: 0.75rem; }
+.empty { text-align: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 900px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
 }
-
-.placeholder h2 {
-  margin-top: 0;
-  font-size: 1.25rem;
-}
-
-.placeholder p {
-  margin-bottom: 0;
+@media (max-width: 480px) {
+  .home { padding: 2rem 1rem; }
+  .site-header { padding: 1rem; }
+  .filters { grid-template-columns: minmax(0, 1fr); }
+  .panel, .group-card { padding: 1rem; }
 }
