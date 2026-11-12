@@ -139,11 +139,14 @@ Schema design begins in Phase 1; this phase completes persistence and integratio
 - [ ] Evaluate 3D maps only if time and reliable source material allow.
 - [ ] Evaluate a mobile app after validating the responsive web experience.
 
+More proposed stretch goals, including safety items that may belong in the MVP, are in `docs/ideas/stretch-goals.md`.
+
 ## Open Planning Questions
 
 - Which authentication method can the team actually access and deploy?
 - What minimum student information should be stored and displayed?
 - Which campus locations should be included in the first release?
+- Should groups record a room or spot inside the building, with a booked, not confirmed, or meetup status? See `docs/ideas/room-locations.md`.
 - Should overlapping group memberships or meetings be allowed?
 - How should canceled, completed, or abandoned groups be handled?
 - Who owns each initial task, and what are the milestone dates?
