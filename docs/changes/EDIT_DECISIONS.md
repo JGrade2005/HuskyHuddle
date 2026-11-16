@@ -92,3 +92,37 @@ The header "Husky Huddle" was `<a href="#main" onClick=...>`, which screen reade
 - Brand element: keep it as a button, or return to a link without the click handler?
 - Should the three CSS specificity warnings be fixed, or the rule turned off?
 - Should CI enforce `npm run check`? Once enabled, unformatted code will fail CI.
+
+## 2026-11-16: Continuous integration
+
+**Branch:** `feature/ci-workflow`  
+**Trello card:** Draft the architecture and initialize the repository  
+**Status:** Applied on the branch, awaiting team review
+
+### Summary
+
+**Added:** `.github/workflows/ci.yml`
+
+GitHub Actions now checks every push and pull request to `dev` and `main`. No application code changed.
+
+### Steps
+
+1. Install with `npm ci` on Node 24 (read from `.nvmrc`). This catches lockfile problems like the one fixed above.
+2. Lint, format, and import order with `npx biome ci .`. Warnings, such as the three CSS specificity warnings, do not fail the run.
+3. Type-check and build the frontend with `npm run build`.
+4. Type-check the server with `npm run typecheck:server`.
+5. Smoke test: start the API and confirm `GET /api/health` returns `{"status":"ok"}` within 10 seconds.
+
+### Decisions
+
+- **CI enforces formatting.** This answers the open question above: unformatted code fails CI. Run `npm run format` before pushing.
+- **Read-only permissions:** the workflow can read the repository but not change it.
+- **Cancel outdated runs:** a new push to the same branch cancels the older run.
+- **10 minute timeout:** a stuck run cannot use unlimited CI minutes.
+- **Action versions:** `actions/checkout@v7` and `actions/setup-node@v7`, the latest major versions at the time of writing.
+
+### Not covered
+
+- **Requiring CI to pass before merging** is a repository setting (branch protection), not a file. A repository admin can enable it under Settings, Branches after the first successful run.
+- **No automated tests yet.** Add a test step when the team adds tests.
+- **No deployment.** Hosting is still being decided in `docs/planning/TECH_STACK_DECISIONS.md`.
