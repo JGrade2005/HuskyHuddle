@@ -126,3 +126,39 @@ GitHub Actions now checks every push and pull request to `dev` and `main`. No ap
 - **Requiring CI to pass before merging** is a repository setting (branch protection), not a file. A repository admin can enable it under Settings, Branches after the first successful run.
 - **No automated tests yet.** Add a test step when the team adds tests.
 - **No deployment.** Hosting is still being decided in `docs/planning/TECH_STACK_DECISIONS.md`.
+
+## 2026-11-16: CI merge rule (team rule instead of branch protection)
+
+**Branch:** `feature/ci-workflow`  
+**Status:** Applied, merge into `dev` through a follow-up pull request
+
+### Problem
+
+CI reports a pass or fail check, but GitHub only blocks merging on a failing check when branch protection or a ruleset requires it. On GitHub Free, those settings are only enforced on public repositories. This repository is private and owned by a free personal account, so required checks are not available.
+
+### Options considered
+
+1. **Free GitHub Pro through the GitHub Student Developer Pack.** Enables branch protection on private repositories. The repository owner must apply, since protection depends on the owner's plan.
+2. **Make the repository public.** Branch protection then works for free. Requires checking course policy and that no private material, such as real environment values or restricted floor plans, is committed.
+3. **Team rule without enforcement.** CI still runs and shows results, and the team agrees not to merge failing pull requests.
+
+### Decision
+
+**Option 3.** It costs nothing and does not wait on approvals or policy checks.
+
+The rule: **never merge a pull request into `main` while its CI check is failing.** Avoid merging failing pull requests into `dev` too. If one is merged, fix `dev` before it goes into `main`.
+
+The middle-ground setup was considered as the target once enforcement is available: require a pull request and a passing `check` on `main` only, and keep `dev` flexible.
+
+### Where it is recorded
+
+- `README.md`, "Working together": the rule and the commands to run before opening a pull request (`npm run format`, `npm run check`, `npm run build`). The file keeps its existing UTF-16 encoding.
+- `agenticLibrary/AGENTS.md`, new "Verification and Merging" section: the same rule for AI assistants, which must not merge or recommend merging a failing pull request into `main`.
+
+### Follow-up
+
+- The repository owner may apply for the Student Developer Pack. If approved, add a branch protection rule for `main` (Settings, Branches): require a pull request and the `check` status, then update this record.
+
+### Process note
+
+The README and AGENTS.md commit was pushed after the CI pull request had already been merged, so it stayed on `feature/ci-workflow` and did not reach `dev`. A merged pull request does not pick up later pushes. It needs a second pull request into `dev`. Push all commits before merging, or start a new branch for follow-up changes.
