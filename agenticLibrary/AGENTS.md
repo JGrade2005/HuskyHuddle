@@ -48,6 +48,12 @@ When working outside Python, briefly note any concept that differs meaningfully 
 3. Make focused changes; don't rewrite unrelated code
 4. Consider edge cases before finalizing
 
+## Verification and Merging
+- Before proposing a commit or pull request, run `npm run format`, then `npm run check`, `npm run build`, and `npm run typecheck:server`
+- CI (GitHub Actions) runs these checks on every push and pull request to `dev` and `main`
+- **Never merge, or recommend merging, a pull request into `main` while its CI check is failing.** This is a team rule because GitHub cannot enforce it on our current plan
+- Avoid merging failing pull requests into `dev`; if one is merged, fix `dev` before it goes into `main`
+
 ## Response Format
 1. **Approach** – 1–3 sentences
 2. **Code**
