@@ -51,6 +51,10 @@ h1 {
   color: white;
 }
 .brand {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
   color: inherit;
   font-size: 1.3rem;
   font-weight: 750;

@@ -54,23 +54,27 @@ export default function App() {
             Skip to content
           </a>
           <header className="site-header">
-            <a className="brand" href="#main" onClick={() => setPage('discover')}>
+            <button type="button" className="brand" onClick={() => setPage('discover')}>
               Husky Huddle<span>UConn study groups</span>
-            </a>
+            </button>
             <nav className="header-nav" aria-label="Main navigation">
               <button
+                type="button"
                 aria-current={page === 'discover' ? 'page' : undefined}
                 onClick={() => setPage('discover')}
               >
                 Explore campus
               </button>
               <button
+                type="button"
                 aria-current={page === 'profile' ? 'page' : undefined}
                 onClick={() => setPage('profile')}
               >
                 My profile
               </button>
-              <button onClick={() => changeSession(false)}>Sign out</button>
+              <button type="button" onClick={() => changeSession(false)}>
+                Sign out
+              </button>
             </nav>
             <span className="demo-badge">{profile.name} / Demo</span>
           </header>

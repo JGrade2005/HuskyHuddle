@@ -64,7 +64,7 @@ export default function HomePage({ studyGroups, profileName }: HomePageProps) {
           Local demo: sample groups are fictional. Your profile and memberships stay in this
           browser.
         </span>
-        <button className="text-button" onClick={addSamples}>
+        <button type="button" className="text-button" onClick={addSamples}>
           Add missing sample groups
         </button>
       </div>
@@ -87,6 +87,7 @@ export default function HomePage({ studyGroups, profileName }: HomePageProps) {
           </div>
           <div className="view-switch" role="group" aria-label="Group view">
             <button
+              type="button"
               className={!mine ? 'active' : ''}
               aria-pressed={!mine}
               onClick={() => setMine(false)}
@@ -94,6 +95,7 @@ export default function HomePage({ studyGroups, profileName }: HomePageProps) {
               Discover
             </button>
             <button
+              type="button"
               className={mine ? 'active' : ''}
               aria-pressed={mine}
               onClick={() => setMine(true)}
@@ -124,7 +126,7 @@ export default function HomePage({ studyGroups, profileName }: HomePageProps) {
               Meeting date
               <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
             </label>
-            <button className="button secondary" onClick={clearFilters}>
+            <button type="button" className="button secondary" onClick={clearFilters}>
               Clear filters
             </button>
           </div>

@@ -29,7 +29,7 @@ export default function LoginPage({ name, onLogin }: LoginPageProps) {
             <span>Local demo account</span>
           </div>
         </div>
-        <button className="button" onClick={onLogin}>
+        <button type="button" className="button" onClick={onLogin}>
           Enter demo
         </button>
         <p className="field-hint">

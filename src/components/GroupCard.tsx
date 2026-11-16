@@ -43,6 +43,7 @@ export default function GroupCard({
           <dt>Where</dt>
           <dd>
             <button
+              type="button"
               className="location-link"
               onClick={() => onViewLocation(group.location)}
               aria-label={`View ${group.location} on the map`}
@@ -87,11 +88,12 @@ export default function GroupCard({
           {ended ? 'Meeting ended' : started ? 'Meeting started' : 'Upcoming'}
         </span>
         {organizer ? (
-          <button className="button secondary" onClick={cancel}>
+          <button type="button" className="button secondary" onClick={cancel}>
             Cancel group
           </button>
         ) : (
           <button
+            type="button"
             className={`button ${joined ? 'secondary' : ''}`}
             disabled={started || (!joined && spots === 0)}
             onClick={() => onMembershipChange(group.id)}

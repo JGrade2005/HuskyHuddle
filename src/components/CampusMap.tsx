@@ -112,7 +112,7 @@ export default function CampusMap({
           <p className="eyebrow">Explore Storrs</p>
           <h2 id="map-heading">Find a place to huddle</h2>
         </div>
-        <button className="button secondary" onClick={resetMap}>
+        <button type="button" className="button secondary" onClick={resetMap}>
           Show campus
         </button>
       </div>
@@ -147,6 +147,7 @@ export default function CampusMap({
       <div className="location-strip" role="group" aria-label="Campus meeting locations">
         {spots.map((spot) => (
           <button
+            type="button"
             key={spot.name}
             className={`location-option ${selectedLocation === spot.name ? 'selected' : ''}`}
             aria-pressed={selectedLocation === spot.name}
