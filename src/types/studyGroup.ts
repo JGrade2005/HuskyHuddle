@@ -1,6 +1,10 @@
 export const STUDY_LOCATIONS = [
-  'Homer Babbidge Library', 'Student Union', 'Oak Hall',
-  'McHugh Hall', 'School of Business', 'Gentry Building',
+  'Homer Babbidge Library',
+  'Student Union',
+  'Oak Hall',
+  'McHugh Hall',
+  'School of Business',
+  'Gentry Building',
 ] as const
 export type StudyLocation = (typeof STUDY_LOCATIONS)[number]
 
@@ -18,5 +22,7 @@ export interface StudyGroup {
   memberIds: string[]
 }
 
-export type NewStudyGroup = Pick<StudyGroup,
-  'title' | 'course' | 'description' | 'location' | 'startsAt' | 'endsAt' | 'capacity'>
+export type NewStudyGroup = Pick<
+  StudyGroup,
+  'title' | 'course' | 'description' | 'location' | 'startsAt' | 'endsAt' | 'capacity'
+>
