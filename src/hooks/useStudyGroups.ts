@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { createExamples, createGroup, DEMO_STUDENT, loadGroups, saveGroups, toggleMembership, validateGroup } from '../services/studyGroups'
+import {
+  createExamples,
+  createGroup,
+  DEMO_STUDENT,
+  loadGroups,
+  saveGroups,
+  toggleMembership,
+  validateGroup,
+} from '../services/studyGroups'
 import type { NewStudyGroup, StudyGroup } from '../types/studyGroup'
 
 export function useStudyGroups(organizerName = DEMO_STUDENT.name) {
@@ -9,7 +17,9 @@ export function useStudyGroups(organizerName = DEMO_STUDENT.name) {
     const saved = saveGroups(groups)
     setState({
       groups,
-      warning: saved ? '' : 'Changes are available for this session only. Browser storage is unavailable or full.',
+      warning: saved
+        ? ''
+        : 'Changes are available for this session only. Browser storage is unavailable or full.',
     })
   }
 
@@ -21,11 +31,13 @@ export function useStudyGroups(organizerName = DEMO_STUDENT.name) {
   }
 
   function changeMembership(id: string) {
-    persist(state.groups.map((group) => group.id === id ? toggleMembership(group) : group))
+    persist(state.groups.map((group) => (group.id === id ? toggleMembership(group) : group)))
   }
 
   function cancelGroup(id: string) {
-    persist(state.groups.filter((group) => group.id !== id || group.organizerId !== DEMO_STUDENT.id))
+    persist(
+      state.groups.filter((group) => group.id !== id || group.organizerId !== DEMO_STUDENT.id),
+    )
   }
 
   function addSamples() {

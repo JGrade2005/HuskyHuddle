@@ -6,10 +6,17 @@
   "engines": {
     "node": ">=24.11.0 <25"
   },
+  "workspaces": [
+    "server"
+  ],
   "scripts": {
     "dev": "vite",
+    "dev:server": "npm run dev -w server",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck:server": "npm run typecheck -w server",
+    "check": "biome check .",
+    "format": "biome check --write ."
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -17,6 +24,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.8",
     "@types/leaflet": "^1.9.21",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

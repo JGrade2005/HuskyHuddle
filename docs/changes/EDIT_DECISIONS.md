@@ -1,0 +1,94 @@
+# Edit Decisions
+
+Records code edits that affect files owned by other team members, and why they were made. Add a new dated section for each change set.
+
+## 2026-11-16: Repository scaffold, linting, and formatting
+
+**Branch:** `feature/architecture-scaffold`  
+**Trello card:** Draft the architecture and initialize the repository  
+**Status:** Applied on the branch, awaiting team review
+
+### Summary
+
+- Fixed the lockfile so `npm ci` works on Linux and in CI.
+- Added an Express backend workspace in `server/`.
+- Added Biome for linting and formatting, with environment templates and a Node version file.
+- Applied Biome's lint fixes and formatting to the existing frontend in `src/`.
+
+No feature behavior changed. `npm run build`, the server type check, and `npm run check` all pass.
+
+### 1. Lockfile fix
+
+**Changed:** `package-lock.json`
+
+`npm ci` failed on Linux because the lockfile was missing `@emnapi/core` and `@emnapi/runtime`, which Vite's bundler needs on that platform. The lockfile was likely generated on Windows. Running `npm install` added only those entries. The README setup step and CI depend on `npm ci`, so this was required.
+
+### 2. Backend workspace
+
+**Added:** `server/` (`package.json`, `tsconfig.json`, `.env.example`, `src/index.ts`, `src/app.ts`, `src/config.ts`)  
+**Changed:** root `package.json` (`workspaces`, new scripts), `vite.config.ts` (dev proxy)
+
+- Follows `docs/planning/TECH_STACK_DECISIONS.md`: Node.js, Express, TypeScript.
+- **npm workspace:** the frontend stays at the repository root so no existing `src/` files moved. One `npm ci` installs both parts with a single lockfile.
+- **No build step:** Node 24 runs TypeScript files directly by removing type annotations. `tsc --noEmit` still type-checks. Consequence: the server must use only syntax that can be removed, such as no `enum` (enforced by `erasableSyntaxOnly`).
+- **Initial routes:** `GET /api/health` returns `{ "status": "ok" }`. Unknown routes and invalid JSON return the shared error shape `{ "error": { "code", "message" } }`.
+- **Dev proxy:** Vite forwards `/api` to `http://localhost:3000`, so the frontend needs no CORS setup in development.
+
+New scripts:
+
+| Script | Purpose |
+|---|---|
+| `npm run dev:server` | Start the API with auto-restart |
+| `npm run typecheck:server` | Type-check the API |
+| `npm run check` | Lint, format check, and import order (Biome) |
+| `npm run format` | Apply Biome fixes and formatting |
+
+### 3. Environment templates and Node version
+
+**Added:** `.env.example`, `server/.env.example`, `.nvmrc`
+
+- Templates contain placeholders only. Real values go in `.env.local` and `server/.env`, which `.gitignore` already excludes.
+- Supabase variables are listed but not used yet.
+- The service role key is only in the server template, because it bypasses database security rules. Every `VITE_` variable is visible in the browser.
+- `.nvmrc` pins Node 24 to match `engines` in `package.json`. Run `nvm use` in the project folder.
+
+### 4. Biome instead of ESLint and Prettier
+
+**Added:** `biome.json`, `@biomejs/biome` (exact version 2.6.8)
+
+ESLint needs `typescript-eslint` to understand TypeScript. That package supports TypeScript up to 6.0, and this project uses TypeScript 7, which has no JavaScript API for linters to use. Biome does not depend on the TypeScript package and handles linting, formatting, and import sorting in one tool.
+
+Configuration choices:
+
+- **Matches the existing code style:** 2 spaces, single quotes, no semicolons, trailing commas, 100 character lines.
+- **Markdown excluded:** Biome does not reformat documentation, including `TODO.md` and teammates' docs.
+- **`resources/` and `agenticLibrary/` excluded:** not source code.
+- **Rule turned off: `a11y/useSemanticElements`.** It asks to replace `<div role="group">` and `<div role="region">` with `<fieldset>` and `<section>`. The current markup is valid and accessible. Switching to `<fieldset>` adds browser default borders and padding, which would change the layout.
+
+### 5. Lint fixes in existing frontend code
+
+**Missing `type="button"` (13 buttons):** `App.tsx` (3), `CampusMap.tsx` (2), `GroupCard.tsx` (3), `HomePage.tsx` (4), `LoginPage.tsx` (1).  
+A `<button>` without a type defaults to `submit` and would submit any form it ends up inside. None of these buttons are inside a form today, so behavior is unchanged.
+
+**Brand link changed to a button:** `App.tsx`, `global.css`  
+The header "Husky Huddle" was `<a href="#main" onClick=...>`, which screen readers announce as a link but which acts as a button by switching to the Discover page. It is now `<button type="button">`. CSS resets for padding, border, background, and text alignment keep it looking the same.
+
+- **Behavior difference:** the old link also jumped to `#main`. The button only switches pages, and the existing page-change effect scrolls to the top.
+- **For the owner:** confirm the header looks and behaves as intended.
+
+**Left as warnings (3):** `noDescendingSpecificity` in `demo.css` line 121 and `global.css` lines 59 and 62. A less specific CSS selector appears after a more specific one for the same elements. These do not fail CI. Whoever owns the styles should review them.
+
+### 6. Formatting and import order
+
+**Changed:** all 15 TypeScript and CSS files in `src/`, plus `vite.config.ts`
+
+- Biome reformatted long single-line JSX and CSS rules (76 lines were over 100 characters) and sorted `import` statements alphabetically.
+- These are whitespace and ordering changes only. This accounts for most of the roughly 2,300-line diff.
+- **Merge impact:** teammates with open branches that edit `src/` may see conflicts. To resolve, merge or rebase onto this branch, keep their own changes, then run `npm run format` to reapply formatting.
+
+### Open questions for the team
+
+- Is reformatting all of `src/` in one change acceptable, or should it wait until open branches are merged?
+- Brand element: keep it as a button, or return to a link without the click handler?
+- Should the three CSS specificity warnings be fixed, or the rule turned off?
+- Should CI enforce `npm run check`? Once enabled, unformatted code will fail CI.

@@ -12,7 +12,7 @@
   color: #d4dfef;
 }
 
-.header-nav button[aria-current='page'],
+.header-nav button[aria-current="page"],
 .header-nav button:hover {
   background: #294563;
   color: white;
@@ -27,8 +27,12 @@
   padding: 0.75rem;
 }
 
-.skip-link:focus { top: 1rem; }
-.global-notice { margin: 1rem; }
+.skip-link:focus {
+  top: 1rem;
+}
+.global-notice {
+  margin: 1rem;
+}
 
 .demo-notice {
   display: flex;
@@ -69,8 +73,13 @@
   color: #53627a;
 }
 
-.login-card { max-width: 460px; padding: 2rem; }
-.login-card .button { width: 100%; }
+.login-card {
+  max-width: 460px;
+  padding: 2rem;
+}
+.login-card .button {
+  width: 100%;
+}
 
 .demo-account {
   display: flex;
@@ -83,7 +92,11 @@
   overflow-wrap: anywhere;
 }
 
-.demo-account div span { display: block; font-size: 0.8rem; color: #53627a; }
+.demo-account div span {
+  display: block;
+  font-size: 0.8rem;
+  color: #53627a;
+}
 
 .avatar {
   flex-shrink: 0;
@@ -98,14 +111,36 @@
   font-weight: 700;
 }
 
-.avatar.large { width: 80px; height: 80px; font-size: 2rem; }
-.profile-layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 2rem; align-items: start; }
-.profile-summary h1 { font-size: 2rem; overflow-wrap: anywhere; }
-.profile-summary p { overflow-wrap: anywhere; }
-.profile-form { display: grid; gap: 1rem; }
+.avatar.large {
+  width: 80px;
+  height: 80px;
+  font-size: 2rem;
+}
+.profile-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 2rem;
+  align-items: start;
+}
+.profile-summary h1 {
+  font-size: 2rem;
+  overflow-wrap: anywhere;
+}
+.profile-summary p {
+  overflow-wrap: anywhere;
+}
+.profile-form {
+  display: grid;
+  gap: 1rem;
+}
 
-.map-section { margin-bottom: 2.5rem; scroll-margin-top: 1rem; }
-.map-section .eyebrow { margin: 0 0 0.25rem; }
+.map-section {
+  margin-bottom: 2.5rem;
+  scroll-margin-top: 1rem;
+}
+.map-section .eyebrow {
+  margin: 0 0 0.25rem;
+}
 
 .campus-map {
   height: 540px;
@@ -117,12 +152,32 @@
   font-family: inherit;
 }
 
-.map-legend { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 1rem 0; font-size: 0.8rem; }
-.map-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
-.legend-dot { width: 10px; height: 10px; border-radius: 50%; }
-.legend-dot.open { background: #26734f; }
-.legend-dot.full { background: #9b5b1e; }
-.legend-dot.quiet { background: #60718a; }
+.map-legend {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+  font-size: 0.8rem;
+}
+.map-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.legend-dot.open {
+  background: #26734f;
+}
+.legend-dot.full {
+  background: #9b5b1e;
+}
+.legend-dot.quiet {
+  background: #60718a;
+}
 
 .campus-marker {
   display: grid;
@@ -138,10 +193,19 @@
   font-weight: 750;
 }
 
-.campus-marker.open { background: #26734f; }
-.campus-marker.full { background: #9b5b1e; }
-.campus-marker.selected { outline: 4px solid #102440; outline-offset: 2px; }
-.campus-marker-container:focus-visible { outline-offset: 5px; }
+.campus-marker.open {
+  background: #26734f;
+}
+.campus-marker.full {
+  background: #9b5b1e;
+}
+.campus-marker.selected {
+  outline: 4px solid #102440;
+  outline-offset: 2px;
+}
+.campus-marker-container:focus-visible {
+  outline-offset: 5px;
+}
 
 .location-strip {
   display: grid;
@@ -163,9 +227,19 @@
   font-size: 0.875rem;
 }
 
-.location-option svg { flex-shrink: 0; }
-.location-option small { display: block; color: #53627a; margin-top: 0.15rem; }
-.location-option.selected { background: #e3edf8; border-color: #173b68; box-shadow: inset 0 0 0 1px #173b68; }
+.location-option svg {
+  flex-shrink: 0;
+}
+.location-option small {
+  display: block;
+  color: #53627a;
+  margin-top: 0.15rem;
+}
+.location-option.selected {
+  background: #e3edf8;
+  border-color: #173b68;
+  box-shadow: inset 0 0 0 1px #173b68;
+}
 
 .location-link {
   display: inline-flex;
@@ -180,30 +254,62 @@
   text-underline-offset: 3px;
 }
 
-.location-link svg { flex-shrink: 0; }
+.location-link svg {
+  flex-shrink: 0;
+}
 
 @media (max-width: 900px) {
-  .site-header { flex-wrap: wrap; }
-  .demo-badge { overflow-wrap: anywhere; }
-  .login-layout { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .login-card { max-width: none; }
-  .profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .site-header {
+    flex-wrap: wrap;
+  }
+  .demo-badge {
+    overflow-wrap: anywhere;
+  }
+  .login-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .login-card {
+    max-width: none;
+  }
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 600px) {
-  .location-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .campus-map { height: 420px; }
-  .header-nav { order: 3; width: 100%; }
-  .site-header .demo-badge { max-width: 45%; }
-  .hero h1 { font-size: 2rem; }
-  .hero .intro { font-size: 1rem; }
-  .demo-notice { margin: 1rem 0 1.5rem; }
+  .location-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .campus-map {
+    height: 420px;
+  }
+  .header-nav {
+    order: 3;
+    width: 100%;
+  }
+  .site-header .demo-badge {
+    max-width: 45%;
+  }
+  .hero h1 {
+    font-size: 2rem;
+  }
+  .hero .intro {
+    font-size: 1rem;
+  }
+  .demo-notice {
+    margin: 1rem 0 1.5rem;
+  }
 }
 
 @media (max-width: 360px) {
-  .location-strip { grid-template-columns: minmax(0, 1fr); }
+  .location-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
+  html {
+    scroll-behavior: auto;
+  }
 }
