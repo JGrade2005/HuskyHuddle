@@ -22,7 +22,7 @@ Build a responsive web application where a student can sign in, create a profile
 
 ### Requirements and scope
 
-- [ ] Review and approve the MVP as a team.
+- [x] Review and approve the MVP as a team.
 - [ ] Define primary user stories and acceptance criteria for signing in, editing a profile, finding a group, creating a group, joining, and leaving.
 - [ ] Decide whether the first release is limited to verified UConn students and how eligibility will be verified.
 - [ ] Investigate official UConn sign-in access, approval requirements, and feasibility; document a fallback authentication approach.
@@ -51,12 +51,11 @@ Build a responsive web application where a student can sign in, create a profile
 - [ ] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens.
 - [ ] Plan navigation and layouts for desktop and mobile browsers.
 - [ ] Review the main user flows for clarity and accessibility.
-- [ ] Expand `README.md` with the project overview, team, chosen stack, and setup instructions as decisions are made.
-- [ ] Create `AGENTS.md` with reusable AI instructions, coding conventions, verification expectations, and rules for protecting secrets.
-- [ ] Create `LOG.md` to record meaningful code and project updates.
-- [ ] Set up a Trello board with backlog, ready, in progress, review, and done columns.
-- [ ] Agree on feature branch names, pull request expectations, and peer review responsibilities.
-- [ ] Configure branch protection and required checks where repository settings permit.
+- [x] Expand `README.md` with the project overview, team, chosen stack, and setup instructions as decisions are made.
+- [x] Create `AGENTS.md` with reusable AI instructions, coding conventions, verification expectations, and rules for protecting secrets.
+- [x] Create `LOG.md` to record meaningful code and project updates.
+- [x] Set up a Trello board with backlog, ready, in progress, review, and done columns.
+- [x] Agree on feature branch names, pull request expectations, and peer review responsibilities.
 - [ ] Initialize the application structure, dependency management, environment variable template, formatting, linting, and basic CI.
 
 **Phase exit:** The team has agreed on MVP requirements, architecture, screen sketches, task ownership, and a runnable project skeleton.
