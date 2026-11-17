@@ -92,3 +92,73 @@ The header "Husky Huddle" was `<a href="#main" onClick=...>`, which screen reade
 - Brand element: keep it as a button, or return to a link without the click handler?
 - Should the three CSS specificity warnings be fixed, or the rule turned off?
 - Should CI enforce `npm run check`? Once enabled, unformatted code will fail CI.
+
+## 2026-11-16: Continuous integration
+
+**Branch:** `feature/ci-workflow`  
+**Trello card:** Draft the architecture and initialize the repository  
+**Status:** Applied on the branch, awaiting team review
+
+### Summary
+
+**Added:** `.github/workflows/ci.yml`
+
+GitHub Actions now checks every push and pull request to `dev` and `main`. No application code changed.
+
+### Steps
+
+1. Install with `npm ci` on Node 24 (read from `.nvmrc`). This catches lockfile problems like the one fixed above.
+2. Lint, format, and import order with `npx biome ci .`. Warnings, such as the three CSS specificity warnings, do not fail the run.
+3. Type-check and build the frontend with `npm run build`.
+4. Type-check the server with `npm run typecheck:server`.
+5. Smoke test: start the API and confirm `GET /api/health` returns `{"status":"ok"}` within 10 seconds.
+
+### Decisions
+
+- **CI enforces formatting.** This answers the open question above: unformatted code fails CI. Run `npm run format` before pushing.
+- **Read-only permissions:** the workflow can read the repository but not change it.
+- **Cancel outdated runs:** a new push to the same branch cancels the older run.
+- **10 minute timeout:** a stuck run cannot use unlimited CI minutes.
+- **Action versions:** `actions/checkout@v7` and `actions/setup-node@v7`, the latest major versions at the time of writing.
+
+### Not covered
+
+- **Requiring CI to pass before merging** is a repository setting (branch protection), not a file. A repository admin can enable it under Settings, Branches after the first successful run.
+- **No automated tests yet.** Add a test step when the team adds tests.
+- **No deployment.** Hosting is still being decided in `docs/planning/TECH_STACK_DECISIONS.md`.
+
+## 2026-11-16: CI merge rule (team rule instead of branch protection)
+
+**Branch:** `feature/ci-workflow`  
+**Status:** Applied, merge into `dev` through a follow-up pull request
+
+### Problem
+
+CI reports a pass or fail check, but GitHub only blocks merging on a failing check when branch protection or a ruleset requires it. On GitHub Free, those settings are only enforced on public repositories. This repository is private and owned by a free personal account, so required checks are not available.
+
+### Options considered
+
+1. **Free GitHub Pro through the GitHub Student Developer Pack.** Enables branch protection on private repositories. The repository owner must apply, since protection depends on the owner's plan.
+2. **Make the repository public.** Branch protection then works for free. Requires checking course policy and that no private material, such as real environment values or restricted floor plans, is committed.
+3. **Team rule without enforcement.** CI still runs and shows results, and the team agrees not to merge failing pull requests.
+
+### Decision
+
+**Option 3.** It costs nothing and does not wait on approvals or policy checks.
+
+The rule: **never merge a pull request into `main` while its CI check is failing.** Avoid merging failing pull requests into `dev` too. If one is merged, fix `dev` before it goes into `main`.
+
+The middle-ground setup was considered as the target once enforcement is available: require a pull request and a passing `check` on `main` only, and keep `dev` flexible.
+
+### Where it is recorded
+
+- `README.md`, "Working together": the rule and the commands to run before opening a pull request (`npm run format`, `npm run check`, `npm run build`). The file keeps its existing UTF-16 encoding.
+- `agenticLibrary/AGENTS.md`, new "Verification and Merging" section: the same rule for AI assistants, which must not merge or recommend merging a failing pull request into `main`.
+
+### Follow-up
+
+- The repository owner may apply for the Student Developer Pack. If approved, add a branch protection rule for `main` (Settings, Branches): require a pull request and the `check` status, then update this record.
+
+### Process note
+
+The README and AGENTS.md commit was pushed after the CI pull request had already been merged, so it stayed on `feature/ci-workflow` and did not reach `dev`. A merged pull request does not pick up later pushes. It needs a second pull request into `dev`. Push all commits before merging, or start a new branch for follow-up changes.
