@@ -2,6 +2,20 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-11-16: Planning docs aligned with MVP requirements
+
+**By:** zhaoh-li
+
+- Merged `main` into the `dev` line so `docs/mvp-requirements/mvp.md` (card 1, pushed directly to `main`) is included.
+- Updated `ARCHITECTURE.md`, `SCHEMA.md`, and `API.md` to follow its rules:
+  - groups expire at their start time
+  - joining or leaving twice is safe, with no error
+  - only upcoming groups can be cancelled
+  - members see a roster, and no account ids are sent to other students
+  - cancelled and expired groups are visible only to current members
+  - description is optional, and times display in UConn local time
+- New open questions: group end time, group editing, and required profile fields, where `mvp.md` and `TODO.md` differ.
+
 ## 2026-11-16: Architecture plan, repository scaffold, and CI
 
 **By:** zhaoh-li, Trello card "Draft the architecture and initialize the repository"
