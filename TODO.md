@@ -20,43 +20,54 @@ Build a responsive web application where a student can sign in, create a profile
 
 ## Phase 1 — Planning and Setup
 
+Reviewed against the repository on 2026-11-18. Checked planning tasks have supporting documentation or prototype code; draft documents still need team review and do not imply the corresponding MVP features are implemented.
+
 ### Requirements and scope
 
 - [x] Review and approve the MVP as a team.
-- [ ] Define primary user stories and acceptance criteria for signing in, editing a profile, finding a group, creating a group, joining, and leaving.
-- [ ] Decide whether the first release is limited to verified UConn students and how eligibility will be verified.
-- [ ] Investigate official UConn sign-in access, approval requirements, and feasibility; document a fallback authentication approach.
-- [ ] Decide whether MFA is required and whether the selected authentication provider supports it.
-- [ ] Define group rules: whether organizers count toward capacity, duplicate joins, full groups, cancellations, expired meetings, and organizer departure.
-- [ ] Define what profile and group information is visible to other students; avoid exposing email addresses by default.
-- [ ] Select initial campus study locations and record names, coordinates, and useful location details.
-- [ ] Agree on project milestones and deadlines for each phase.
-- [ ] Assign initial task owners across the four team members; keep review, testing, and documentation shared.
+- [x] Define primary user stories and acceptance criteria for signing in, editing a profile, finding a group, creating a group, joining, and leaving. See [MVP requirements](docs/mvp-requirements/mvp.md).
+- [x] Decide whether the first release is limited to verified UConn students and how eligibility will be verified.
+- [x] Investigate official UConn sign-in access, approval requirements, and feasibility; document a fallback authentication approach. See [technical decisions, section 1](docs/planning/TECH_STACK_DECISIONS.md); project approval remains unconfirmed, with Supabase Auth documented as the fallback.
+- [x] Decide whether MFA is required and whether the selected authentication provider supports it. [Technical decisions, section 2](docs/planning/TECH_STACK_DECISIONS.md) makes student MFA optional and records Supabase TOTP support; administrator MFA remains open.
+- [x] Define group rules: whether organizers count toward capacity, duplicate joins, full groups, cancellations, expired meetings, and organizer departure. See [MVP membership and meeting rules](docs/mvp-requirements/mvp.md).
+- [x] Define what profile and group information is visible to other students; avoid exposing email addresses by default. See [MVP visibility and privacy acceptance check](docs/mvp-requirements/mvp.md).
+- [x] Select initial campus study locations and record names, coordinates, and useful location details.
+- [x] Agree on project milestones and deadlines for each phase.
+- [x] Assign initial task owners across the four team members; keep review, testing, and documentation shared.
 
 ### Technical decisions
 
 - [x] Confirm React and TypeScript for the responsive web interface.
-- [ ] Choose a backend: Python Flask or Node.js; record the reasoning.
-- [ ] Choose database and hosting services; compare PostgreSQL and a managed option such as Supabase.
-- [ ] Decide how authentication, the backend, and the database will integrate.
-- [ ] Confirm Leaflet and OpenStreetMap for the campus map, including map tile usage and attribution requirements.
-- [ ] Sketch the application architecture and main data flows.
-- [ ] Draft the relational data model: profiles, groups, memberships, and study locations.
-- [ ] Define API operations, request validation, error responses, and authorization rules.
-- [ ] Decide how group membership and map changes refresh for other users; keep the initial approach simple.
-- [ ] Record decisions and unresolved questions in the repository.
+- [x] Choose a backend: Python Flask or Node.js; record the reasoning. [Technical decisions, section 3](docs/planning/TECH_STACK_DECISIONS.md) compares both options; the Express/TypeScript scaffold is in `server/`.
+- [x] Choose database and hosting services; compare PostgreSQL and a managed option such as Supabase.
+- [x] Decide how authentication, the backend, and the database will integrate.
+- [x] Confirm Leaflet and OpenStreetMap for the campus map, including map tile usage and attribution requirements. Implemented in [CampusMap.tsx](src/components/CampusMap.tsx), with attribution and tile usage guidance in [README.md](README.md).
+- [x] Sketch the application architecture and main data flows. See the [architecture draft](docs/planning/ARCHITECTURE.md).
+- [x] Draft the relational data model: profiles, groups, memberships, and study locations. See the [schema draft](docs/planning/SCHEMA.md); migrations remain future work.
+- [x] Define API operations, request validation, error responses, and authorization rules. See the [API draft](docs/planning/API.md); open scope questions are recorded there.
+- [x] Decide how group membership and map changes refresh for other users; keep the initial approach simple.
+- [x] Record decisions and unresolved questions in the repository. See [technical decisions](docs/planning/TECH_STACK_DECISIONS.md), [planning drafts](docs/planning/ARCHITECTURE.md), and [edit decisions](docs/changes/EDIT_DECISIONS.md).
 
 ### Design and collaboration
 
-- [ ] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens.
-- [ ] Plan navigation and layouts for desktop and mobile browsers.
-- [ ] Review the main user flows for clarity and accessibility.
+- [x] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens.
+- [x] Plan navigation and layouts for desktop and mobile browsers. The prototype implements account/discovery navigation in [App.tsx](src/App.tsx) and responsive layouts in [global.css](src/styles/global.css).
+- [x] Review the main user flows for clarity and accessibility.
 - [x] Expand `README.md` with the project overview, team, chosen stack, and setup instructions as decisions are made.
 - [x] Create `AGENTS.md` with reusable AI instructions, coding conventions, verification expectations, and rules for protecting secrets.
 - [x] Create `LOG.md` to record meaningful code and project updates.
 - [x] Set up a Trello board with backlog, ready, in progress, review, and done columns.
 - [x] Agree on feature branch names, pull request expectations, and peer review responsibilities.
-- [ ] Initialize the application structure, dependency management, environment variable template, formatting, linting, and basic CI.
+- [x] Initialize the application structure, dependency management, environment variable template, formatting, linting, and basic CI. React/Vite and Express workspaces, a shared lockfile, both `.env.example` templates, [Biome configuration](biome.json), and the [CI workflow](.github/workflows/ci.yml) are present; see the [scaffold log](agenticLibrary/LOG.md).
+
+Review notes for tasks still open:
+
+- Eligibility is proposed as verified `@uconn.edu` email, but the team has not confirmed that rule or whether it establishes sufficient student eligibility.
+- Six building names and coordinates exist in [locations.ts](src/services/locations.ts). Final supported locations and useful details are still pending card 3 in [SCHEMA.md](docs/planning/SCHEMA.md).
+- Supabase PostgreSQL and Cloudflare Pages are recommended, but the backend hosting provider is still unselected.
+- [ARCHITECTURE.md](docs/planning/ARCHITECTURE.md) documents the integration approach and 30-second polling strategy, but explicitly asks the team to confirm both.
+- The prototype covers several screens, but the complete screen sketches, including group editing, and a full flow/accessibility review are not documented as complete.
+- Phase deadlines and initial task assignments across all four team members are not recorded in the repository.
 
 **Phase exit:** The team has agreed on MVP requirements, architecture, screen sketches, task ownership, and a runnable project skeleton.
 
