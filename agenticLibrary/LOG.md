@@ -2,6 +2,19 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-11-17: Wireframes, study locations, and map decisions
+
+**By:** JGrade, Trello card 3 "Draft the desktop and mobile experience and prepare the first set of campus study locations"
+
+- **Wireframes** for every MVP screen plus phone layouts, as a clickable single-file demo (`resources/ui-demo/index.html`), PNG exports (`docs/design/wireframes/`), and an editable design canvas. Navigation, layout, flow, and accessibility review in `docs/design/WIREFRAMES.md`.
+- **Study locations** in `docs/design/LOCATIONS.md`: the six prototype buildings checked against OpenStreetMap, with details and sources. Oak Hall is now Susan V. Herbst Hall; its pin is about 36 m off and should move. "Laurel Hall" is McHugh Hall's old name, not a new building.
+- **Map decision** in `docs/design/MAP.md`: keep Leaflet with OpenStreetMap tiles for the MVP, with the tile-policy checklist. Proposed: make the tile URL configurable.
+- **Floor plans** for Homer Babbidge Library (7 levels) and the Student Union (4 floors, rooms from its public legend). Union markers only go on public study spaces.
+- **Style variants:** Classic, Warm, Dark, and Ultralight, all on the blue and white look, each contrast-checked against WCAG AA.
+- **Student view** (`resources/ui-demo/site.html`): the site as a student sees it, with sign-in first, no demo bar, and every link and button working. Test login `dev@uconn.edu` / `0123456789` is for the static prototype only and must not carry into the real app.
+- **Open questions for the team:** expiry at start time versus the wireframes' late-join and 2-hour default, end time or duration, marker types, group editing scope, and adding ITE as a seventh location.
+- Docs and static prototypes only (`docs/design/`, `resources/ui-demo/`). No app code in `src/` or `server/` changed.
+
 ## 2026-11-16: Planning docs aligned with MVP requirements
 
 **By:** zhaoh-li

@@ -29,7 +29,7 @@ Build a responsive web application where a student can sign in, create a profile
 - [ ] Decide whether MFA is required and whether the selected authentication provider supports it.
 - [ ] Define group rules: whether organizers count toward capacity, duplicate joins, full groups, cancellations, expired meetings, and organizer departure.
 - [ ] Define what profile and group information is visible to other students; avoid exposing email addresses by default.
-- [ ] Select initial campus study locations and record names, coordinates, and useful location details.
+- [x] Select initial campus study locations and record names, coordinates, and useful location details. See `docs/design/LOCATIONS.md`.
 - [ ] Agree on project milestones and deadlines for each phase.
 - [ ] Assign initial task owners across the four team members; keep review, testing, and documentation shared.
 
@@ -39,7 +39,7 @@ Build a responsive web application where a student can sign in, create a profile
 - [ ] Choose a backend: Python Flask or Node.js; record the reasoning.
 - [ ] Choose database and hosting services; compare PostgreSQL and a managed option such as Supabase.
 - [ ] Decide how authentication, the backend, and the database will integrate.
-- [ ] Confirm Leaflet and OpenStreetMap for the campus map, including map tile usage and attribution requirements.
+- [x] Confirm Leaflet and OpenStreetMap for the campus map, including map tile usage and attribution requirements. See `docs/design/MAP.md`.
 - [ ] Sketch the application architecture and main data flows.
 - [ ] Draft the relational data model: profiles, groups, memberships, and study locations.
 - [ ] Define API operations, request validation, error responses, and authorization rules.
@@ -48,9 +48,9 @@ Build a responsive web application where a student can sign in, create a profile
 
 ### Design and collaboration
 
-- [ ] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens.
-- [ ] Plan navigation and layouts for desktop and mobile browsers.
-- [ ] Review the main user flows for clarity and accessibility.
+- [x] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens. See `docs/design/WIREFRAMES.md`.
+- [x] Plan navigation and layouts for desktop and mobile browsers.
+- [x] Review the main user flows for clarity and accessibility.
 - [x] Expand `README.md` with the project overview, team, chosen stack, and setup instructions as decisions are made.
 - [x] Create `AGENTS.md` with reusable AI instructions, coding conventions, verification expectations, and rules for protecting secrets.
 - [x] Create `LOG.md` to record meaningful code and project updates.
