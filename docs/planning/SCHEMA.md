@@ -2,7 +2,9 @@
 
 **Status:** Draft for team review  
 **Database:** Supabase PostgreSQL  
-**Related:** `ARCHITECTURE.md`, `API.md`, `docs/mvp-requirements/mvp.md` (membership and meeting rules)
+**Related:** `ARCHITECTURE.md`, `API.md`, `docs/mvp-requirements/mvp.md` (membership and meeting rules), `docs/design/LOCATIONS.md` (locations), `docs/features/` (Phase 2 frontend behavior)
+
+Field names and limits match the Phase 2 frontend types in `src/types/` so the API can replace the local data layer without reshaping data.
 
 This is the relational model for the MVP. The SQL below is a draft for review, not a migration. Migrations will live in `supabase/migrations/` once the Supabase project exists.
 
@@ -20,8 +22,7 @@ erDiagram
     uuid id PK
     text display_name
     text major
-    text academic_year
-    text bio
+    int graduation_year
   }
   STUDY_LOCATIONS {
     text id PK
@@ -29,14 +30,17 @@ erDiagram
     float latitude
     float longitude
     text details
+    text hours_url
     boolean is_active
   }
   STUDY_GROUPS {
     uuid id PK
+    text marker_type
     text title
     text course
     text description
     text location_id FK
+    text room_spot
     timestamptz starts_at
     timestamptz ends_at
     int capacity
@@ -61,20 +65,19 @@ One row per student, created on first sign-in.
 ```sql
 create table profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
-  display_name  text not null check (char_length(trim(display_name)) between 1 and 60),
-  major         text check (char_length(trim(major)) between 1 and 80),
-  academic_year text check (academic_year in
-                  ('First year', 'Sophomore', 'Junior', 'Senior', 'Graduate', 'Other')),
-  bio           text not null default '' check (char_length(bio) <= 300),
-  created_at    timestamptz not null default now(),
-  updated_at    timestamptz not null default now()
+  display_name    text not null check (char_length(trim(display_name)) between 1 and 40),
+  major           text not null check (char_length(trim(major)) between 1 and 60),
+  graduation_year integer not null check (graduation_year between 2000 and 2100),
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now()
 );
 ```
 
+- **Fields match the frontend profile** (`src/types/user.ts`): display name 1 to 40 characters, major 1 to 60, and an expected graduation year. All three are required at registration.
+- **Graduation year range:** the API enforces the current year through ten years ahead, matching `validateGraduationYear` in `src/services/accountValidation.ts`. The database check is a wide safety net, because a check based on the current year would reject older rows as time passes.
 - **No email column.** Email stays in `auth.users`, so it is never returned with profiles or groups by accident.
 - **Same id as the auth user.** Deleting an account removes the profile.
-- **Only `display_name` is required.** `mvp.md` treats the display name as what other students see. `major` and `academic_year` are optional (null) until the team decides whether they are required at launch.
-- Limits match the prototype's `validateProfile`.
+- **The earlier `academic_year` and `bio` fields are dropped.** The Phase 2 frontend uses graduation year and has no bio.
 
 ### study_locations
 
@@ -86,29 +89,36 @@ create table study_locations (
   name       text not null unique,
   latitude   double precision not null check (latitude between -90 and 90),
   longitude  double precision not null check (longitude between -180 and 180),
-  details    text not null default '',     -- pending card 3
+  details    text not null default '',     -- short student-facing notes
+  hours_url  text,                         -- official hours page
   is_active  boolean not null default true
 );
 ```
 
-- **Seeded** with the six prototype locations and coordinates from `src/services/locations.ts`.
+- **Seeded from `docs/design/LOCATIONS.md`** (card 3): the six buildings, their slugs, coordinates, and details text.
+  - **Susan V. Herbst Hall** replaces "Oak Hall" in the display name, with "(formerly Oak Hall)" shown in the picker. Its pin uses the OpenStreetMap centre, `41.8074283, -72.2513290`.
+  - The other five keep the prototype coordinates.
+- **`hours_url` instead of hours text.** Hours change by semester, so the app links to the official page rather than storing times that go stale (`LOCATIONS.md`, Decision 3).
 - **`is_active`** hides a location from new groups without breaking existing groups that reference it.
-- **Pending card 3:** which extra details to store, such as hours, amenities, or accessibility.
+- **Open:** whether to add ITE as a seventh location, and whether Herbst Hall's slug is `herbst-hall` or `oak-hall`. The prototype's saved groups store the name `Oak Hall`, so importing them needs a small mapping either way.
 
 ### study_groups
 
 ```sql
 create table study_groups (
   id            uuid primary key default gen_random_uuid(),
+  marker_type   text not null default 'quiet'
+                  check (marker_type in ('quiet', 'talk', 'exam', 'help')),
   title         text not null check (char_length(trim(title)) between 1 and 80),
   course        text not null check (char_length(trim(course)) between 1 and 40),
   description   text not null default '' check (char_length(description) <= 500),
   location_id   text not null references study_locations (id),
+  room_spot     text check (char_length(room_spot) between 1 and 80),
   starts_at     timestamptz not null,
   ends_at       timestamptz not null,
   capacity      integer not null check (capacity between 2 and 50),
   organizer_id  uuid not null references profiles (id) on delete cascade,
-  status        text not null default 'active' check (status in ('active', 'cancelled')),
+  status        text not null default 'scheduled' check (status in ('scheduled', 'cancelled')),
   cancelled_at  timestamptz,
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now(),
@@ -118,22 +128,18 @@ create table study_groups (
 );
 ```
 
+- **`marker_type`** is the group's type, matching `src/types/markerTypes.ts`: `quiet` (Quiet study), `talk` (Group discussion), `exam` (Exam review), `help` (Homework help). Groups without a type use `quiet`, as the frontend does.
+- **`status` values match the frontend's stored values,** `scheduled` and `cancelled`. Expired is derived, not stored (see Derived values).
+- **`room_spot`** is the optional "spot inside" text, such as "Level 4, north tables" (`LOCATIONS.md`, Decision 1, and the wireframes). Null means no spot was given. The booking status idea (`room_status` in `docs/ideas/room-locations.md`) stays a stretch goal and is not in the MVP schema.
+- **Time and building are fixed after creation.** The organizer editor only changes title, course, description, capacity, and marker type (`docs/features/group-organizer-management.md`). The API rejects changes to `starts_at`, `ends_at`, and `location_id`.
+
 - **Times are stored in UTC** (`timestamptz`). The browser shows them in UConn local time (`America/New_York`), as `mvp.md` requires.
 - **Description is optional** (`mvp.md`, Create a group). An empty string means no description.
 - **Capacity includes the organizer** (`mvp.md`, Capacity). The 2 to 50 range comes from the prototype. `mvp.md` only sets the minimum.
 - **Cancelled, not deleted** (`mvp.md`, Cancellation). Current members, including the organizer, can still open the group and see Cancelled.
 - **Expired groups need no status.** A group expires at its **start time**: `starts_at <= now()`, using the database server's clock (`mvp.md`, Expiration). The API reports it as `expired`.
-- **`ends_at` is kept for now.** The `mvp.md` create form does not list an end time, so whether it stays required is an open question.
+- **`ends_at` is required.** The Phase 2 create form asks for start and end times, and the end must be after the start.
 - **"Starts in the future" is checked by the API, not the database**, because a database check using the current time would also reject valid edits to older rows.
-
-**Proposed optional columns** (from `docs/ideas/room-locations.md`, pending team decision):
-
-```sql
-  room_spot     text check (char_length(room_spot) <= 80),
-  room_status   text check (room_status in ('booked', 'unconfirmed', 'meetup')),
-```
-
-Both are nullable, so they can be added later without changing existing rows.
 
 ### memberships
 
@@ -159,7 +165,7 @@ Not stored, so they cannot get out of sync:
 | Member count | `count(*)` of memberships for the group |
 | Remaining spots | `capacity - member count` |
 | API status | `cancelled` if `status = 'cancelled'`, otherwise `expired` if `starts_at <= now()`, otherwise `upcoming` |
-| Shown in discovery and on the map | `status = 'active'` and `starts_at > now()` |
+| Shown in discovery and on the map | `status = 'scheduled'` and `starts_at > now()` |
 | Is member / organizer | Membership row exists / `organizer_id` matches the signed-in student |
 | Roster | Display names from `profiles` joined through `memberships`, returned only to current members |
 
@@ -170,7 +176,7 @@ The database cannot express "member count is at most capacity" as a simple check
 ```sql
 begin;
 select capacity, status, starts_at from study_groups where id = $1 for update;
--- API checks: status = 'active' and starts_at > now(), otherwise reject
+-- API checks: status = 'scheduled' and starts_at > now(), otherwise reject
 select 1 from memberships where group_id = $1 and profile_id = $2;
 -- already a member: commit and return the group unchanged
 select count(*) from memberships where group_id = $1;
@@ -204,13 +210,12 @@ Text search uses `ilike` on title, course, and description. That is fine at MVP 
 
 `supabase/seed.sql` will contain:
 
-- The six study locations with their coordinates.
+- The six study locations from `docs/design/LOCATIONS.md`, with coordinates, details, and hours links.
 - Development-only sample profiles and groups, clearly labeled as samples, like the prototype's "(sample)" names. Never loaded in production.
 
 ## 8. Open questions
 
-- **End time:** keep `ends_at` required, make it optional, or drop it? The `mvp.md` create form only lists a start time.
-- **Profile fields:** should `major` and `academic_year` be required at launch?
+- **Locations:** add ITE as a seventh location? Use `herbst-hall` or `oak-hall` as the slug?
+- **Course name and topic:** the frontend has optional `courseName` and `topic` fields for sample data and search. Store them, or derive course names from a course list later?
 - **Organizer account deletion:** the group and its memberships are currently deleted with the account. Should it be cancelled instead, so members see Cancelled?
-- **Pending card 3:** extra location details, whether locations record floor or room, and whether `room_spot` and `room_status` are added.
 - Should `course` be free text, as now, or validated against a course list?
