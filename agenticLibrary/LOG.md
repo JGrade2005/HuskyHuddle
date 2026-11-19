@@ -40,3 +40,12 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - **Frontend:** formatted with Biome, `type="button"` added to 13 buttons, and the header brand changed from a link to a button. No feature changes.
 - **CI:** GitHub Actions runs install, lint and format checks, build, server type check, and a health check on every push and pull request to `dev` and `main`.
 - **Team rule:** never merge a pull request into `main` while CI is failing (recorded in `README.md` and `agenticLibrary/AGENTS.md`).
+
+## 2026-11-18: Application layout, account UI, and profile foundation
+
+- Followed the Classic sign-in, profile, and mobile wireframes. Reused the paw and sleeping-husky artwork.
+- Added shared layout, accessible fields/notices, hash routes, protected-return navigation, and account controls.
+- Added sign-in/up validation, password confirmation, and expected graduation year; real authentication remains disconnected.
+- Added a development-only Alex Chen session and profile editor behind an auth adapter/context. Production omits the mock adapter and ignores mock storage.
+- Kept group pages as placeholders and preserved earlier prototype files and saved data without editing group business logic.
+- Added docs/features/application-auth-profiles.md and updated README/TODO. No Supabase, database, API, branch, commit, or push actions.
