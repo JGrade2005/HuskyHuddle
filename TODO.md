@@ -194,3 +194,16 @@ then agree on backend storage and identity integration before multi-user use.
 
 Real authentication, access controls, shared storage, room availability, and indoor
 floor-plan integration remain unimplemented. Map markers identify buildings only.
+### Application Layout, Authentication UI, and Profiles (2026-11-18)
+
+- [x] Implement the Classic wireframe shell with desktop/mobile navigation and active states.
+- [x] Add URL routes and sign-in redirects that return to approved protected pages.
+- [x] Build sign-in and registration UI with UConn-domain validation, confirmation, year, pending, and error states.
+- [x] Add a development-only Alex Chen account; omit mock access from production builds.
+- [x] Implement separate profile view/editor with validation, public preview, and save feedback.
+- [x] Add Discover, Map, My Groups, and Create Group placeholders without changing group logic.
+- [x] Document routes, mock setup, production restrictions, and Supabase/API follow-up in docs/features/application-auth-profiles.md.
+- [ ] Integrate actual Supabase sessions, email verification, server-side eligibility, and profile persistence through the API.
+
+The older browser group prototype is preserved but not mounted by this feature's
+shell. The checkboxes above do not mark real authentication or shared profiles complete.

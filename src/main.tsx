@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import './styles/global.css'
-import './styles/demo.css'
+import AuthProvider from './auth/AuthProvider'
+import './styles/application.css'
 
 const root = document.getElementById('root')
 
@@ -12,6 +12,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </StrictMode>,
 )
