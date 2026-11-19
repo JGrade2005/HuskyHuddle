@@ -83,6 +83,9 @@ link, and one short simulation notice.
 - Each profile update targets the selected ID and preserves the other accounts.
   A changed-session check prevents accidentally applying an in-flight save to a
   different account. This is an app consistency check, not secure authorization.
+- When no accounts are saved yet, the list starts with eight fictional registered
+  sample accounts from `src/services/demoFixtures.ts` (`<name>.demo@uconn.edu`).
+  The Sign In page lists them in development so presenters can fill in an email.
 - Passwords, hashes, verification codes, tokens, and real authentication secrets
   are not stored. Account serialization explicitly whitelists the fields above.
 - Storage failures show errors. Failed profile saves retain the draft and prior

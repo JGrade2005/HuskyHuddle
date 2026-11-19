@@ -2,6 +2,17 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-11-19: Demo-ready sample data for the redesign
+
+**By:** Paul Tran, branch `feature-web-redesign`
+
+- The Classic redesign from the UI demo was already in place on `dev`; this branch adds no app features. The only UI change is a development-only sample account list on Sign In.
+- New `src/services/demoFixtures.ts` holds the fictional demo data, based on the hosts and sessions in the UI demo:
+  - eight registered sample accounts, seeded only when a browser has no saved accounts
+  - 11 upcoming groups over the next six days, covering all four marker types, every campus location, and full, one-spot-left, joined, and hosted states
+- The Sign In page lists the sample accounts in development; choosing one fills in its email.
+- Existing saved accounts and groups are never replaced. Clear the two demo storage keys for a fresh demo.
+
 ## 2026-11-19: Phase 1 planning aligned with card 3 and Phase 2
 
 **By:** zhaoh-li, Trello card "Draft the architecture and initialize the repository"

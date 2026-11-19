@@ -26,6 +26,11 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
   const [feedback, setFeedback] = useState('')
   const [pending, setPending] = useState(false)
   const returnQuery = showReturnNote ? `?returnTo=${encodeURIComponent(returnTo)}` : ''
+  const sampleAccounts = import.meta.env.DEV
+    ? demoAccounts.filter(
+        (account) => account.id.startsWith('sample-') && account.status === 'registered',
+      )
+    : []
   const pendingAccount = demoAccounts.find(
     (account) =>
       account.email === email.trim().toLowerCase() && account.status === 'pending-verification',
@@ -231,6 +236,28 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
               Resume demo verification
             </a>
           </p>
+        )}
+        {!registering && sampleAccounts.length > 0 && (
+          <div className="hh-sample-accounts">
+            <p className="hh-hint">Fictional sample accounts. Choose one to fill in its email:</p>
+            <ul>
+              {sampleAccounts.map((account) => (
+                <li key={account.id}>
+                  <button
+                    type="button"
+                    className="hh-text-button"
+                    disabled={pending}
+                    onClick={() => {
+                      setEmail(account.email)
+                      clearFieldError('email')
+                    }}
+                  >
+                    {account.displayName}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         <p className="hh-hint">
           {import.meta.env.DEV
