@@ -2,6 +2,21 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-11-19: Phase 1 planning aligned with card 3 and Phase 2
+
+**By:** zhaoh-li, Trello card "Draft the architecture and initialize the repository"
+
+- **CI** now runs `npm run test:groups`, so the 24 Phase 2 group tests run on every push and pull request.
+- **`SCHEMA.md` and `API.md`** match the Phase 2 frontend types and the card 3 decisions:
+  - profile fields are display name (1 to 40), major (1 to 60), and graduation year
+  - new group fields `marker_type` and the optional `room_spot`
+  - group status values `scheduled` and `cancelled`
+  - locations seeded from `docs/design/LOCATIONS.md`, with Herbst Hall and an hours link
+  - meeting time and building are fixed after creation, so editing covers title, course, description, capacity, and marker type
+  - discovery filters add time of day and open spots
+- **`ARCHITECTURE.md`** maps the Phase 2 service boundaries (`authAdapter.ts`, `groupService`) to their Supabase and API replacements and notes that the refresh strategy is already implemented.
+- **Resolved open questions:** end time stays required, group editing stays in the MVP, profile fields follow the frontend. Remaining questions: ITE, the Herbst Hall slug, course name and topic storage, and whether `roomSpot` is editable.
+
 ## 2026-11-17: Wireframes, study locations, and map decisions
 
 **By:** JGrade, Trello card 3 "Draft the desktop and mobile experience and prepare the first set of campus study locations"
