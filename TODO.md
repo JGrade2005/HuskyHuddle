@@ -82,11 +82,11 @@ Start with mock data where useful; connect persistent storage in Phase 3.
 - [x] Build student profile viewing and editing.
 - [x] Build group discovery with course or subject, time, and location filters.
 - [x] Build group details with organizer, meeting information, membership status, and available spots.
-- [ ] Build group creation, editing, and cancellation flows.
+- [x] Build group creation, editing, and cancellation flows.
 - [x] Implement join and leave interactions with clear feedback for full or unavailable groups.
 - [x] Add the campus map with predefined study locations and scheduled group markers.
 - [x] Connect markers to group details and keep the group list and map consistent.
-- [ ] Add loading, empty, validation, and error states.
+- [x] Add loading, empty, validation, and error states.
 - [ ] Verify mobile layouts, keyboard navigation, form labels, and readable contrast.
 
 Frontend reviewed against the repository on 2026-11-19. Checked items work in the browser-local mock prototype ([App.tsx](src/App.tsx), [HomePage.tsx](src/pages/HomePage.tsx), [ProfilePage.tsx](src/pages/ProfilePage.tsx), [GroupCard.tsx](src/components/GroupCard.tsx), [CampusMap.tsx](src/components/CampusMap.tsx)) and still need to be wired to the backend. Open items:
@@ -203,3 +203,64 @@ then agree on backend storage and identity integration before multi-user use.
 
 Real authentication, access controls, shared storage, room availability, and indoor
 floor-plan integration remain unimplemented. Map markers identify buildings only.
+### Application Layout, Authentication UI, and Profiles (2026-11-18)
+
+- [x] Implement the Classic wireframe shell with desktop/mobile navigation and active states.
+- [x] Add URL routes and sign-in redirects that return to approved protected pages.
+- [x] Build sign-in and registration UI with UConn-domain validation, confirmation, year, pending, and error states.
+- [x] Add a development-only Alex Chen account; omit mock access from production builds.
+- [x] Implement separate profile view/editor with validation, public preview, and save feedback.
+- [x] Add Discover, Map, My Groups, and Create Group placeholders without changing group logic.
+- [x] Document routes, mock setup, production restrictions, and Supabase/API follow-up in docs/features/application-auth-profiles.md.
+- [ ] Integrate actual Supabase sessions, email verification, server-side eligibility, and profile persistence through the API.
+
+The older browser group prototype is preserved but not mounted by this feature's
+shell. The checkboxes above do not mark real authentication or shared profiles complete.
+## Local Account Prototype
+
+- [x] Replace the fixed development account with multi-account local registration.
+- [x] Validate UConn email, display name, major, graduation year, and UI-only password confirmation.
+- [x] Add resumable simulated six-digit verification, clearly labeled as not proving email ownership.
+- [x] Sign in only to registered local accounts, persist the selected session, and implement sign-out.
+- [x] Keep separate profile records by generated account ID and preserve edits after failed saves.
+- [x] Exclude passwords, codes, hashes, and real auth secrets from browser persistence.
+- [x] Keep production demo access disabled and preserve group code and auth-context integration.
+- [ ] Replace local demo sessions with Supabase Auth, real confirmation, and server/database ownership policies.
+
+See docs/features/application-auth-profiles.md for local account setup and limitations.
+
+### Group Discovery and Membership (Local Demo)
+
+- [x] Implement responsive Classic discovery cards and combined search/location/date/time/open-spot filters.
+- [x] Add protected group-detail URLs with safe sign-in return navigation.
+- [x] Join/leave with the current local account, capacity checks, idempotency, pending controls, and feedback.
+- [x] Implement account-scoped My Groups with refresh persistence and past/cancelled visibility.
+- [x] Keep rosters member-only and omit account IDs/emails from group service results.
+- [x] Preserve existing group data, creator components, and organizer feature boundaries.
+- [x] Add eight focused Node tests and verify the complete two-account browser workflow.
+- [x] Document service/storage interfaces and handoff in docs/features/group-discovery-membership.md.
+- [ ] Integrate authenticated backend endpoints, atomic capacity enforcement, and server-time expiry.
+- [ ] Connect the shared filtered service results to the map feature.
+
+### Group Organizer and Management, Phase 1 (Local Demo)
+
+- [x] Reuse the Classic creation form with validation, UConn meeting times, and live preview.
+- [x] Create groups for the current account in the shared store, Discover, and My Groups.
+- [x] Add protected organizer-only editing and shared service ownership checks.
+- [x] Preserve group identity/membership and enforce capacity against current members.
+- [x] Confirm cancellation and retain cancelled records in members' history, per MVP.
+- [x] Verify organizer/member browser flow, persistence, mobile layout, keyboard dialog, and group regression tests.
+- [x] Document routes, rules, local storage, and backend handoff in docs/features/group-organizer-management.md.
+- [ ] Replace local authorization with verified API/Supabase identity, ownership policies, and transactions.
+
+### Classic design fidelity
+
+- [x] Review Classic boards, PNGs, prototype, and current components; record discrepancies before implementation.
+- [x] Restore the existing Leaflet map, original pixel marker glyphs/states, building picker, and mobile sheet.
+- [x] Restore membership-driven capacity boxes, horizontal discovery cards, mini-map, hero, and design guide.
+- [x] Align group details/roster, profile summaries, creation sections/stepper/preview, and Create Group terminology.
+- [x] Save desktop/phone screenshots and verification notes in docs/design/CLASSIC-FIDELITY.md and docs/design/review/.
+- [x] Select, persist, render, and edit the four original Classic marker types, with a legacy Quiet study default.
+- [ ] Implement marker type filtering, indoor spots, and actual indoor placement.
+- [ ] Team decision: moment-by-moment map browsing and live meetings versus MVP start-time expiry.
+- [ ] Complete NVDA/VoiceOver, physical touch, and cross-browser accessibility review.

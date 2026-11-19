@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Group details for the organizer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F4FB5}a:hover{color:#18223C}
+</style>
+</helmet>
+<div style="position: relative; background: #F4F6FB; color: #18223C; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5; min-height: 1100px;">
+
+  <header style="background: #FFFFFF; border-bottom: 2px solid #18223C;">
+    <div style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #18223C;">
+        <svg width="27" height="24" viewBox="0 0 9 8" aria-hidden="true" style="shape-rendering: crispEdges;"><path d="M0 2h2v2H0z M2 0h2v2H2z M5 0h2v2H5z M7 2h2v2H7z M3 3h3v1H3z M2 4h5v3H2z M1 5h1v2H1z M7 5h1v2H7z" fill="#2F4FB5"></path></svg>
+        <span style="font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 600;">Husky Huddle</span>
+      </a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1;">
+        <a href="Main.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Home</a>
+        <a href="Map.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Map</a>
+        <a href="Profile.dc.html" aria-current="page" style="padding: 10px 14px; text-decoration: none; font-weight: 600; color: #18223C; background: #E6ECFA; border-bottom: 2px solid #2F4FB5;">My groups</a>
+      </nav>
+      <a href="Profile.dc.html" aria-label="Your profile" style="width: 44px; height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600; color: #18223C; background: #F4F6FB; border: 2px solid #18223C;">MR</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 24px;">
+    <a href="Profile.dc.html" style="align-self: flex-start; font-size: 14px; font-weight: 600;">Back to my groups</a>
+
+    <sc-if value="{{ isCancelled }}" hint-placeholder-val="{{ false }}">
+      <div role="status" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; background: #FBE1EA; border: 2px solid #B4232F;">
+        <b>This group is cancelled.</b>
+        <span style="font-size: 14px;">It is off the map and out of search. You and the 2 members can still open this page and see that it was cancelled.</span>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showSaved }}" hint-placeholder-val="{{ false }}">
+      <p role="status" style="margin: 0; padding: 10px 14px; font-weight: 600; background: #D8F0EC; border: 2px solid #0E8A7B;">Changes saved. Members see the new details now.</p>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px;">
+      <section aria-labelledby="eg-title" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 18px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 6px 6px 0 #18223C;">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; background: #E3E9FA;"><span aria-hidden="true" style="width: 8px; height: 8px; background: #2F4FB5;"></span>Quiet study</span>
+          <span style="padding: 2px 8px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; background: {{ statusBg }};">{{ status }}</span>
+        </div>
+
+        <sc-if value="{{ isViewing }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 18px;">
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <h1 id="eg-title" style="margin: 0; font-size: 28px; line-height: 1.2; font-weight: 700;">{{ title }}</h1>
+              <span style="font-weight: 600; color: #3A4563;">{{ course }}</span>
+            </div>
+            <dl style="margin: 0; display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px 12px;">
+              <dt style="color: #55607A;">When</dt><dd style="margin: 0; font-weight: 500;">{{ whenLabel }}</dd>
+              <dt style="color: #55607A;">Where</dt><dd style="margin: 0; font-weight: 500;">{{ where }}, {{ spot }}</dd>
+              <dt style="color: #55607A;">Host</dt><dd style="margin: 0; font-weight: 500;">You · Computer Science, junior</dd>
+              <dt style="color: #55607A;">Group size</dt><dd style="margin: 0; font-weight: 500;">{{ cap }} people, including you · {{ openLabel }}</dd>
+            </dl>
+            <p style="margin: 0; padding: 10px 12px; color: #3A4563; background: #F4F6FB;">{{ note }}</p>
+            <sc-if value="{{ canManage }}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+                <button type="button" onClick="{{ startEdit }}" style="min-height: 48px; padding: 10px 22px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C; cursor: pointer;">Edit group</button>
+                <button type="button" onClick="{{ askCancel }}" style="min-height: 44px; padding: 8px 4px; font: inherit; font-weight: 600; color: #B4232F; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Cancel group</button>
+              </div>
+            </sc-if>
+            <p style="margin: 0; font-size: 13px; color: #55607A;">Hosts cannot leave their own group. To step away, cancel it. There is no host transfer yet.</p>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isEditing }}" hint-placeholder-val="{{ false }}">
+          <form style="display: flex; flex-direction: column; gap: 16px;">
+            <h1 id="eg-title" style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 26px; font-weight: 600;">Edit group</h1>
+            <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+              <p role="alert" style="margin: 0; padding: 10px 14px; font-size: 14px; background: #FBE1EA; border: 2px solid #B4232F;"><b style="color: #B4232F;">Fix the marked field.</b> {{ errorText }}</p>
+            </sc-if>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px 16px;">
+              <div style="flex: 2 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                <label for="eg-title-input" style="font-size: 13px; font-weight: 600;">Title</label>
+                <input id="eg-title-input" type="text" maxlength="80" value="{{ draftTitle }}" onChange="{{ setTitle }}" aria-invalid="{{ titleInvalid }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid {{ titleBorder }};">
+              </div>
+              <div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                <label for="eg-course" style="font-size: 13px; font-weight: 600;">Course or subject</label>
+                <input id="eg-course" type="text" maxlength="40" value="{{ draftCourse }}" onChange="{{ setCourse }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px 16px;">
+              <div style="flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                <label for="eg-spot" style="font-size: 13px; font-weight: 600;">Spot inside the library</label>
+                <input id="eg-spot" type="text" maxlength="80" value="{{ draftSpot }}" onChange="{{ setSpot }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+              </div>
+              <div style="flex: 1 1 140px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                <label for="eg-cap" style="font-size: 13px; font-weight: 600;">Group size</label>
+                <input id="eg-cap" type="number" min="3" max="50" value="{{ draftCap }}" onChange="{{ setCap }}" aria-invalid="{{ capInvalid }}" aria-describedby="eg-cap-hint" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid {{ capBorder }};">
+                <span id="eg-cap-hint" style="font-size: 12px; color: #55607A;">At least 3, because 2 members have joined plus you.</span>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <label for="eg-note" style="font-size: 13px; font-weight: 600;">Note for classmates <span style="font-weight: 400; color: #55607A;">(optional)</span></label>
+              <textarea id="eg-note" rows="3" maxlength="500" value="{{ draftNote }}" onChange="{{ setNote }}" style="box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; resize: vertical;"></textarea>
+            </div>
+            <p style="margin: 0; padding: 8px 10px; font-size: 13px; color: #3A4563; background: #F4F6FB;">Changing the day, time, or building after people joined is a team decision still open. This sketch keeps them fixed.</p>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+              <button type="button" onClick="{{ saveEdit }}" style="min-height: 48px; padding: 10px 22px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C; cursor: pointer;">Save changes</button>
+              <button type="button" onClick="{{ stopEdit }}" style="min-height: 44px; padding: 8px 4px; font: inherit; font-weight: 600; color: #3A4563; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Discard changes</button>
+            </div>
+          </form>
+        </sc-if>
+      </section>
+
+      <aside style="flex: 1 1 300px; min-width: 0; max-width: 380px; display: flex; flex-direction: column; gap: 12px;">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 600;">Who is coming</h2>
+        <p style="margin: 0; font-size: 13px; color: #55607A;">Only members see this list. Visitors see a count.</p>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px;">
+          <li style="padding: 10px 12px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 2px solid #C9D2E3;"><span aria-hidden="true" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', sans-serif; font-weight: 600; color: #FFFFFF; background: #18223C;">MR</span><span><b>Maya R.</b> (you, host)<span style="display: block; font-size: 13px; color: #55607A;">Computer Science, junior</span></span></li>
+          <li style="padding: 10px 12px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 2px solid #C9D2E3;"><span aria-hidden="true" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', sans-serif; font-weight: 600; color: #18223C; background: #E6ECFA;">DK</span><span><b>Devon K.</b><span style="display: block; font-size: 13px; color: #55607A;">Mechanical Engineering, sophomore</span></span></li>
+          <li style="padding: 10px 12px; display: flex; align-items: center; gap: 12px; background: #FFFFFF; border: 2px solid #C9D2E3;"><span aria-hidden="true" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', sans-serif; font-weight: 600; color: #18223C; background: #E6ECFA;">PS</span><span><b>Priya S.</b><span style="display: block; font-size: 13px; color: #55607A;">Chemistry, sophomore</span></span></li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <sc-if value="{{ confirmOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding-top: 180px; background: rgba(24, 34, 60, 0.45);">
+      <div role="dialog" aria-modal="true" aria-labelledby="eg-dialog-title" aria-describedby="eg-dialog-text" style="width: 440px; max-width: calc(100% - 32px); box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 14px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 6px 6px 0 #18223C;">
+        <h2 id="eg-dialog-title" style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 600;">Cancel this group?</h2>
+        <p id="eg-dialog-text" style="margin: 0; color: #3A4563;">Quiet hours, bring headphones comes off the map and out of search right away. Devon K. and Priya S. will see it marked Cancelled. This cannot be undone.</p>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;">
+          <button type="button" onClick="{{ confirmCancel }}" style="min-height: 44px; padding: 8px 16px; font: inherit; font-weight: 700; color: #FFFFFF; background: #B4232F; border: 2px solid #18223C; cursor: pointer;">Cancel group</button>
+          <button type="button" onClick="{{ keepGroup }}" style="min-height: 44px; padding: 8px 16px; font: inherit; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">Keep group</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  state = {
+    mode: 'view', confirm: false, cancelled: false, saved: false, error: null,
+    title: 'Quiet hours, bring headphones', course: 'CSE 2050', spot: 'Level 4 quiet floor, north tables', cap: 6,
+    note: 'Working through lab 8 on my own. Come sit and focus.', draft: null
+  };
+
+  renderVals() {
+    const st = this.state || {};
+    const cancelled = !!st.cancelled;
+    const editing = st.mode === 'edit' && !cancelled;
+    const d = st.draft || { title: st.title, course: st.course, spot: st.spot, cap: String(st.cap), note: st.note };
+    const errors = { title: 'Enter a title.', cap: 'Group size must be a whole number from 3 to 50.' };
+    const setDraft = (key) => (e) => this.setState({ draft: Object.assign({}, d, { [key]: e.target.value }), error: null });
+    const taken = 3;
+    const open = st.cap - taken;
+    return {
+      isViewing: !editing,
+      isEditing: editing,
+      isCancelled: cancelled,
+      canManage: !cancelled,
+      showSaved: !!st.saved && !editing && !cancelled,
+      confirmOpen: !!st.confirm,
+      status: cancelled ? 'Cancelled' : 'Your group',
+      statusBg: cancelled ? '#FBE1EA' : '#E6ECFA',
+      title: st.title,
+      course: st.course,
+      where: 'Homer Babbidge Library',
+      spot: st.spot,
+      note: st.note,
+      cap: st.cap,
+      openLabel: open === 1 ? '1 spot open' : open + ' spots open',
+      whenLabel: 'Fri, Nov 13, 2:00 PM to 4:30 PM',
+      draftTitle: d.title,
+      draftCourse: d.course,
+      draftSpot: d.spot,
+      draftCap: d.cap,
+      draftNote: d.note,
+      hasError: !!st.error,
+      errorText: st.error ? errors[st.error] : '',
+      titleInvalid: st.error === 'title' ? 'true' : 'false',
+      titleBorder: st.error === 'title' ? '#B4232F' : '#18223C',
+      capInvalid: st.error === 'cap' ? 'true' : 'false',
+      capBorder: st.error === 'cap' ? '#B4232F' : '#18223C',
+      setTitle: setDraft('title'),
+      setCourse: setDraft('course'),
+      setSpot: setDraft('spot'),
+      setCap: setDraft('cap'),
+      setNote: setDraft('note'),
+      startEdit: () => this.setState({ mode: 'edit', draft: null, error: null, saved: false }),
+      stopEdit: () => this.setState({ mode: 'view', draft: null, error: null }),
+      saveEdit: () => {
+        const cap = Number(d.cap);
+        if (!String(d.title || '').trim()) return this.setState({ error: 'title' });
+        if (!Number.isInteger(cap) || cap < taken || cap > 50) return this.setState({ error: 'cap' });
+        return this.setState({ mode: 'view', saved: true, error: null, draft: null, title: d.title.trim(), course: d.course.trim(), spot: d.spot.trim(), cap: cap, note: d.note.trim() });
+      },
+      askCancel: () => this.setState({ confirm: true }),
+      keepGroup: () => this.setState({ confirm: false }),
+      confirmCancel: () => this.setState({ confirm: false, cancelled: true, saved: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

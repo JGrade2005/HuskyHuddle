@@ -2,6 +2,19 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-11-17: Wireframes, study locations, and map decisions
+
+**By:** JGrade, Trello card 3 "Draft the desktop and mobile experience and prepare the first set of campus study locations"
+
+- **Wireframes** for every MVP screen plus phone layouts, as a clickable single-file demo (`resources/ui-demo/index.html`), PNG exports (`docs/design/wireframes/`), and an editable design canvas. Navigation, layout, flow, and accessibility review in `docs/design/WIREFRAMES.md`.
+- **Study locations** in `docs/design/LOCATIONS.md`: the six prototype buildings checked against OpenStreetMap, with details and sources. Oak Hall is now Susan V. Herbst Hall; its pin is about 36 m off and should move. "Laurel Hall" is McHugh Hall's old name, not a new building.
+- **Map decision** in `docs/design/MAP.md`: keep Leaflet with OpenStreetMap tiles for the MVP, with the tile-policy checklist. Proposed: make the tile URL configurable.
+- **Floor plans** for Homer Babbidge Library (7 levels) and the Student Union (4 floors, rooms from its public legend). Union markers only go on public study spaces.
+- **Style variants:** Classic, Warm, Dark, and Ultralight, all on the blue and white look, each contrast-checked against WCAG AA.
+- **Student view** (`resources/ui-demo/site.html`): the site as a student sees it, with sign-in first, no demo bar, and every link and button working. Test login `dev@uconn.edu` / `0123456789` is for the static prototype only and must not carry into the real app.
+- **Open questions for the team:** expiry at start time versus the wireframes' late-join and 2-hour default, end time or duration, marker types, group editing scope, and adding ITE as a seventh location.
+- Docs and static prototypes only (`docs/design/`, `resources/ui-demo/`). No app code in `src/` or `server/` changed.
+
 ## 2026-11-16: Planning docs aligned with MVP requirements
 
 **By:** zhaoh-li
@@ -27,3 +40,66 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - **Frontend:** formatted with Biome, `type="button"` added to 13 buttons, and the header brand changed from a link to a button. No feature changes.
 - **CI:** GitHub Actions runs install, lint and format checks, build, server type check, and a health check on every push and pull request to `dev` and `main`.
 - **Team rule:** never merge a pull request into `main` while CI is failing (recorded in `README.md` and `agenticLibrary/AGENTS.md`).
+
+## 2026-11-18: Application layout, account UI, and profile foundation
+
+- Followed the Classic sign-in, profile, and mobile wireframes. Reused the paw and sleeping-husky artwork.
+- Added shared layout, accessible fields/notices, hash routes, protected-return navigation, and account controls.
+- Added sign-in/up validation, password confirmation, and expected graduation year; real authentication remains disconnected.
+- Added a development-only Alex Chen session and profile editor behind an auth adapter/context. Production omits the mock adapter and ignores mock storage.
+- Kept group pages as placeholders and preserved earlier prototype files and saved data without editing group business logic.
+- Added docs/features/application-auth-profiles.md and updated README/TODO. No Supabase, database, API, branch, commit, or push actions.
+
+## Local account registration and verification prototype
+
+- Removed the fixed development account and shortcut login. Added pending/registered local accounts with generated IDs and duplicate-email checks.
+- Added reusable code verification UI; any six digits simulate confirmation, with no email sent or ownership claim.
+- Sign-in now selects/enters a registered email without verifying passwords. Registration passwords stay only in form memory and never enter the data adapter.
+- Preserved the auth context, Classic shell, group placeholders, and group business logic; profiles now persist per account.
+- Production builds exclude the demo storage adapter and reject local sessions. No Supabase, migrations, or backend authorization changes.
+- Updated the account feature guide, README, and TODO with setup, storage behavior, and remaining real authentication requirements.
+
+Verification: full two-account browser flow, pending/duplicate rejection, malformed inputs,
+password-free storage, storage failures, account isolation, keyboard controls, mobile layouts,
+and forged-session production rejection passed. Format/lint/build/server type checks pass;
+three existing CSS specificity warnings remain. No application test runner is configured.
+
+## Local sign-in UI refinement
+
+- Removed the registered-account picker/list and repetitive form disclaimers. Sign In uses email, an optional ignored demonstration password, and one short simulation notice.
+- Successful six-digit verification automatically returns to Sign In with the registration email, an empty password, and a one-use success notice. The email handoff stays in React memory, never in URL parameters or new storage keys.
+- Preserved existing local accounts, per-account profiles, protected routing, and production restrictions. No data-layer or group business logic changes.
+- Browser checks passed for registration/verification/prefill, explicit sign-in, refresh, sign-out/back-in, unknown/non-UConn emails, profile edits/isolation, 320/390px layouts, and keyboard tab order.
+
+## Group Discovery and Membership
+
+- Added Classic Discover, My Groups, and protected group-detail routes, reusing the existing local accounts and group model/seeds.
+- Added current-account join/leave services, derived counts, idempotent retries, start-time cutoff, member-only roster DTOs, and loading/error/success states.
+- Preserved the legacy creator/map/services and saved groups. Added scoped discovery styles and sample course/topic metadata; no organizer management or Supabase/backend implementation.
+- Added dependency-free Node tests and browser verification for account isolation, persistence, capacity/error handling, filters, privacy, and mobile/keyboard layouts.
+- Added docs/features/group-discovery-membership.md and linked it from README/TODO.
+
+## Discovery sample-data recovery
+
+- Added a development-only Load sample groups action for expired or empty saved fixture lists.
+- Fresh meetings get new IDs; existing dates, groups, accounts, and memberships remain unchanged. Repeating the action skips samples already upcoming and clears discovery filters.
+- Ten group tests and the production build pass. Browser verification reproduced expired samples, then confirmed six upcoming cards, preserved old memberships, duplicate prevention, and mobile layout.
+
+## Group Organizer and Management, Phase 1
+
+- Reused the existing creator form and shared local group store for current-account creation, organizer-only editing, and confirmation-based cancellation. Added Classic preview/form styling and a protected edit route.
+- Preserved membership/discovery logic, IDs, existing records, and auth. Meeting time/building stay fixed in the editor per Classic wireframes; cancellation preserves member history per MVP.
+- Added validation, pending/error/success states, fresh capacity checks, UConn input-time conversion, and keyboard-accessible cancellation dialog. No Supabase, backend, dependency, or branch changes.
+- Seventeen group tests pass, including ownership bypass attempts, archival, failed writes, and DST. Browser checks pass for two-account creation/discovery/edit/persistence/membership/cancellation, direct edit restrictions, invalid IDs, signed-out guards, 320/390px forms, and keyboard focus/dismissal.
+- Added docs/features/group-organizer-management.md and updated README/TODO.
+- Final format/check, frontend type-check/build, server type-check, and all 17 tests pass. Biome reports three pre-existing specificity warnings in legacy demo/global CSS; no new errors.
+
+## Classic design fidelity restoration
+
+- Reviewed all supplied wireframe PNGs, local Classic board source and runnable prototype; recorded the initial discrepancy checklist in docs/design/CLASSIC-FIDELITY.md before UI edits.
+- Reused CampusMap/Leaflet and the existing group service response for Discover mini-map and Campus Map. Restored original square pixel glyphs, spot tags, full/soon/selected/own/stacked states, building picker, close/focus behavior, and phone sheet. Preserved OSM attribution and tile failure fallback.
+- Added reusable capacity squares driven by existing member counts, Classic discovery rows, gridded hero/search, marker guide, host detail actions/roster, profile group summaries, form sections/stepper/marker preview, and Create Group terminology.
+- Preserved the existing account adapter, group store, ownership, capacity, expiry, and cancellation rules. No Supabase, dependency, backend, branch, commit, or push changes. Unsupported type selection, indoor placement, and live browsing remain documented rather than inventing data.
+- Captured original/app desktop and phone comparisons in docs/design/review. Browser checks covered map membership synchronization, multiple accounts, signup/verification/sign-in, profile edits, organizer create/edit/cancel, 50-seat rendering, responsive widths, and keyboard focus.
+
+- Final checks pass: format/check, frontend TypeScript/build, server TypeScript, and 17 group tests. Only three existing legacy CSS warnings remain; there is no server test command. Browser checks additionally confirmed marker Enter activation, sheet Escape/focus restoration, mobile attribution, and blocked-tile fallback. Full screen-reader and physical touch testing remain pending.
