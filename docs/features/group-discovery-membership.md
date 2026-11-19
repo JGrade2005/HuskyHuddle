@@ -95,7 +95,8 @@ the action instead of updating another student's membership.
 ## Local persistence and limits
 
 Groups continue to use `localStorage['husky-huddle.groups.v1']`. The first successful
-load seeds six fictional meetings when this key is absent, then persists them.
+load seeds 11 fictional meetings over the next six days, hosted by the sample
+accounts in `src/services/demoFixtures.ts`, when this key is absent, then persists them.
 Existing saved records and legacy memberships are preserved, not reassigned to
 the next account to sign in. Existing `roomSpot` or other extra fields survive
 membership updates. The old group creator, hook, map, and service are unchanged.
