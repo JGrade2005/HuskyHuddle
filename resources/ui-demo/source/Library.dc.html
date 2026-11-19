@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floor plans</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F4FB5}a:hover{color:#18223C}
+@keyframes hh-z{0%,100%{transform:translateY(0);opacity:.95}50%{transform:translateY(-5px);opacity:.45}}
+@keyframes hh-blink{0%,55%{opacity:1}56%,100%{opacity:.25}}
+.hh-z{animation:hh-z 3.2s steps(4) infinite}
+.hh-z2{animation-delay:.5s}
+.hh-z3{animation-delay:1s}
+.hh-live{animation:hh-blink 1.4s steps(1) infinite}
+@media (prefers-reduced-motion: reduce){.hh-z,.hh-live{animation:none}}
+</style>
+</helmet>
+<div style="background: #F4F6FB; color: #18223C; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5; min-height: 1280px;">
+
+  <header style="background: #FFFFFF; border-bottom: 2px solid #18223C;">
+    <div style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #18223C;">
+        <svg width="27" height="24" viewBox="0 0 9 8" aria-hidden="true" style="shape-rendering: crispEdges;"><path d="M0 2h2v2H0z M2 0h2v2H2z M5 0h2v2H5z M7 2h2v2H7z M3 3h3v1H3z M2 4h5v3H2z M1 5h1v2H1z M7 5h1v2H7z" fill="#2F4FB5"></path></svg>
+        <span style="font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 600; letter-spacing: 0.01em;">Husky Huddle</span>
+      </a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1;">
+        <a href="Main.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Home</a>
+        <a href="Map.dc.html" aria-current="page" style="padding: 10px 14px; text-decoration: none; font-weight: 600; color: #18223C; background: #E6ECFA; border-bottom: 2px solid #2F4FB5;">Map</a>
+        <a href="Profile.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">My groups</a>
+      </nav>
+      <a href="Profile.dc.html" aria-label="Your profile" style="width: 44px; height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600; color: #18223C; background: #F4F6FB; border: 2px solid #18223C;">MR</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 20px 24px 40px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px;">
+
+    <section aria-label="Day and time shown on the floor plan" style="flex: 1 1 100%; min-width: 0; box-sizing: border-box; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; background: #FFFFFF; border: 2px solid #18223C;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px;">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <sc-for list="{{ days }}" as="d" hint-placeholder-count="7">
+            <button type="button" onClick="{{ d.pick }}" aria-pressed="{{ d.active }}" style="min-height: 44px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 600; color: {{ d.fg }}; background: {{ d.bg }}; border: 2px solid #18223C; cursor: pointer;">
+              <span>{{ d.label }}</span>
+              <span style="min-width: 18px; box-sizing: border-box; padding: 0 4px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; line-height: 16px; text-align: center; color: #18223C; background: {{ d.countBg }};">{{ d.count }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+          <span style="font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; line-height: 1.1; font-weight: 600;">{{ dayLabel }} · {{ timeLabel }}</span>
+          <sc-if value="{{ isNow }}" hint-placeholder-val="{{ true }}">
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #18223C; background: #F59A23;"><span class="hh-live" style="width: 6px; height: 6px; background: #18223C;"></span>Now</span>
+          </sc-if>
+          <sc-if value="{{ notNow }}" hint-placeholder-val="{{ false }}">
+            <button type="button" onClick="{{ backToNow }}" style="min-height: 36px; padding: 4px 10px; font: inherit; font-size: 13px; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">Back to now</button>
+          </sc-if>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <div aria-hidden="true" style="position: relative; margin: 0 8px; height: {{ stripHeight }}; background: #F4F6FB;">
+          <sc-for list="{{ bars }}" as="b" hint-placeholder-count="4">
+            <span style="position: absolute; left: {{ b.left }}; width: {{ b.width }}; top: {{ b.top }}; height: 6px; background: {{ b.bg }};"></span>
+          </sc-for>
+          <sc-if value="{{ showNowLine }}" hint-placeholder-val="{{ true }}">
+            <span style="position: absolute; left: {{ nowLeft }}; top: -3px; bottom: -3px; width: 2px; background: #F59A23;"></span>
+          </sc-if>
+          <span style="position: absolute; left: {{ cursorLeft }}; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #18223C;"></span>
+        </div>
+        <input type="range" min="420" max="1425" step="15" value="{{ min }}" onChange="{{ setMin }}" aria-label="Time of day" aria-valuetext="{{ dayLabel }}, {{ timeLabel }}" style="width: 100%; margin: 0; accent-color: #18223C;">
+        <div aria-hidden="true" style="position: relative; height: 16px; margin: 0 8px; font-size: 11px; font-weight: 600; color: #55607A;">
+          <span style="position: absolute; left: 0;">7 AM</span>
+          <span style="position: absolute; left: 17.9%; transform: translateX(-50%);">10 AM</span>
+          <span style="position: absolute; left: 35.8%; transform: translateX(-50%);">1 PM</span>
+          <span style="position: absolute; left: 53.7%; transform: translateX(-50%);">4 PM</span>
+          <span style="position: absolute; left: 71.6%; transform: translateX(-50%);">7 PM</span>
+          <span style="position: absolute; left: 89.6%; transform: translateX(-50%);">10 PM</span>
+        </div>
+      </div>
+    </section>
+
+    <aside style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px;">
+      <div style="display: flex; flex-direction: column; gap: 4px;">
+        <a href="Map.dc.html" style="align-self: flex-start; font-size: 14px; font-weight: 600;">Back to campus map</a>
+        <h1 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 28px; line-height: 1.15; font-weight: 600;">{{ buildingName }}</h1>
+        <p style="margin: 0; font-size: 14px; color: #55607A;">{{ countLabel }}</p>
+      </div>
+
+      <div role="group" aria-label="Building" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #18223C;">
+        <sc-for list="{{ buildings }}" as="b" hint-placeholder-count="2">
+          <button type="button" onClick="{{ b.pick }}" aria-pressed="{{ b.active }}" style="min-height: 44px; padding: 6px 8px; font: inherit; font-size: 13px; font-weight: 600; color: {{ b.fg }}; background: {{ b.bg }}; border: 0; border-left: {{ b.divider }}; cursor: pointer;">{{ b.label }}<span style="display: block; font-size: 11px; font-weight: 500; opacity: 0.85;">{{ b.count }}</span></button>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #55607A;">{{ levelWord }}</span>
+        <sc-for list="{{ levels }}" as="l" hint-placeholder-count="7">
+          <button type="button" onClick="{{ l.pick }}" aria-pressed="{{ l.active }}" style="width: 100%; min-height: 44px; box-sizing: border-box; padding: 4px 10px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: {{ l.fg }}; background: {{ l.bg }}; border: 2px solid #18223C; cursor: pointer;">
+            <span style="flex: 0 0 auto; width: 26px; font-family: 'Pixelify Sans', sans-serif; font-size: 20px; font-weight: 600; text-align: center;">{{ l.code }}</span>
+            <span style="flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 500;">{{ l.name }}</span>
+            <span style="flex: 0 0 auto; min-width: 20px; box-sizing: border-box; padding: 0 4px; font-family: 'Pixelify Sans', sans-serif; font-size: 13px; line-height: 18px; font-weight: 600; text-align: center; color: #18223C; background: {{ l.countBg }};">{{ l.count }}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <sc-if value="{{ hasCard }}" hint-placeholder-val="{{ true }}">
+        <div style="box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #18223C; background: {{ card.tint }};"><span aria-hidden="true" style="width: 8px; height: 8px; background: {{ card.color }};"></span>{{ card.typeName }}</span>
+            <span style="padding: 2px 8px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #18223C; background: {{ card.statusBg }};">{{ card.status }}</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <h2 style="margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600;">{{ card.title }}</h2>
+            <span style="font-size: 13px; font-weight: 600; color: #3A4563;">{{ card.course }}</span>
+          </div>
+          <dl style="margin: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 8px; font-size: 13px;">
+            <dt style="color: #55607A;">When</dt><dd style="margin: 0; font-weight: 500;">{{ card.whenLabel }}<span style="display: block; font-size: 12px; font-weight: 400; color: #55607A;">{{ card.whenNote }}</span></dd>
+            <dt style="color: #55607A;">Where</dt><dd style="margin: 0; font-weight: 500;">{{ card.whereLabel }}</dd>
+            <dt style="color: #55607A;">Host</dt><dd style="margin: 0; font-weight: 500;">{{ card.host }}</dd>
+          </dl>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;">
+            <div aria-hidden="true" style="display: flex; flex-wrap: wrap; gap: 3px;">
+              <sc-for list="{{ card.spots }}" as="s" hint-placeholder-count="6">
+                <span style="width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #18223C; background: {{ s.bg }};"></span>
+              </sc-for>
+            </div>
+            <span style="font-size: 13px; font-weight: 600; color: #3A4563;">{{ card.spotsLabel }}</span>
+          </div>
+          <sc-if value="{{ card.canJoin }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ card.join }}" style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 3px 3px 0 #18223C; cursor: pointer;">Join group</button>
+          </sc-if>
+          <sc-if value="{{ card.joined }}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="flex: 1 1 auto; min-height: 44px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; font-weight: 600; color: #18223C; background: #D8F0EC; border: 2px solid #18223C;">You're in</span>
+              <button type="button" onClick="{{ card.leave }}" style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">Leave</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ card.full }}" hint-placeholder-val="{{ false }}">
+            <button type="button" disabled style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #55607A; background: #E8EDF5; border: 2px solid #8A96AE;">Group is full</button>
+          </sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{ noCard }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 14px; display: flex; flex-direction: column; gap: 4px; background: #FFFFFF; border: 2px dashed #8A96AE;">
+          <span style="font-weight: 600;">Pick a marker to see the group.</span>
+          <span style="font-size: 13px; color: #55607A;">Or click an open spot on the floor to drop your own.</span>
+        </div>
+      </sc-if>
+    </aside>
+
+    <section aria-label="Floor plan" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+      <div style="padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; border-bottom: 2px solid #18223C;">
+        <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 600;">{{ levelTitle }}</h2>
+        <span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #55607A;">{{ orient }}</span>
+      </div>
+
+      <div style="position: relative; width: 100%; aspect-ratio: {{ aspect }}; background-color: #E8EDF5; background-image: linear-gradient(#DCE3EF 1px, transparent 1px), linear-gradient(90deg, #DCE3EF 1px, transparent 1px); background-size: 20px 20px;">
+        <div style="position: absolute; left: {{ insetX }}; right: {{ insetX }}; top: {{ insetY }}; bottom: {{ insetY }};">
+          <sc-if value="{{ svgMode }}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 1650 556" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; display: block;">
+              <defs><pattern id="hh-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#F4F6FB"></rect><rect width="2" height="8" fill="#D3DAE7"></rect></pattern></defs>
+              <path d="{{ svgFloor.fill }}" fill="#FBFCFE"></path>
+              <path d="{{ svgFloor.edge }}" fill="none" stroke="#18223C" stroke-width="3" stroke-linecap="square" vector-effect="non-scaling-stroke"></path>
+              <sc-for list="{{ svgShapes }}" as="p" hint-placeholder-count="12">
+                <path d="{{ p.fill }}" fill="{{ p.bg }}"></path>
+                <path d="{{ p.edge }}" fill="none" stroke="{{ p.stroke }}" stroke-width="2" stroke-dasharray="{{ p.dash }}" stroke-linecap="square" vector-effect="non-scaling-stroke"></path>
+              </sc-for>
+            </svg>
+            <sc-for list="{{ svgLabels }}" as="l" hint-placeholder-count="12">
+              <span aria-hidden="true" style="position: absolute; left: {{ l.left }}; top: {{ l.top }}; max-width: {{ l.width }}; max-height: {{ l.height }}; transform: translate(-50%, -50%); overflow: hidden; text-align: center; font-size: {{ l.fontSize }}; line-height: 1.15; font-weight: 600; color: {{ l.fg }}; writing-mode: {{ l.mode }}; pointer-events: none;">{{ l.text }}</span>
+            </sc-for>
+          </sc-if>
+          <sc-for list="{{ rooms }}" as="r" hint-placeholder-count="12">
+            <span aria-hidden="true" style="position: absolute; left: {{ r.left }}; top: {{ r.top }}; width: {{ r.width }}; height: {{ r.height }}; box-sizing: border-box; padding: 1px; display: flex; align-items: center; justify-content: center; overflow: hidden; text-align: center; font-size: {{ r.fontSize }}; line-height: 1.15; font-weight: 600; color: {{ r.fg }}; background: {{ r.bg }}; border: {{ r.border }}; box-shadow: {{ r.shadow }};">{{ r.label }}</span>
+          </sc-for>
+
+          <button type="button" onClick="{{ dropHere }}" aria-label="Drop a marker on this floor" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: crosshair;"></button>
+
+          <sc-for list="{{ pins }}" as="m" hint-placeholder-count="2">
+            <div style="position: absolute; left: {{ m.left }}; top: {{ m.top }}; z-index: {{ m.z }}; transform: translate(-50%, -100%);">
+              <button type="button" onClick="{{ m.pick }}" aria-pressed="{{ m.selected }}" aria-label="{{ m.aria }}" style="min-width: 44px; padding: 0 4px; display: flex; flex-direction: column; align-items: center; border: 0; background: transparent; cursor: pointer;">
+                <span style="position: relative; width: 36px; height: 36px; box-sizing: border-box; background: {{ m.pinBg }}; border: {{ m.pinBorder }}; box-shadow: {{ m.pinShadow }}; display: flex; align-items: center; justify-content: center;">
+                  <svg width="16" height="16" viewBox="0 0 8 8" aria-hidden="true" style="shape-rendering: crispEdges;"><path d="{{ m.glyph }}" fill="{{ m.pinGlyph }}"></path></svg>
+                  <span style="position: absolute; left: {{ m.tagLeft }}; bottom: -8px; min-width: 20px; height: 18px; box-sizing: border-box; padding: 0 3px; white-space: nowrap; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; line-height: 14px; font-weight: 600; text-align: center; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">{{ m.tag }}</span>
+                  <sc-if value="{{ m.liveDot }}" hint-placeholder-val="{{ false }}">
+                    <span class="hh-live" style="position: absolute; left: -7px; top: -7px; width: 12px; height: 12px; box-sizing: border-box; background: #F59A23; border: 2px solid #18223C;"></span>
+                  </sc-if>
+                </span>
+                <span style="width: 12px; height: 4px; background: #18223C;"></span>
+                <span style="width: 4px; height: 4px; background: #18223C;"></span>
+              </button>
+            </div>
+          </sc-for>
+
+          <sc-if value="{{ hasDraft }}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; left: {{ draft.left }}; top: {{ draft.top }}; z-index: 40; transform: translate(-50%, -100%);">
+              <span aria-hidden="true" style="display: flex; flex-direction: column; align-items: center;">
+                <span style="width: 36px; height: 36px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', sans-serif; font-size: 22px; line-height: 1; font-weight: 600; color: {{ draft.fg }}; background: #FFFFFF; border: 2px dashed {{ draft.fg }};">{{ draft.symbol }}</span>
+                <span style="width: 12px; height: 4px; background: {{ draft.fg }};"></span>
+                <span style="width: 4px; height: 4px; background: {{ draft.fg }};"></span>
+              </span>
+              <div style="position: absolute; top: 0; left: {{ draft.calloutLeft }}; right: {{ draft.calloutRight }}; width: 200px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 3px 3px 0 #18223C;">
+                <span style="font-size: 13px; font-weight: 600;">{{ draft.heading }}</span>
+                <span style="font-size: 12px; color: #55607A;">{{ draft.place }}</span>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;">
+                  <sc-if value="{{ draft.ok }}" hint-placeholder-val="{{ true }}">
+                    <a href="NewMarker.dc.html" onClick="{{ toDetails }}" style="padding: 6px 10px; text-decoration: none; font-size: 13px; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C;">Set details</a>
+                  </sc-if>
+                  <button type="button" onClick="{{ clearDraft }}" style="padding: 6px 2px; font: inherit; font-size: 13px; font-weight: 600; color: #3A4563; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Remove</button>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+
+      <div style="padding: 12px 16px 0; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; border-top: 2px solid #18223C;">
+        <div style="flex: 999 1 420px; min-width: 0; padding-bottom: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #3A4563;">
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #FFFFFF; border: 2px solid #18223C;"></span>Study area or lounge</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #E3E9FA; border: 2px solid #18223C;"></span>Group study or meeting room</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #FDEBD2; border: 2px solid #18223C;"></span>Study booth</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #EEF1F6; border: 2px solid #55607A;"></span>Classroom or service</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #D7DEEB; border: 2px solid #8A96AE;"></span>Book stacks</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #B9C3D6; border: 2px solid #55607A;"></span>Stairs, elevators, restrooms</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: #F4F6FB; border: 2px dashed #8A96AE;"></span>Staff only</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px;"><span aria-hidden="true" style="width: 12px; height: 12px; box-sizing: border-box; background: repeating-linear-gradient(135deg, #F4F6FB 0 3px, #DCE3EF 3px 5px); border: 2px dashed #8A96AE;"></span>Open to the floor below</span>
+          </div>
+          <p style="margin: 0; font-size: 12px; color: #55607A;">{{ sourceNote }}</p>
+        </div>
+        <sc-if value="{{ showHusky }}" hint-placeholder-val="{{ true }}">
+          <div style="flex: 0 0 auto; margin-left: auto; position: relative; padding-top: 30px;">
+            <span class="hh-z" aria-hidden="true" style="position: absolute; left: 22px; top: 16px; font-family: 'Pixelify Sans', sans-serif; font-size: 13px; font-weight: 600; color: #2F4FB5;">z</span>
+            <span class="hh-z hh-z2" aria-hidden="true" style="position: absolute; left: 34px; top: 4px; font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600; color: #2F4FB5;">z</span>
+            <span class="hh-z hh-z3" aria-hidden="true" style="position: absolute; left: 48px; top: -12px; font-family: 'Pixelify Sans', sans-serif; font-size: 21px; font-weight: 600; color: #2F4FB5;">Z</span>
+            <img src="/_blob/785b55f7323796e0f919ddfcd230deb4" alt="A pixel husky curled up asleep" style="display: block; width: 144px; height: 80px;">
+          </div>
+        </sc-if>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"building":{"editor":"enum","options":["hbl","su"],"default":"hbl"},"showHusky":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":1280}}'>
+class Component extends DCLogic {
+  state = { day: 0, min: 930, joined: {}, draft: null };
+
+  renderVals() {
+    const app = (typeof window !== 'undefined' && window.HH) || null;
+    const st = this.state || {};
+    const NOW = { day: 0, min: 930 };
+    const T0 = 420;
+    const T1 = 1425;
+    const AUTO = 120;
+    const day = typeof st.day === 'number' ? st.day : NOW.day;
+    const t = typeof st.min === 'number' ? st.min : NOW.min;
+    const startBld = this.props.building === 'su' ? 'su' : 'hbl';
+    const bld = st.bld || startBld;
+    const level = st.level || '1';
+    const selected = st.selected === undefined ? (startBld === 'su' ? 's2' : 'k2') : st.selected;
+    const joinedMap = st.joined || {};
+    const isNow = day === NOW.day && t === NOW.min;
+
+    const DAYS = [
+      { label: 'Today', full: 'Thu, Nov 12' },
+      { label: 'Fri 13', full: 'Fri, Nov 13' },
+      { label: 'Sat 14', full: 'Sat, Nov 14' },
+      { label: 'Sun 15', full: 'Sun, Nov 15' },
+      { label: 'Mon 16', full: 'Mon, Nov 16' },
+      { label: 'Tue 17', full: 'Tue, Nov 17' },
+      { label: 'Wed 18', full: 'Wed, Nov 18' }
+    ];
+
+    const fmt = (mins, bare) => {
+      const m = ((mins % 1440) + 1440) % 1440;
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      const base = h12 + ':' + (mm < 10 ? '0' : '') + mm;
+      return bare ? base : base + (h >= 12 ? ' PM' : ' AM');
+    };
+    const span = (mins) => {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return ((h ? h + ' h ' : '') + (m ? m + ' min' : '')).trim();
+    };
+    const snap = (mins) => Math.min(T1, Math.max(T0, Math.ceil(mins / 15) * 15));
+    const pct = (mins) => Math.min(100, Math.max(0, ((mins - T0) / (T1 - T0)) * 100));
+
+    const TYPES = {
+      quiet: { typeName: 'Quiet study', color: '#2F4FB5', glyphColor: '#FFFFFF', tint: '#E3E9FA', glyph: 'M0 1h3v5H0z M5 1h3v5H5z M3 2h2v5H3z' },
+      talk: { typeName: 'Group discussion', color: '#F59A23', glyphColor: '#18223C', tint: '#FDEBD2', glyph: 'M0 0h8v5H0z M1 5h2v1H1z M1 6h1v1H1z' },
+      exam: { typeName: 'Exam review', color: '#D6336C', glyphColor: '#FFFFFF', tint: '#FBE1EA', glyph: 'M4 0h2v1H4z M3 1h2v1H3z M2 2h2v1H2z M1 3h6v1H1z M4 4h2v1H4z M3 5h2v1H3z M2 6h2v1H2z' },
+      help: { typeName: 'Homework help', color: '#0E8A7B', glyphColor: '#FFFFFF', tint: '#D8F0EC', glyph: 'M2 0h4v1H2z M1 1h2v1H1z M5 1h2v1H5z M5 2h2v1H5z M4 3h2v1H4z M3 4h2v1H3z M3 6h2v1H3z' }
+    };
+
+    const KIND = {
+      floor: { bg: '#FBFCFE', border: 'none', fg: '#55607A' },
+      study: { bg: '#FFFFFF', border: '2px solid #18223C', fg: '#18223C' },
+      group: { bg: '#E3E9FA', border: '2px solid #18223C', fg: '#18223C' },
+      booth: { bg: '#FDEBD2', border: '2px solid #18223C', fg: '#18223C' },
+      room: { bg: '#EEF1F6', border: '2px solid #55607A', fg: '#3A4563' },
+      stacks: { bg: '#D7DEEB', border: '2px solid #8A96AE', fg: '#3A4563' },
+      core: { bg: '#B9C3D6', border: '2px solid #55607A', fg: '#18223C' },
+      staff: { bg: '#F4F6FB', border: '2px dashed #8A96AE', fg: '#55607A' },
+      label: { bg: 'transparent', border: 'none', fg: '#55607A' },
+      void: { bg: 'repeating-linear-gradient(135deg, #F4F6FB 0 6px, #DCE3EF 6px 8px)', border: '2px dashed #8A96AE', fg: '#3A4563' }
+    };
+    const BLOCKED = { void: 'open to the floor below', room: 'a classroom or service desk', stacks: 'the book stacks', core: 'stairs, elevators, or restrooms', staff: 'a staff-only area' };
+
+    const LEVELS = [
+      { code: '4', name: 'Quiet study floor', floors: [[0, 0, 100, 100]], rooms: [
+        ['staff', 2, 0, 39.6, 30, 'Humanities Institute'],
+        ['room', 39.8, 16.4, 59.6, 30, 'Conference Room 4209'],
+        ['core', 39.8, 30.5, 59.6, 38, 'Restrooms'],
+        ['core', 39.8, 38, 59.6, 45, 'Stairs · Elevators'],
+        ['booth', 46.6, 48, 52.5, 55.5, 'Booth'],
+        ['staff', 40, 58, 60, 100, 'Heritage Room 4118'],
+        ['stacks', 10, 35.3, 34.3, 47, 'B'],
+        ['stacks', 10, 54.7, 34.3, 66, 'B'],
+        ['core', 12.3, 73, 19, 82.4, 'Stairs'],
+        ['stacks', 10.3, 87.8, 16.7, 96.6, ''],
+        ['stacks', 25, 87.8, 31.4, 96.6, 'B'],
+        ['core', 0, 45.5, 5.5, 54.5, 'Stairs'],
+        ['group', 0, 63.5, 8.5, 80, '4-134 A·B'],
+        ['group', 0, 95, 6.5, 100, '4-129'],
+        ['stacks', 62, 3.5, 79, 25, 'P · PR'],
+        ['core', 81.3, 16, 88, 25, 'Stairs'],
+        ['group', 92, 14.6, 100, 28.7, '4-182 A·B'],
+        ['group', 93.5, 0, 100, 5, '4-177'],
+        ['stacks', 62.4, 29, 84.7, 49.4, 'PT'],
+        ['stacks', 62.4, 53, 84.7, 70.5, 'PZ'],
+        ['stacks', 63, 74.6, 74, 96, 'PR'],
+        ['group', 74.7, 74.6, 81, 84, '4-200'],
+        ['core', 81.3, 74.6, 88, 84, 'Stairs'],
+        ['stacks', 88.4, 74, 97, 85.5, 'G-P'],
+        ['stacks', 82, 85.5, 97, 94.5, 'Oversize B-F'],
+        ['group', 93.5, 95, 100, 100, '4-100']
+      ] },
+      { code: '3', name: 'Q Center, map collection', floors: [[0, 0, 100, 100]], rooms: [
+        ['room', 0, 0, 38.6, 25, 'Q Center'],
+        ['core', 11.3, 16, 18, 25, 'Stairs'],
+        ['stacks', 38.6, 3.5, 61, 15.7, ''],
+        ['study', 39.7, 18, 60, 30, 'Graduate Study Commons'],
+        ['core', 39.7, 30, 60, 37.6, 'Restrooms'],
+        ['core', 39.7, 37.6, 60, 44.5, 'Stairs · Elevators'],
+        ['room', 40, 57, 60, 98, 'Map Collection'],
+        ['booth', 7.9, 38, 15.2, 47.7, 'Group booth'],
+        ['booth', 21, 39.6, 26.7, 47.4, 'Booth'],
+        ['booth', 7.9, 58.7, 15.2, 68.5, 'Group booth'],
+        ['booth', 21, 60.7, 26.7, 68.3, 'Booth'],
+        ['core', 0, 47, 5, 56, 'Stairs'],
+        ['core', 14.5, 74.7, 21.3, 84, 'Stairs'],
+        ['stacks', 65, 3.5, 92, 15, 'D'],
+        ['core', 82, 16.5, 88.7, 25.3, 'Stairs'],
+        ['group', 94.5, 14.5, 100, 28, '3-166 A·B'],
+        ['stacks', 65, 28.7, 94, 44.7, 'D · E'],
+        ['stacks', 65, 52.3, 94, 69.6, 'F · K'],
+        ['stacks', 65, 74.7, 73.6, 84, 'L'],
+        ['group', 74.7, 74.7, 81, 84, '3-182'],
+        ['core', 81.4, 74.7, 88.5, 84, 'Stairs'],
+        ['stacks', 89, 74.7, 96.8, 84, 'L']
+      ] },
+      { code: '2', name: 'Writing Center, classrooms', floors: [[0, 0, 100, 100]], rooms: [
+        ['group', 0, 0, 6, 5, '2-149'],
+        ['group', 94, 0, 100, 5, '2-177'],
+        ['group', 94, 95, 100, 100, '2-100'],
+        ['stacks', 6.5, 4, 34.6, 14.5, 'J · JZ'],
+        ['stacks', 3.3, 17, 11.5, 27.5, 'HV · HX'],
+        ['core', 12, 16.4, 19.8, 27.5, 'Stairs'],
+        ['stacks', 22.8, 17, 34.6, 27.5, 'HT'],
+        ['stacks', 11.5, 30, 34.6, 46, 'H'],
+        ['core', 0, 46, 5.5, 55, 'Stairs'],
+        ['stacks', 11.5, 52.7, 34.6, 68.6, 'H · HT'],
+        ['core', 12.2, 73.7, 19.8, 82.4, 'Stairs'],
+        ['stacks', 25, 71.5, 34.6, 94.8, 'H'],
+        ['room', 2, 85.5, 23, 96, 'Writing Center'],
+        ['room', 39.5, 11, 59.6, 27, 'Collaborative Classroom 2153'],
+        ['core', 39.5, 30, 59.6, 37, 'Restrooms'],
+        ['core', 39.5, 37, 59.6, 44.4, 'Stairs · Elevators'],
+        ['room', 39.5, 54, 59.6, 66.8, 'Instruction 2118A'],
+        ['room', 39.5, 66.8, 53, 82.4, 'Instruction 2118C'],
+        ['room', 39.5, 82.4, 59.6, 93, 'Instruction 2119A'],
+        ['stacks', 61.8, 7.8, 78, 25.4, 'Q · QE'],
+        ['core', 81, 16.4, 88.9, 25, 'Stairs'],
+        ['staff', 90.5, 16.4, 100, 28.5, 'Ombuds'],
+        ['stacks', 61.8, 28.5, 74, 46, 'QE · QR'],
+        ['stacks', 74.6, 28.5, 80.2, 46, ''],
+        ['booth', 80.7, 42, 86.3, 49.6, 'Booth'],
+        ['study', 86.6, 29, 100, 69.4, 'Quiet Study, Art & Design'],
+        ['stacks', 61.8, 54.7, 74, 72, 'R · S'],
+        ['stacks', 74.6, 54.7, 80.2, 72, ''],
+        ['group', 73.3, 73.7, 81, 82.4, '2-200'],
+        ['core', 81.3, 73.7, 90.5, 82.4, 'Stairs'],
+        ['study', 90.9, 69.4, 96, 82.4, 'Jausz Room'],
+        ['staff', 96, 69.4, 100, 82.4, ''],
+        ['stacks', 61.8, 83, 81, 94.5, 'T']
+      ] },
+      { code: '1', name: 'Group studies, tech support', floors: [[0, 0, 100, 100]], rooms: [
+        ['group', 10.5, 0, 26, 5.5, '1106 A·B'],
+        ['group', 40, 0, 59.5, 5.5, '1107 A-D'],
+        ['study', 40, 7, 60, 30, 'Study Space 1107'],
+        ['core', 40, 30, 60, 39, 'Restrooms'],
+        ['core', 40, 39, 60, 46, 'Stairs · Elevators'],
+        ['core', 38, 53, 59.5, 82, 'Open stairwell'],
+        ['room', 38.8, 83, 47.7, 100, 'Instruction 1102'],
+        ['room', 47.7, 83, 57.4, 100, 'Instruction 1101'],
+        ['core', 11.8, 14.5, 19, 23, 'Stairs'],
+        ['group', 19, 14.5, 27, 23, '1128'],
+        ['group', 11, 29, 26.7, 39, '1105 A·B'],
+        ['core', 0, 40, 6, 48, 'Stairs'],
+        ['booth', 19, 40.5, 24.4, 47.5, 'Booth'],
+        ['booth', 19, 51, 24.4, 58, 'Booth'],
+        ['group', 10.6, 59.5, 26.7, 70, '1104 A·B'],
+        ['booth', 27.4, 60, 32, 69, 'Booth'],
+        ['core', 11.8, 74, 19, 83, 'Stairs'],
+        ['group', 0, 58, 4.5, 89, '1104 C-F'],
+        ['group', 9.4, 94.5, 25, 100, '1103 A·B'],
+        ['staff', 65, 1, 98, 16, 'CT Digital Archive staff'],
+        ['core', 65, 16, 86, 24.5, 'Restrooms · Stairs'],
+        ['booth', 69, 42.5, 75, 49.7, 'Booth'],
+        ['room', 75.6, 37.5, 86, 49, 'Instruction 1136'],
+        ['room', 75.6, 49, 86, 61.7, 'Instruction 1137'],
+        ['staff', 86.7, 17.5, 98, 61, 'Reference staff'],
+        ['room', 65.6, 75, 86, 98, 'Technology Support Center'],
+        ['staff', 86.7, 61, 98, 90, 'Tech staff']
+      ] },
+      { code: 'P', name: 'Plaza: entrance, cafe, 24-hour study', floors: [[11, 0, 49, 24], [1, 14.4, 88.5, 85.6], [88.5, 42.4, 99, 57], [39.7, 85.6, 69, 100]], rooms: [
+        ['study', 11, 0, 49, 22, 'Bookworms Cafe · 24-hour study'],
+        ['booth', 14.4, 1.5, 20.2, 9, 'Booth'],
+        ['room', 2.5, 14.5, 11, 28, 'Cafe'],
+        ['label', 49.5, 15, 58.5, 20, 'Entrance'],
+        ['core', 21, 24, 42, 34, 'Restrooms'],
+        ['core', 21, 34, 42, 42.4, 'Stairs · Elevators'],
+        ['room', 5.5, 42.4, 19, 57, 'Class of 1947 Room'],
+        ['label', 20, 44, 41, 55, 'New books'],
+        ['staff', 1, 57, 40, 85.6, 'Office of the Dean'],
+        ['room', 44.5, 48, 52.5, 60, 'Library Services'],
+        ['study', 59.3, 14.4, 69, 28, '24-hour quiet study'],
+        ['core', 73.8, 14.4, 79, 28, 'RR'],
+        ['study', 69, 28, 88.5, 42.4, '24-hour study P-169'],
+        ['label', 60, 44, 88, 52, 'Gallery on the Plaza'],
+        ['booth', 59.3, 54, 69, 61, 'Booths'],
+        ['staff', 51, 61, 88.5, 85.6, 'Access & Visitor Services staff'],
+        ['study', 39.7, 85.6, 69, 100, 'Auriemma Family Reading Room'],
+        ['label', 89, 44, 99, 55, 'North entry']
+      ] },
+      { code: 'B', name: 'Maker Studio, east entrance', floors: [[0, 0, 100, 100]], rooms: [
+        ['stacks', 1.3, 1.5, 13, 12.7, 'Federal'],
+        ['stacks', 13.7, 1.5, 72, 12.3, 'Federal Documents'],
+        ['room', 73.4, 0, 100, 22, 'Wellness & Meditation Space'],
+        ['stacks', 1.3, 12.7, 13, 29.6, 'CT Documents'],
+        ['stacks', 13, 22.7, 19.7, 29.6, '900'],
+        ['group', 20.3, 21, 27.7, 31.5, 'B-149 A·B'],
+        ['label', 50, 14, 72, 21, 'Documents Reading Room'],
+        ['core', 49, 25.3, 55.3, 32.4, 'Stairs'],
+        ['stacks', 58, 22.2, 73.4, 32.7, 'Microform'],
+        ['room', 48.7, 35, 59.4, 48.6, 'Maker Studio'],
+        ['core', 61.3, 34.7, 73.4, 45.8, 'Restrooms'],
+        ['core', 73.4, 40.4, 92.6, 46.6, 'Stairs · Elevators'],
+        ['staff', 92.6, 22, 100, 64, ''],
+        ['booth', 53.3, 50, 57.8, 56.5, 'Booth'],
+        ['booth', 53.3, 58, 57.8, 64.4, 'Booth'],
+        ['core', 76, 56.5, 87, 61.5, 'Escalator'],
+        ['stacks', 1.3, 36, 10.6, 77.8, '572 to 949'],
+        ['stacks', 13, 36.6, 19.5, 48.6, '900'],
+        ['group', 12.6, 50, 20, 60.5, 'B-144 A·B'],
+        ['stacks', 13, 61, 19.5, 75.6, '600 800'],
+        ['group', 20.8, 74.4, 28, 84.7, 'B-141 A·B'],
+        ['stacks', 29.6, 73.6, 46.8, 85.5, '100 to 300'],
+        ['stacks', 8.5, 85.6, 26.8, 97.8, '334 to 572'],
+        ['study', 49.3, 64.4, 63, 77.2, 'Leisure Reading Room'],
+        ['room', 63, 65, 73.4, 77.2, 'Stevens Gallery'],
+        ['core', 49, 77.5, 55.3, 84.9, 'Stairs'],
+        ['staff', 55.5, 77.2, 66.5, 84.9, 'UConn Police'],
+        ['stacks', 48.5, 88.3, 55, 97.2, 'Oversize'],
+        ['staff', 73.6, 64, 100, 100, 'Staff area'],
+        ['label', 59, 92, 73, 99, 'East entrance']
+      ] },
+      { code: 'A', name: 'Quiet study floor, journals', floors: [[24.8, 0, 100, 100], [0, 45.8, 24.8, 100]], rooms: [
+        ['stacks', 29.7, 2.7, 79, 22.7, 'Journals A-C'],
+        ['stacks', 81.2, 2.7, 92.5, 22.7, 'C-E'],
+        ['core', 91.9, 27, 100, 37, 'Stairs'],
+        ['stacks', 29.7, 38, 92.5, 58.3, 'Journals E-P'],
+        ['stacks', 29.7, 67.7, 71.8, 89.3, 'Journals P-Z'],
+        ['stacks', 71.8, 67.7, 92.5, 89.3, 'Oversized journals'],
+        ['core', 91.6, 89.8, 100, 100, 'Stairs'],
+        ['core', 0, 45.8, 24.8, 54.4, 'Stairs · Elevators'],
+        ['stacks', 3, 74.5, 24, 87.8, 'Books A, U, V, Z']
+      ] }
+    ];
+
+
+    // Student Union plans are 1650 x 556 px. Coordinates are plan pixels, snapped to a
+    // 5 px grid so neighbouring rooms share edges. Later entries draw on top of earlier ones.
+    const SU_W = 16.5, SU_H = 5.56;
+    const grid5 = (v) => Math.round(v / 5) * 5;
+    const su = (list) => list.map((r) => [r[0], grid5(r[1]) / SU_W, grid5(r[2]) / SU_H, grid5(r[3]) / SU_W, grid5(r[4]) / SU_H, r[5]]);
+    const suFloors = (list) => list.map((f) => [grid5(f[0]) / SU_W, grid5(f[1]) / SU_H, grid5(f[2]) / SU_W, grid5(f[3]) / SU_H]);
+    const VOID = 'Open to below';
+    const SU_LEVELS = [
+      { code: '4', name: 'Cultural centers, meeting rooms',
+        floors: suFloors([[318, 40, 470, 200], [355, 200, 470, 530], [470, 40, 740, 252], [490, 252, 720, 488], [718, 252, 872, 320], [737, 57, 1490, 292], [872, 292, 1490, 360], [1488, 98, 1553, 272]]),
+        rooms: su([
+          ['room', 318, 40, 470, 200, 'Asian American Cultural Center'], ['room', 355, 200, 470, 307, ''],
+          ['core', 318, 170, 395, 200, 'Stairs'],
+          ['room', 355, 307, 470, 530, 'PRLACC'], ['core', 395, 485, 470, 530, ''],
+          ['room', 470, 40, 638, 200, "Women's Center"],
+          ['core', 638, 78, 737, 200, 'Stairs'],
+          ['room', 737, 68, 980, 158, 'Student orgs'], ['room', 737, 158, 920, 205, ''],
+          ['core', 920, 158, 962, 218, ''],
+          ['room', 983, 57, 1268, 218, 'Room 32'], ['staff', 983, 145, 1053, 192, 'Office'], ['group', 1185, 155, 1230, 218, 'Mtg'],
+          ['room', 1268, 80, 1490, 203, 'Rainbow Center'], ['core', 1268, 158, 1306, 215, ''],
+          ['void', 805, 205, 920, 252, ''], ['void', 983, 218, 1248, 252, ''], ['void', 1306, 205, 1422, 252, ''],
+          ['room', 490, 252, 690, 288, "Women's Center"], ['void', 490, 288, 720, 443, VOID], ['room', 490, 443, 720, 488, 'PRLACC'],
+          ['core', 693, 218, 737, 236, ''], ['core', 715, 238, 738, 268, ''],
+          ['core', 770, 268, 792, 320, ''], ['group', 792, 268, 872, 320, 'Meeting Room'],
+          ['void', 872, 292, 1380, 360, VOID],
+          ['core', 1380, 292, 1437, 360, 'Restrooms'], ['core', 1437, 273, 1488, 340, 'Stairs']
+        ]) },
+      { code: '3', name: 'Ballroom, meeting rooms',
+        floors: suFloors([[240, 88, 545, 235], [278, 235, 393, 530], [295, 235, 655, 300], [393, 300, 612, 497], [543, 105, 1320, 296], [612, 296, 1318, 383], [1318, 110, 1395, 300], [1393, 110, 1545, 265]]),
+        rooms: su([
+          ['group', 240, 88, 545, 235, 'Meeting Rooms'], ['core', 330, 163, 405, 235, 'Restrooms'], ['core', 240, 205, 312, 235, ''],
+          ['core', 543, 125, 630, 235, 'Stairs'],
+          ['staff', 630, 125, 835, 237, 'Student Activities'], ['staff', 835, 115, 895, 187, ''], ['staff', 850, 187, 925, 228, ''],
+          ['staff', 870, 105, 1080, 247, 'Fraternity and Sorority Life'], ['staff', 1080, 115, 1110, 230, ''], ['staff', 1110, 125, 1320, 233, ''],
+          ['core', 795, 187, 835, 248, ''], ['core', 1117, 190, 1158, 248, ''],
+          ['void', 690, 237, 795, 277, ''], ['void', 850, 247, 1117, 277, ''], ['void', 1158, 247, 1260, 277, ''],
+          ['room', 278, 283, 393, 530, 'Dining Innovation Lab'], ['room', 393, 300, 612, 497, 'Ballroom'],
+          ['core', 604, 270, 628, 300, ''],
+          ['core', 655, 295, 678, 345, ''], ['group', 678, 295, 748, 345, ''], ['group', 748, 295, 1218, 383, 'Meeting Rooms'],
+          ['core', 1218, 315, 1273, 383, 'Restrooms'], ['core', 1273, 300, 1318, 362, ''],
+          ['room', 1393, 110, 1440, 265, 'Balcony'], ['void', 1440, 110, 1545, 265, VOID]
+        ]) },
+      { code: '2', name: "Dunkin', C-Store, info center",
+        floors: suFloors([[215, 78, 640, 284], [233, 284, 403, 332], [305, 332, 403, 490], [403, 282, 595, 490], [595, 222, 708, 350], [640, 84, 1425, 222], [708, 222, 1360, 300], [772, 300, 1423, 372], [1378, 125, 1485, 300]]),
+        rooms: su([
+          ['staff', 215, 80, 295, 190, 'One Card Office'], ['core', 215, 190, 277, 222, ''],
+          ['staff', 295, 80, 382, 145, ''], ['core', 295, 145, 382, 220, 'Restrooms'],
+          ['room', 400, 78, 455, 222, "Veteran's Oasis"], ['room', 455, 78, 532, 222, 'C-Store'],
+          ['core', 532, 78, 640, 220, 'Stairs'], ['core', 592, 220, 640, 268, ''], ['core', 612, 270, 636, 300, ''],
+          ['room', 640, 95, 818, 223, 'Student orgs'], ['room', 818, 95, 860, 126, ''], ['room', 818, 148, 868, 180, ''], ['room', 860, 84, 1003, 124, ''],
+          ['void', 870, 140, 1195, 222, ''], ['core', 1018, 126, 1046, 170, ''],
+          ['room', 1060, 84, 1193, 124, 'Student orgs'],
+          ['staff', 1195, 85, 1425, 125, ''], ['staff', 1393, 125, 1425, 200, ''], ['staff', 1195, 140, 1380, 225, 'Community Outreach'],
+          ['void', 1425, 120, 1485, 300, ''],
+          ['staff', 233, 275, 307, 332, 'Info Center'], ['staff', 307, 275, 330, 332, ''],
+          ['room', 305, 332, 355, 490, "Dunkin'"], ['room', 355, 332, 378, 432, ''],
+          ['void', 403, 282, 595, 490, VOID], ['core', 452, 282, 550, 302, ''],
+          ['void', 708, 222, 1360, 300, VOID], ['void', 780, 300, 1310, 372, ''],
+          ['group', 695, 292, 780, 348, 'Meeting Room'],
+          ['core', 1310, 315, 1372, 372, 'Restrooms'], ['core', 1372, 300, 1423, 372, '']
+        ]) },
+      { code: '1', name: 'Food court, lounges, theatre',
+        floors: suFloors([[90, 65, 500, 280], [90, 280, 478, 475], [90, 475, 240, 492], [478, 215, 1350, 265], [478, 262, 555, 322], [515, 65, 1290, 215], [555, 262, 1290, 345], [1350, 55, 1590, 230]]),
+        rooms: su([
+          ['study', 90, 65, 500, 280, 'Food Court'], ['study', 90, 280, 478, 475, ''], ['study', 90, 475, 240, 492, ''],
+          ['core', 155, 114, 240, 192, 'Restrooms'], ['core', 449, 196, 497, 242, ''],
+          ['room', 515, 65, 645, 125, 'Game Room'], ['room', 515, 125, 580, 215, ''],
+          ['staff', 645, 65, 885, 125, 'Student Union Offices'], ['staff', 905, 65, 1100, 125, ''], ['core', 885, 65, 905, 140, ''],
+          ['group', 645, 135, 690, 215, 'Mtg'], ['core', 690, 135, 730, 230, ''],
+          ['study', 730, 135, 895, 215, 'South Lobby'], ['study', 895, 135, 1060, 215, 'North Lobby'],
+          ['core', 1060, 135, 1120, 230, ''],
+          ['room', 1100, 65, 1290, 135, 'ODI Commons'], ['room', 1120, 135, 1290, 215, ''],
+          ['study', 555, 262, 860, 345, 'Student Lounges'],
+          ['study', 930, 265, 1037, 345, 'Student Lounges'], ['group', 1037, 265, 1145, 345, 'Meeting Room'],
+          ['core', 1145, 265, 1235, 345, 'Restrooms'], ['core', 1235, 270, 1290, 345, ''],
+          ['room', 1350, 55, 1590, 165, 'Student Union Theatre'], ['room', 1415, 165, 1590, 230, ''], ['staff', 1350, 165, 1415, 230, '']
+        ]) }
+    ];
+    const BUILDINGS = {
+      hbl: { name: 'Homer Babbidge Library', label: 'Library', levels: LEVELS, word: 'Level', aspect: '100 / 64', insetX: '3%', insetY: '4.5%',
+        orient: 'South on the left · North on the right',
+        note: "Simplified from the library's public floor maps. Room shapes and positions are approximate.",
+        levelName: (code) => (code === 'P' ? 'Plaza' : 'Level ' + code) },
+      su: { name: 'Student Union', label: 'Student Union', levels: SU_LEVELS, word: 'Floor', aspect: '1650 / 556', insetX: '1%', insetY: '2%',
+        orient: 'Hillside Road at the top · Mall at the bottom',
+        note: "Simplified from the Student Union's public floor maps. Room numbers follow its legend. Shapes are approximate.",
+        publicOnly: true,
+        svg: true,
+        levelName: (code) => 'Floor ' + code }
+    };
+    const B = BUILDINGS[bld];
+
+    const raw = [
+      { id: 'k1', bld: 'hbl', lvl: '4', type: 'quiet', day: 0, start: 840, dur: 150, title: 'Quiet hours, bring headphones', course: 'CSE 2050', spot: 'north side tables', taken: 3, cap: 6, host: 'Maya R. · Computer Science, junior', x: 89, y: 52 },
+      { id: 'k2', bld: 'hbl', lvl: '1', type: 'talk', day: 0, start: 900, dur: 90, title: 'Intermediate micro problem set 6', course: 'ECON 2201', spot: 'Study Space 1107', taken: 3, cap: 6, host: 'Jordan L. · Economics, first year', x: 55, y: 29 },
+      { id: 'k3', bld: 'hbl', lvl: '1', type: 'help', day: 0, start: 960, dur: 90, title: 'Physics homework help', course: 'PHYS 1501Q', spot: 'Group Study 1104 A', taken: 1, cap: 4, host: 'Noah B. · Physics, sophomore', x: 24, y: 69.5 },
+      { id: 'k4', bld: 'hbl', lvl: '3', type: 'exam', day: 0, start: 900, dur: 120, title: 'HIST 1501 midterm review', course: 'HIST 1501', spot: 'Group Study 3-182', taken: 6, cap: 6, host: 'Elena M. · History, junior', x: 77.9, y: 81 },
+      { id: 'k5', bld: 'hbl', lvl: '3', type: 'talk', day: 0, start: 915, dur: 60, title: 'Lab partners check-in', course: 'CSE 3100', spot: 'group Babbidge Booth', taken: 2, cap: 4, host: 'Sam T. · Computer Engineering, senior', x: 11.5, y: 44.5 },
+      { id: 'k6', bld: 'hbl', lvl: 'P', type: 'talk', day: 0, start: 870, dur: 90, title: 'Flashcards over coffee', course: 'BIOL 1107', spot: 'Bookworms Cafe', taken: 2, cap: 5, host: 'Priya S. · Chemistry, sophomore', x: 44, y: 9.5 },
+      { id: 'k7', bld: 'hbl', lvl: 'P', type: 'quiet', day: 0, start: 1276, dur: null, title: 'Late night algorithms grind', course: 'CSE 3500', spot: '24-hour study P-169', taken: 1, cap: 4, host: 'Alex P. · Computer Science, junior', x: 79, y: 37 },
+      { id: 'k8', bld: 'hbl', lvl: '2', type: 'quiet', day: 0, start: 930, dur: 60, title: 'Reading hour', course: 'Open to any course', spot: 'Quiet Study, Art & Design', taken: 2, cap: 6, host: 'Devon K. · Mechanical Engineering, sophomore', x: 93.3, y: 52 },
+      { id: 'k9', bld: 'hbl', lvl: 'B', type: 'talk', day: 0, start: 990, dur: 90, title: 'Stats worksheet 11', course: 'STAT 1100Q', spot: 'Group Study B-144', taken: 1, cap: 4, host: 'Jordan L. · Economics, first year', x: 16.3, y: 57 },
+      { id: 'k10', bld: 'hbl', lvl: 'A', type: 'quiet', day: 0, start: 780, dur: 240, title: 'Thesis writing sprint', course: 'Open to any course', spot: 'tables by the journals', taken: 2, cap: 8, host: 'Elena M. · History, junior', x: 60, y: 64.5 },
+      { id: 'k11', bld: 'hbl', lvl: '1', type: 'exam', day: 2, start: 900, dur: 180, title: 'PHYS 1502Q final prep', course: 'PHYS 1502Q', spot: 'Group Study 1105 A', taken: 5, cap: 10, host: 'Noah B. · Physics, sophomore', x: 24, y: 38.5 },
+      { id: 'k12', bld: 'hbl', lvl: '4', type: 'quiet', day: 4, start: 930, dur: 120, title: 'Monday reading block', course: 'Open to any course', spot: 'north side tables', taken: 1, cap: 6, host: 'Maya R. · Computer Science, junior', x: 89, y: 52 },
+      { id: 'k13', bld: 'hbl', lvl: '3', type: 'talk', day: 5, start: 930, dur: 60, title: 'Stats homework 10 check-in', course: 'STAT 3025Q', spot: 'Babbidge Booth', taken: 2, cap: 6, host: 'Devon K. · Mechanical Engineering, sophomore', x: 23.8, y: 45 },
+      { id: 's1', bld: 'su', lvl: '1', type: 'talk', day: 0, start: 1020, dur: 90, title: 'Linear algebra problem set 9', course: 'MATH 2210Q', spot: 'Student Lounges by the terrace', taken: 4, cap: 5, host: 'Devon K. · Mechanical Engineering, sophomore', x: 48.5, y: 58 },
+      { id: 's2', bld: 'su', lvl: '1', type: 'talk', day: 0, start: 900, dur: 120, title: 'Orgo flashcards over lunch', course: 'CHEM 2443', spot: 'Food Court, window tables', taken: 2, cap: 6, host: 'Priya S. · Chemistry, sophomore', x: 18.2, y: 77 },
+      { id: 's3', bld: 'su', lvl: '3', type: 'exam', day: 0, start: 960, dur: 120, title: 'ACCT 2101 exam 2 review', course: 'ACCT 2101', spot: 'Meeting room 24, booked', taken: 5, cap: 12, host: 'Jordan L. · Economics, first year', x: 58.2, y: 61.2 },
+      { id: 's4', bld: 'su', lvl: '1', type: 'help', day: 0, start: 990, dur: 60, title: 'Spanish conversation practice', course: 'SPAN 1003', spot: 'Student Lounges near the meeting room', taken: 1, cap: 5, host: 'Elena M. · History, junior', x: 60.6, y: 61 },
+      { id: 's5', bld: 'su', lvl: '2', type: 'exam', day: 0, start: 1080, dur: 90, title: 'MATH 1132Q quiz prep', course: 'MATH 1132Q', spot: 'Meeting room 17', taken: 2, cap: 6, host: 'Noah B. · Physics, sophomore', x: 44.7, y: 57.6 },
+      { id: 's6', bld: 'su', lvl: '1', type: 'talk', day: 5, start: 930, dur: 60, title: 'Stats homework 10 check-in', course: 'STAT 3025Q', spot: 'Student Lounges', taken: 2, cap: 6, host: 'Devon K. · Mechanical Engineering, sophomore', x: 60.6, y: 61 }
+    ];
+
+    const levelName = (code) => B.levelName(code);
+
+    const markers = raw.map((g) => {
+      const tp = TYPES[g.type];
+      const length = g.dur || AUTO;
+      const end = g.start + length;
+      const sameDay = g.day === day;
+      const active = sameDay && g.start <= t && t < end;
+      const soon = sameDay && t < g.start && g.start - t <= 120;
+      const joined = !!joinedMap[g.id];
+      const taken = g.taken + (joined ? 1 : 0);
+      const left = Math.max(0, g.cap - taken);
+      const full = left === 0 && !joined;
+      const isSelected = selected === g.id;
+      const ghost = soon && !full;
+      const spots = [];
+      for (let i = 0; i < g.cap; i++) spots.push({ bg: i < taken ? tp.color : '#FFFFFF' });
+
+      let status = 'Starts ' + fmt(g.start);
+      let statusBg = '#E6ECFA';
+      if (full) { status = 'Full'; statusBg = '#D7DEEB'; }
+      else if (active && isNow) { status = 'Live now'; statusBg = '#F59A23'; }
+      else if (active) { status = 'Running'; statusBg = '#FDEBD2'; }
+
+      let whenNote = 'Runs about ' + span(length);
+      if (!g.dur) whenNote = 'No end time set. Comes off the map at ' + fmt(end) + '.';
+      else if (active) whenNote = span(end - t) + ' left';
+
+      return Object.assign({}, g, tp, {
+        onMap: active || soon,
+        selected: isSelected,
+        joined: joined,
+        full: full,
+        canJoin: !full && !joined,
+        liveDot: active && isNow && !full,
+        left: g.x + '%',
+        top: g.y + '%',
+        z: isSelected ? 30 : 10,
+        pinBg: full ? '#D7DEEB' : (ghost ? tp.tint : tp.color),
+        pinGlyph: full ? '#55607A' : (ghost ? '#18223C' : tp.glyphColor),
+        pinBorder: ghost ? '2px dashed #18223C' : '2px solid #18223C',
+        pinShadow: isSelected ? '0 0 0 3px #FFFFFF, 0 0 0 5px #18223C' : (ghost ? 'none' : '3px 3px 0 #18223C'),
+        tag: soon ? fmt(g.start, true) : String(left),
+        tagLeft: soon ? '18px' : '26px',
+        status: status,
+        statusBg: statusBg,
+        whenLabel: DAYS[g.day].full + ', ' + fmt(g.start) + ' to ' + fmt(end),
+        whenNote: whenNote,
+        whereLabel: BUILDINGS[g.bld].name + ', ' + BUILDINGS[g.bld].levelName(g.lvl) + ', ' + g.spot,
+        spots: spots,
+        spotsLabel: taken + ' of ' + g.cap + ' spots filled',
+        aria: tp.typeName + ': ' + g.title + ', ' + (full ? 'full' : left + ' open spots'),
+        pick: () => this.setState({ selected: isSelected ? null : g.id }),
+        join: () => this.setState({ joined: Object.assign({}, joinedMap, { [g.id]: true }) }),
+        leave: () => this.setState({ joined: Object.assign({}, joinedMap, { [g.id]: false }) })
+      });
+    });
+
+    const cur = B.levels.filter((l) => l.code === level)[0] || B.levels[B.levels.length - 1];
+    const box = (k, x1, y1, x2, y2, label, shadow) => {
+      const area = (x2 - x1) * (y2 - y1);
+      return {
+        kind: k, x1: x1, y1: y1, x2: x2, y2: y2, label: label,
+        left: x1 + '%', top: y1 + '%', width: (x2 - x1) + '%', height: (y2 - y1) + '%',
+        bg: KIND[k].bg, border: KIND[k].border, fg: KIND[k].fg,
+        fontSize: area > 300 ? '12px' : (area > 90 ? '10.5px' : '9px'),
+        shadow: shadow || 'none'
+      };
+    };
+    const edge = cur.floors.map((f) => box('floor', f[0], f[1], f[2], f[3], '', '0 0 0 3px #18223C'));
+    const fill = cur.floors.map((f) => box('floor', f[0], f[1], f[2], f[3], ''));
+    const solid = cur.rooms.map((r) => box(r[0], r[1], r[2], r[3], r[4], r[5]));
+    const rooms = B.svg ? [] : edge.concat(fill, solid);
+
+    // Student Union: each room is one SVG shape on the 5 px grid, so multi-part rooms
+    // have no seams and neighbouring rooms share exact edges.
+    const SVG_STYLE = {
+      study: ['#FFFFFF', '#18223C', ''], group: ['#E3E9FA', '#18223C', ''], booth: ['#FDEBD2', '#18223C', ''],
+      room: ['#EEF1F6', '#55607A', ''], stacks: ['#D7DEEB', '#8A96AE', ''], core: ['#B9C3D6', '#55607A', ''],
+      staff: ['#F4F6FB', '#8A96AE', '5 4'], void: ['url(#hh-hatch)', '#8A96AE', '5 4']
+    };
+    let svgShapes = [], svgLabels = [], svgFloor = { fill: '', edge: '' };
+    if (B.svg) {
+      const cache = this._svgCache || (this._svgCache = {});
+      const key = bld + ':' + cur.code;
+      if (!cache[key]) {
+        const toPx = (r) => [Math.round(r[0] * SU_W), Math.round(r[1] * SU_H), Math.round(r[2] * SU_W), Math.round(r[3] * SU_H)];
+        const shape = (rectsPx) => {
+          const C = 5;
+          const cells = new Set();
+          rectsPx.forEach((r) => { for (let y = r[1]; y < r[3]; y += C) for (let x = r[0]; x < r[2]; x += C) cells.add(x + ',' + y); });
+          const has = (x, y) => cells.has(x + ',' + y);
+          const hz = {}, vt = {};
+          cells.forEach((k) => {
+            const [x, y] = k.split(',').map(Number);
+            if (!has(x, y - C)) (hz[y] = hz[y] || []).push(x);
+            if (!has(x, y + C)) (hz[y + C] = hz[y + C] || []).push(x);
+            if (!has(x - C, y)) (vt[x] = vt[x] || []).push(y);
+            if (!has(x + C, y)) (vt[x + C] = vt[x + C] || []).push(y);
+          });
+          let edge = '';
+          const runs = (list, emit) => {
+            const v = Array.from(new Set(list)).sort((a, b) => a - b);
+            let s0 = v[0], prev = v[0];
+            for (let i = 1; i <= v.length; i++) {
+              if (i < v.length && v[i] === prev + C) { prev = v[i]; continue; }
+              emit(s0, prev + C);
+              s0 = v[i]; prev = v[i];
+            }
+          };
+          Object.keys(hz).forEach((y) => runs(hz[y], (a, b) => { edge += 'M' + a + ' ' + y + 'H' + b; }));
+          Object.keys(vt).forEach((x) => runs(vt[x], (a, b) => { edge += 'M' + x + ' ' + a + 'V' + b; }));
+          const fillPath = rectsPx.map((r) => 'M' + r[0] + ' ' + r[1] + 'H' + r[2] + 'V' + r[3] + 'H' + r[0] + 'Z').join('');
+          return { fill: fillPath, edge: edge };
+        };
+        const regions = [];
+        cur.rooms.forEach((r) => {
+          const last = regions[regions.length - 1];
+          const px = toPx([r[1], r[2], r[3], r[4]]);
+          if (!r[5] && last && last.kind === r[0]) last.rects.push(px);
+          else regions.push({ kind: r[0], label: r[5], rects: [px] });
+        });
+        const shapes = regions.map((g) => {
+          const st = SVG_STYLE[g.kind] || SVG_STYLE.room;
+          return Object.assign(shape(g.rects), { bg: st[0], stroke: st[1], dash: st[2] });
+        });
+        const labels = regions.filter((g) => g.label).map((g) => {
+          const big = g.rects.slice().sort((a, b) => (b[2] - b[0]) * (b[3] - b[1]) - (a[2] - a[0]) * (a[3] - a[1]))[0];
+          const w = big[2] - big[0], h = big[3] - big[1];
+          const vertical = h > 2.2 * w && w < 80;
+          const span = vertical ? h : w;
+          return {
+            text: g.label,
+            left: ((big[0] + big[2]) / 2 / SU_W) + '%', top: ((big[1] + big[3]) / 2 / SU_H) + '%',
+            width: ((vertical ? w : w - 6) / SU_W) + '%', height: ((vertical ? h - 6 : h) / SU_H) + '%',
+            fontSize: span < 110 ? '9px' : (span < 170 ? '10.5px' : '12px'),
+            mode: vertical ? 'vertical-rl' : 'horizontal-tb',
+            fg: KIND[g.kind] ? KIND[g.kind].fg : '#3A4563'
+          };
+        });
+        cache[key] = { shapes: shapes, labels: labels, floor: shape(cur.floors.map((f) => toPx(f))) };
+      }
+      svgShapes = cache[key].shapes;
+      svgLabels = cache[key].labels;
+      svgFloor = cache[key].floor;
+    }
+
+    const pins = markers.filter((m) => m.onMap && m.bld === bld && m.lvl === cur.code);
+    const inBuilding = markers.filter((m) => m.onMap && m.bld === bld);
+    const card = pins.filter((m) => m.selected)[0] || null;
+
+    const levels = B.levels.map((l) => {
+      const active = l.code === cur.code;
+      const n = inBuilding.filter((m) => m.lvl === l.code).length;
+      return {
+        code: l.code, name: l.name, count: String(n), active: active,
+        fg: active ? '#FFFFFF' : '#18223C',
+        bg: active ? '#18223C' : '#FFFFFF',
+        countBg: n > 0 ? '#F59A23' : (active ? '#FFFFFF' : '#E6ECFA'),
+        pick: () => this.setState({ level: l.code, selected: null })
+      };
+    });
+
+    const dayRows = raw.filter((g) => g.day === day && g.bld === bld).sort((a, b) => a.start - b.start);
+    const bars = dayRows.map((g, i) => ({
+      left: pct(g.start) + '%',
+      width: Math.max(1, pct(g.start + (g.dur || AUTO)) - pct(g.start)) + '%',
+      top: (i * 8) + 'px',
+      bg: TYPES[g.type].color
+    }));
+
+    const days = DAYS.map((d, i) => {
+      const onDay = raw.filter((g) => g.day === i && g.bld === bld).sort((a, b) => a.start - b.start);
+      const active = i === day;
+      return {
+        label: d.label, count: String(onDay.length), active: active,
+        fg: active ? '#FFFFFF' : '#18223C',
+        bg: active ? '#18223C' : '#FFFFFF',
+        countBg: active ? '#FFFFFF' : '#E6ECFA',
+        pick: () => this.setState({
+          day: i,
+          min: i === NOW.day ? NOW.min : (onDay[0] ? snap(onDay[0].start) : 720),
+          level: i === NOW.day || !onDay[0] ? cur.code : onDay[0].lvl,
+          selected: null
+        })
+      };
+    });
+
+    const d = st.draft && st.draft.bld === bld && st.draft.lvl === cur.code ? st.draft : null;
+    const draft = d ? {
+      left: d.x + '%', top: d.y + '%', ok: !d.blocked,
+      fg: d.blocked ? '#B4232F' : '#2F4FB5',
+      symbol: d.blocked ? 'x' : '+',
+      heading: d.blocked ? 'Markers cannot go here' : 'New marker here',
+      place: d.place,
+      calloutLeft: d.x > 62 ? 'auto' : 'calc(100% + 8px)',
+      calloutRight: d.x > 62 ? 'calc(100% + 8px)' : 'auto'
+    } : { left: '0%', top: '0%', ok: false, fg: '#2F4FB5', symbol: '+', heading: '', place: '', calloutLeft: 'auto', calloutRight: 'auto' };
+
+    const dropHere = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const x = Math.round(((e.clientX - r.left) / r.width) * 1000) / 10;
+      const y = Math.round(((e.clientY - r.top) / r.height) * 1000) / 10;
+      const inside = (b) => x >= b.x1 && x <= b.x2 && y >= b.y1 && y <= b.y2;
+      if (!fill.some(inside)) return;
+      const hits = solid.filter((b) => b.kind !== 'label' && inside(b));
+      const hit = hits[hits.length - 1];
+      const PUBLIC = { study: true, group: true };
+      let blocked = hit ? BLOCKED[hit.kind] : null;
+      if (B.publicOnly && !blocked && (!hit || !PUBLIC[hit.kind])) {
+        blocked = hit ? 'not a public study space' : 'a hallway';
+      }
+      const where = hit ? (hit.label || 'this area') : 'open floor';
+      this.setState({
+        selected: null,
+        draft: { bld: bld, lvl: cur.code, x: x, y: y, blocked: !!blocked, place: blocked ? 'That is ' + blocked + '.' + (B.publicOnly ? ' Pick a lounge, lobby, the Food Court, or a meeting room.' : '') : levelName(cur.code) + ', ' + where }
+      });
+    };
+
+    const buildings = Object.keys(BUILDINGS).map((key, i) => {
+      const active = key === bld;
+      const n = markers.filter((m) => m.onMap && m.bld === key).length;
+      return {
+        label: BUILDINGS[key].label, active: active,
+        count: n === 1 ? '1 marker now' : n + ' markers now',
+        fg: active ? '#FFFFFF' : '#18223C',
+        bg: active ? '#18223C' : '#FFFFFF',
+        divider: i === 0 ? '0' : '2px solid #18223C',
+        pick: () => this.setState({ bld: key, level: key === 'su' ? '1' : '1', selected: null, draft: null })
+      };
+    });
+
+    return {
+      buildings: buildings,
+      svgMode: !!B.svg,
+      svgShapes: svgShapes,
+      svgLabels: svgLabels,
+      svgFloor: svgFloor,
+      buildingName: B.name,
+      levelWord: B.word,
+      orient: B.orient,
+      aspect: B.aspect,
+      insetX: B.insetX,
+      insetY: B.insetY,
+      sourceNote: B.note,
+      rooms: rooms,
+      pins: pins,
+      levels: levels,
+      levelTitle: levelName(cur.code) + ' · ' + cur.name.replace('Plaza: ', ''),
+      card: card || { spots: [] },
+      hasCard: !!card,
+      noCard: !card,
+      draft: draft,
+      hasDraft: !!d,
+      dropHere: dropHere,
+      clearDraft: () => this.setState({ draft: null }),
+      toDetails: () => { if (app && d) app.put('draft', { where: B.name, spot: d.place }); },
+      bars: bars,
+      stripHeight: (Math.max(2, dayRows.length) * 8) + 'px',
+      days: days,
+      min: t,
+      setMin: (e) => this.setState({ min: Number(e.target.value) }),
+      backToNow: () => this.setState({ day: NOW.day, min: NOW.min }),
+      isNow: isNow,
+      notNow: !isNow,
+      showNowLine: day === NOW.day,
+      nowLeft: pct(NOW.min) + '%',
+      cursorLeft: pct(t) + '%',
+      dayLabel: DAYS[day].full,
+      timeLabel: fmt(t),
+      countLabel: inBuilding.length + ' markers in this building at ' + fmt(t) + ', ' + pins.length + ' on this level',
+      showHusky: this.props.showHusky ?? true
+    };
+  }
+}
+</script>
+</body>
+</html>

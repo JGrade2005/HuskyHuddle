@@ -20,43 +20,54 @@ Build a responsive web application where a student can sign in, create a profile
 
 ## Phase 1 — Planning and Setup
 
+Reviewed against the repository on 2026-11-18. Checked planning tasks have supporting documentation or prototype code; draft documents still need team review and do not imply the corresponding MVP features are implemented.
+
 ### Requirements and scope
 
 - [x] Review and approve the MVP as a team.
-- [ ] Define primary user stories and acceptance criteria for signing in, editing a profile, finding a group, creating a group, joining, and leaving.
-- [ ] Decide whether the first release is limited to verified UConn students and how eligibility will be verified.
-- [ ] Investigate official UConn sign-in access, approval requirements, and feasibility; document a fallback authentication approach.
-- [ ] Decide whether MFA is required and whether the selected authentication provider supports it.
-- [ ] Define group rules: whether organizers count toward capacity, duplicate joins, full groups, cancellations, expired meetings, and organizer departure.
-- [ ] Define what profile and group information is visible to other students; avoid exposing email addresses by default.
-- [ ] Select initial campus study locations and record names, coordinates, and useful location details.
-- [ ] Agree on project milestones and deadlines for each phase.
-- [ ] Assign initial task owners across the four team members; keep review, testing, and documentation shared.
+- [x] Define primary user stories and acceptance criteria for signing in, editing a profile, finding a group, creating a group, joining, and leaving. See [MVP requirements](docs/mvp-requirements/mvp.md).
+- [x] Decide whether the first release is limited to verified UConn students and how eligibility will be verified.
+- [x] Investigate official UConn sign-in access, approval requirements, and feasibility; document a fallback authentication approach. See [technical decisions, section 1](docs/planning/TECH_STACK_DECISIONS.md); project approval remains unconfirmed, with Supabase Auth documented as the fallback.
+- [x] Decide whether MFA is required and whether the selected authentication provider supports it. [Technical decisions, section 2](docs/planning/TECH_STACK_DECISIONS.md) makes student MFA optional and records Supabase TOTP support; administrator MFA remains open.
+- [x] Define group rules: whether organizers count toward capacity, duplicate joins, full groups, cancellations, expired meetings, and organizer departure. See [MVP membership and meeting rules](docs/mvp-requirements/mvp.md).
+- [x] Define what profile and group information is visible to other students; avoid exposing email addresses by default. See [MVP visibility and privacy acceptance check](docs/mvp-requirements/mvp.md).
+- [x] Select initial campus study locations and record names, coordinates, and useful location details.
+- [x] Agree on project milestones and deadlines for each phase.
+- [x] Assign initial task owners across the four team members; keep review, testing, and documentation shared.
 
 ### Technical decisions
 
 - [x] Confirm React and TypeScript for the responsive web interface.
-- [ ] Choose a backend: Python Flask or Node.js; record the reasoning.
-- [ ] Choose database and hosting services; compare PostgreSQL and a managed option such as Supabase.
-- [ ] Decide how authentication, the backend, and the database will integrate.
-- [ ] Confirm Leaflet and OpenStreetMap for the campus map, including map tile usage and attribution requirements.
-- [ ] Sketch the application architecture and main data flows.
-- [ ] Draft the relational data model: profiles, groups, memberships, and study locations.
-- [ ] Define API operations, request validation, error responses, and authorization rules.
-- [ ] Decide how group membership and map changes refresh for other users; keep the initial approach simple.
-- [ ] Record decisions and unresolved questions in the repository.
+- [x] Choose a backend: Python Flask or Node.js; record the reasoning. [Technical decisions, section 3](docs/planning/TECH_STACK_DECISIONS.md) compares both options; the Express/TypeScript scaffold is in `server/`.
+- [x] Choose database and hosting services; compare PostgreSQL and a managed option such as Supabase.
+- [x] Decide how authentication, the backend, and the database will integrate.
+- [x] Confirm Leaflet and OpenStreetMap for the campus map, including map tile usage and attribution requirements. Implemented in [CampusMap.tsx](src/components/CampusMap.tsx), with attribution and tile usage guidance in [README.md](README.md).
+- [x] Sketch the application architecture and main data flows. See the [architecture draft](docs/planning/ARCHITECTURE.md).
+- [x] Draft the relational data model: profiles, groups, memberships, and study locations. See the [schema draft](docs/planning/SCHEMA.md); migrations remain future work.
+- [x] Define API operations, request validation, error responses, and authorization rules. See the [API draft](docs/planning/API.md); open scope questions are recorded there.
+- [x] Decide how group membership and map changes refresh for other users; keep the initial approach simple.
+- [x] Record decisions and unresolved questions in the repository. See [technical decisions](docs/planning/TECH_STACK_DECISIONS.md), [planning drafts](docs/planning/ARCHITECTURE.md), and [edit decisions](docs/changes/EDIT_DECISIONS.md).
 
 ### Design and collaboration
 
-- [ ] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens.
-- [ ] Plan navigation and layouts for desktop and mobile browsers.
-- [ ] Review the main user flows for clarity and accessibility.
+- [x] Sketch the login, profile, group discovery, group details, group creation/editing, and map screens.
+- [x] Plan navigation and layouts for desktop and mobile browsers. The prototype implements account/discovery navigation in [App.tsx](src/App.tsx) and responsive layouts in [global.css](src/styles/global.css).
+- [x] Review the main user flows for clarity and accessibility.
 - [x] Expand `README.md` with the project overview, team, chosen stack, and setup instructions as decisions are made.
 - [x] Create `AGENTS.md` with reusable AI instructions, coding conventions, verification expectations, and rules for protecting secrets.
 - [x] Create `LOG.md` to record meaningful code and project updates.
 - [x] Set up a Trello board with backlog, ready, in progress, review, and done columns.
 - [x] Agree on feature branch names, pull request expectations, and peer review responsibilities.
-- [ ] Initialize the application structure, dependency management, environment variable template, formatting, linting, and basic CI.
+- [x] Initialize the application structure, dependency management, environment variable template, formatting, linting, and basic CI. React/Vite and Express workspaces, a shared lockfile, both `.env.example` templates, [Biome configuration](biome.json), and the [CI workflow](.github/workflows/ci.yml) are present; see the [scaffold log](agenticLibrary/LOG.md).
+
+Review notes for tasks still open:
+
+- Eligibility is proposed as verified `@uconn.edu` email, but the team has not confirmed that rule or whether it establishes sufficient student eligibility.
+- Six building names and coordinates exist in [locations.ts](src/services/locations.ts). Final supported locations and useful details are still pending card 3 in [SCHEMA.md](docs/planning/SCHEMA.md).
+- Supabase PostgreSQL and Cloudflare Pages are recommended, but the backend hosting provider is still unselected.
+- [ARCHITECTURE.md](docs/planning/ARCHITECTURE.md) documents the integration approach and 30-second polling strategy, but explicitly asks the team to confirm both.
+- The prototype covers several screens, but the complete screen sketches, including group editing, and a full flow/accessibility review are not documented as complete.
+- Phase deadlines and initial task assignments across all four team members are not recorded in the repository.
 
 **Phase exit:** The team has agreed on MVP requirements, architecture, screen sketches, task ownership, and a runnable project skeleton.
 
@@ -183,3 +194,64 @@ then agree on backend storage and identity integration before multi-user use.
 
 Real authentication, access controls, shared storage, room availability, and indoor
 floor-plan integration remain unimplemented. Map markers identify buildings only.
+### Application Layout, Authentication UI, and Profiles (2026-11-18)
+
+- [x] Implement the Classic wireframe shell with desktop/mobile navigation and active states.
+- [x] Add URL routes and sign-in redirects that return to approved protected pages.
+- [x] Build sign-in and registration UI with UConn-domain validation, confirmation, year, pending, and error states.
+- [x] Add a development-only Alex Chen account; omit mock access from production builds.
+- [x] Implement separate profile view/editor with validation, public preview, and save feedback.
+- [x] Add Discover, Map, My Groups, and Create Group placeholders without changing group logic.
+- [x] Document routes, mock setup, production restrictions, and Supabase/API follow-up in docs/features/application-auth-profiles.md.
+- [ ] Integrate actual Supabase sessions, email verification, server-side eligibility, and profile persistence through the API.
+
+The older browser group prototype is preserved but not mounted by this feature's
+shell. The checkboxes above do not mark real authentication or shared profiles complete.
+## Local Account Prototype
+
+- [x] Replace the fixed development account with multi-account local registration.
+- [x] Validate UConn email, display name, major, graduation year, and UI-only password confirmation.
+- [x] Add resumable simulated six-digit verification, clearly labeled as not proving email ownership.
+- [x] Sign in only to registered local accounts, persist the selected session, and implement sign-out.
+- [x] Keep separate profile records by generated account ID and preserve edits after failed saves.
+- [x] Exclude passwords, codes, hashes, and real auth secrets from browser persistence.
+- [x] Keep production demo access disabled and preserve group code and auth-context integration.
+- [ ] Replace local demo sessions with Supabase Auth, real confirmation, and server/database ownership policies.
+
+See docs/features/application-auth-profiles.md for local account setup and limitations.
+
+### Group Discovery and Membership (Local Demo)
+
+- [x] Implement responsive Classic discovery cards and combined search/location/date/time/open-spot filters.
+- [x] Add protected group-detail URLs with safe sign-in return navigation.
+- [x] Join/leave with the current local account, capacity checks, idempotency, pending controls, and feedback.
+- [x] Implement account-scoped My Groups with refresh persistence and past/cancelled visibility.
+- [x] Keep rosters member-only and omit account IDs/emails from group service results.
+- [x] Preserve existing group data, creator components, and organizer feature boundaries.
+- [x] Add eight focused Node tests and verify the complete two-account browser workflow.
+- [x] Document service/storage interfaces and handoff in docs/features/group-discovery-membership.md.
+- [ ] Integrate authenticated backend endpoints, atomic capacity enforcement, and server-time expiry.
+- [ ] Connect the shared filtered service results to the map feature.
+
+### Group Organizer and Management, Phase 1 (Local Demo)
+
+- [x] Reuse the Classic creation form with validation, UConn meeting times, and live preview.
+- [x] Create groups for the current account in the shared store, Discover, and My Groups.
+- [x] Add protected organizer-only editing and shared service ownership checks.
+- [x] Preserve group identity/membership and enforce capacity against current members.
+- [x] Confirm cancellation and retain cancelled records in members' history, per MVP.
+- [x] Verify organizer/member browser flow, persistence, mobile layout, keyboard dialog, and group regression tests.
+- [x] Document routes, rules, local storage, and backend handoff in docs/features/group-organizer-management.md.
+- [ ] Replace local authorization with verified API/Supabase identity, ownership policies, and transactions.
+
+### Classic design fidelity
+
+- [x] Review Classic boards, PNGs, prototype, and current components; record discrepancies before implementation.
+- [x] Restore the existing Leaflet map, original pixel marker glyphs/states, building picker, and mobile sheet.
+- [x] Restore membership-driven capacity boxes, horizontal discovery cards, mini-map, hero, and design guide.
+- [x] Align group details/roster, profile summaries, creation sections/stepper/preview, and Create Group terminology.
+- [x] Save desktop/phone screenshots and verification notes in docs/design/CLASSIC-FIDELITY.md and docs/design/review/.
+- [x] Select, persist, render, and edit the four original Classic marker types, with a legacy Quiet study default.
+- [ ] Implement marker type filtering, indoor spots, and actual indoor placement.
+- [ ] Team decision: moment-by-moment map browsing and live meetings versus MVP start-time expiry.
+- [ ] Complete NVDA/VoiceOver, physical touch, and cross-browser accessibility review.

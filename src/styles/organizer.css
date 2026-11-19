@@ -1,0 +1,120 @@
+.hh-organizer-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.hh-group-editor textarea,
+.hh-group-editor select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--hh-ink);
+  border-radius: 0;
+  color: var(--hh-ink);
+  background: white;
+}
+
+.hh-group-editor select {
+  min-height: 44px;
+}
+.hh-group-editor textarea {
+  resize: vertical;
+}
+.hh-group-editor [aria-invalid="true"] {
+  border-color: var(--hh-error);
+}
+.hh-group-editor :disabled {
+  background: var(--hh-paper);
+}
+.hh-organizer-preview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.hh-organizer-preview > h2 {
+  margin: 0;
+}
+.hh-group-preview {
+  box-shadow: 4px 4px 0 var(--hh-ink);
+}
+.hh-group-preview h3 {
+  font-family: var(--hh-font);
+  font-size: 18px;
+  line-height: 1.4;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.hh-group-preview dl {
+  font-size: 13px;
+}
+.hh-group-preview dl > div {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 10px;
+  margin-block: 12px;
+}
+.hh-group-preview dt {
+  color: var(--hh-muted);
+}
+.hh-group-preview dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.hh-group-preview .hh-group-description {
+  margin-bottom: 16px;
+}
+.hh-group-preview > p:last-child {
+  margin-bottom: 0;
+}
+.hh-organizer-actions {
+  display: grid;
+  gap: 16px;
+}
+.hh-danger-text {
+  color: var(--hh-error);
+}
+.hh-danger-button {
+  background: var(--hh-error);
+}
+.hh-cancel-dialog {
+  max-width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 2px solid var(--hh-ink);
+  color: var(--hh-ink);
+  box-shadow: 6px 6px 0 var(--hh-ink);
+  background: white;
+}
+.hh-cancel-dialog::backdrop {
+  background: #18223c99;
+}
+.hh-cancel-dialog p {
+  overflow-wrap: anywhere;
+}
+.hh-cancel-dialog .hh-actions {
+  margin-top: 24px;
+}
+.hh-cancel-dialog .hh-notice {
+  margin-top: 16px;
+}
+
+@media (max-width: 850px) {
+  .hh-organizer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 639px) {
+  .hh-group-editor .hh-actions {
+    gap: 16px;
+  }
+  .hh-group-editor .hh-actions > .hh-button {
+    width: 100%;
+  }
+  .hh-cancel-dialog {
+    padding: 20px;
+  }
+}

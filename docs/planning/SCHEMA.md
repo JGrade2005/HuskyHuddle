@@ -2,7 +2,7 @@
 
 **Status:** Draft for team review  
 **Database:** Supabase PostgreSQL  
-**Related:** `ARCHITECTURE.md`, `API.md`
+**Related:** `ARCHITECTURE.md`, `API.md`, `docs/mvp-requirements/mvp.md` (membership and meeting rules)
 
 This is the relational model for the MVP. The SQL below is a draft for review, not a migration. Migrations will live in `supabase/migrations/` once the Supabase project exists.
 
@@ -62,8 +62,8 @@ One row per student, created on first sign-in.
 create table profiles (
   id            uuid primary key references auth.users (id) on delete cascade,
   display_name  text not null check (char_length(trim(display_name)) between 1 and 60),
-  major         text not null check (char_length(trim(major)) between 1 and 80),
-  academic_year text not null check (academic_year in
+  major         text check (char_length(trim(major)) between 1 and 80),
+  academic_year text check (academic_year in
                   ('First year', 'Sophomore', 'Junior', 'Senior', 'Graduate', 'Other')),
   bio           text not null default '' check (char_length(bio) <= 300),
   created_at    timestamptz not null default now(),
@@ -73,6 +73,7 @@ create table profiles (
 
 - **No email column.** Email stays in `auth.users`, so it is never returned with profiles or groups by accident.
 - **Same id as the auth user.** Deleting an account removes the profile.
+- **Only `display_name` is required.** `mvp.md` treats the display name as what other students see. `major` and `academic_year` are optional (null) until the team decides whether they are required at launch.
 - Limits match the prototype's `validateProfile`.
 
 ### study_locations
@@ -101,7 +102,7 @@ create table study_groups (
   id            uuid primary key default gen_random_uuid(),
   title         text not null check (char_length(trim(title)) between 1 and 80),
   course        text not null check (char_length(trim(course)) between 1 and 40),
-  description   text not null check (char_length(trim(description)) between 1 and 500),
+  description   text not null default '' check (char_length(description) <= 500),
   location_id   text not null references study_locations (id),
   starts_at     timestamptz not null,
   ends_at       timestamptz not null,
@@ -117,11 +118,13 @@ create table study_groups (
 );
 ```
 
-- **Times are stored in UTC** (`timestamptz`). The browser shows them in the student's local timezone, as the prototype does.
-- **Capacity includes the organizer**, matching the prototype (pending card 1).
-- **Cancelled, not deleted** (pending card 1). Members can still see that a group was cancelled, and history is kept.
+- **Times are stored in UTC** (`timestamptz`). The browser shows them in UConn local time (`America/New_York`), as `mvp.md` requires.
+- **Description is optional** (`mvp.md`, Create a group). An empty string means no description.
+- **Capacity includes the organizer** (`mvp.md`, Capacity). The 2 to 50 range comes from the prototype. `mvp.md` only sets the minimum.
+- **Cancelled, not deleted** (`mvp.md`, Cancellation). Current members, including the organizer, can still open the group and see Cancelled.
+- **Expired groups need no status.** A group expires at its **start time**: `starts_at <= now()`, using the database server's clock (`mvp.md`, Expiration). The API reports it as `expired`.
+- **`ends_at` is kept for now.** The `mvp.md` create form does not list an end time, so whether it stays required is an open question.
 - **"Starts in the future" is checked by the API, not the database**, because a database check using the current time would also reject valid edits to older rows.
-- **Past groups** need no status. A group has ended when `ends_at <= now()`.
 
 **Proposed optional columns** (from `docs/ideas/room-locations.md`, pending team decision):
 
@@ -143,8 +146,9 @@ create table memberships (
 );
 ```
 
-- **The primary key prevents joining the same group twice.**
+- **The primary key prevents joining the same group twice.** A repeated join finds the existing row and returns it without error (`mvp.md`, Duplicate join).
 - **The organizer has a membership row**, created in the same transaction as the group. Member counts then include the organizer without special cases.
+- **Leaving deletes the row.** A former member has no row, so they are treated as a non-member and cannot see the group once it is cancelled or expired. They can join again while it is upcoming and has space.
 
 ## 3. Derived values
 
@@ -154,9 +158,10 @@ Not stored, so they cannot get out of sync:
 |---|---|
 | Member count | `count(*)` of memberships for the group |
 | Remaining spots | `capacity - member count` |
-| Has started | `starts_at <= now()` |
-| Has ended | `ends_at <= now()` |
+| API status | `cancelled` if `status = 'cancelled'`, otherwise `expired` if `starts_at <= now()`, otherwise `upcoming` |
+| Shown in discovery and on the map | `status = 'active'` and `starts_at > now()` |
 | Is member / organizer | Membership row exists / `organizer_id` matches the signed-in student |
+| Roster | Display names from `profiles` joined through `memberships`, returned only to current members |
 
 ## 4. Capacity and concurrency
 
@@ -165,13 +170,16 @@ The database cannot express "member count is at most capacity" as a simple check
 ```sql
 begin;
 select capacity, status, starts_at from study_groups where id = $1 for update;
+-- API checks: status = 'active' and starts_at > now(), otherwise reject
+select 1 from memberships where group_id = $1 and profile_id = $2;
+-- already a member: commit and return the group unchanged
 select count(*) from memberships where group_id = $1;
--- API checks: status = 'active', starts_at > now(), count < capacity
+-- API checks: count < capacity, otherwise reject as full
 insert into memberships (group_id, profile_id) values ($1, $2);
 commit;
 ```
 
-`for update` locks the group row, so two students trying to take the last spot are handled one after the other. Editing capacity uses the same lock and rejects a capacity below the current member count.
+`for update` locks the group row, so two students trying to take the last spot are handled one after the other and exactly one succeeds. The member check comes before the capacity check, so repeating a join on a group that has since filled still returns the existing membership. Editing capacity uses the same lock and rejects a capacity below the current member count.
 
 ## 5. Indexes
 
@@ -201,7 +209,8 @@ Text search uses `ilike` on title, course, and description. That is fine at MVP 
 
 ## 8. Open questions
 
-- **Pending card 1:** does the organizer count toward capacity? Can a cancelled group be restored? What happens to a group if its organizer deletes their account (currently: the group is deleted)?
-- **Pending card 1:** should members be listed by name, or only counted? This affects whether the API joins memberships to profiles.
-- **Pending card 3:** extra location details, and whether `room_spot` and `room_status` are added.
+- **End time:** keep `ends_at` required, make it optional, or drop it? The `mvp.md` create form only lists a start time.
+- **Profile fields:** should `major` and `academic_year` be required at launch?
+- **Organizer account deletion:** the group and its memberships are currently deleted with the account. Should it be cancelled instead, so members see Cancelled?
+- **Pending card 3:** extra location details, whether locations record floor or room, and whether `room_spot` and `room_status` are added.
 - Should `course` be free text, as now, or validated against a course list?

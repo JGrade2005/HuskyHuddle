@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What other students see</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F4FB5}a:hover{color:#18223C}
+</style>
+</helmet>
+<div style="width: 1280px; height: 1620px; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; gap: 36px; background: #F4F6FB; color: #18223C; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5;">
+
+  <div style="display: flex; flex-direction: column; gap: 8px;">
+    <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 15px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #2F4FB5;">Marker states</span>
+    <h1 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 36px; line-height: 1.1; font-weight: 600;">What other students see</h1>
+    <p style="margin: 0; max-width: 640px; color: #55607A;">One group reads differently depending on how full it is and who is looking. The four cards below are the same homework help session.</p>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 600;">On the map</h2>
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px;">
+      <sc-for list="{{ pins }}" as="p" hint-placeholder-count="6">
+        <div style="min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+          <div style="position: relative; height: 120px; background-color: #E8EDF5; background-image: linear-gradient(#DCE3EF 1px, transparent 1px), linear-gradient(90deg, #DCE3EF 1px, transparent 1px); background-size: 20px 20px; border: 2px solid #C9D2E3;">
+            <span aria-hidden="true" style="position: absolute; left: 50%; top: 88px; transform: translate(-50%, -100%); display: inline-flex; flex-direction: column; align-items: center;">
+              <span style="position: relative; width: 40px; height: 40px; box-sizing: border-box; background: {{ p.bg }}; border: {{ p.border }}; box-shadow: {{ p.shadow }}; display: flex; align-items: center; justify-content: center;">
+                <svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering: crispEdges;"><path d="{{ p.glyph }}" fill="{{ p.glyphColor }}"></path></svg>
+                <span style="position: absolute; right: -14px; bottom: -8px; min-width: 20px; height: 18px; box-sizing: border-box; padding: 0 3px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; line-height: 14px; font-weight: 600; text-align: center; color: #18223C; background: {{ p.tagBg }}; border: 2px solid #18223C;">{{ p.tag }}</span>
+                <sc-if value="{{ p.live }}" hint-placeholder-val="{{ false }}">
+                  <span style="position: absolute; left: -7px; top: -7px; width: 12px; height: 12px; box-sizing: border-box; background: #F59A23; border: 2px solid #18223C;"></span>
+                </sc-if>
+                <sc-if value="{{ p.yours }}" hint-placeholder-val="{{ false }}">
+                  <span style="position: absolute; left: 50%; top: -22px; transform: translateX(-50%); padding: 0 5px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #FFFFFF; background: #18223C;">You</span>
+                </sc-if>
+              </span>
+              <span style="width: 12px; height: 4px; background: #18223C;"></span>
+              <span style="width: 4px; height: 4px; background: #18223C;"></span>
+            </span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: 14px; font-weight: 600;">{{ p.name }}</span>
+            <span style="font-size: 13px; line-height: 1.4; color: #55607A;">{{ p.desc }}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 600;">After tapping the marker</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: start;">
+      <sc-for list="{{ cards }}" as="c" hint-placeholder-count="4">
+        <div style="min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #2F4FB5;">{{ c.caption }}</span>
+          <div style="box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #18223C; background: #D8F0EC;"><span aria-hidden="true" style="width: 8px; height: 8px; background: #0E8A7B;"></span>Homework help</span>
+              <span style="padding: 2px 8px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #18223C; background: {{ c.statusBg }};">{{ c.status }}</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px;">
+              <h3 style="margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600;">Stuck on pointers? Bring questions</h3>
+              <span style="font-size: 13px; font-weight: 600; color: #3A4563;">CSE 3100</span>
+            </div>
+            <dl style="margin: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 8px; font-size: 13px;">
+              <dt style="color: #55607A;">When</dt><dd style="margin: 0; font-weight: 500;">Today, 3:30 to 5:00 PM</dd>
+              <dt style="color: #55607A;">Where</dt><dd style="margin: 0; font-weight: 500;">ITE Building, first floor tables</dd>
+              <dt style="color: #55607A;">Host</dt><dd style="margin: 0; font-weight: 500;">{{ c.host }}</dd>
+            </dl>
+            <p style="margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #3A4563; background: #F4F6FB;">I took 3100 last spring. Bring your pointer bugs.</p>
+            <sc-if value="{{ c.showMembers }}" hint-placeholder-val="{{ false }}">
+              <p style="margin: 0; font-size: 13px; color: #3A4563;"><span style="font-weight: 600; color: #18223C;">In this group:</span> {{ c.members }}</p>
+            </sc-if>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;">
+              <div aria-hidden="true" style="display: flex; gap: 3px;">
+                <sc-for list="{{ c.spots }}" as="s" hint-placeholder-count="4">
+                  <span style="width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #18223C; background: {{ s.bg }};"></span>
+                </sc-for>
+              </div>
+              <span style="font-size: 13px; font-weight: 600; color: #3A4563;">{{ c.spotsLabel }}</span>
+            </div>
+            <sc-if value="{{ c.isJoin }}" hint-placeholder-val="{{ true }}">
+              <button type="button" style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 3px 3px 0 #18223C; cursor: pointer;">Join group</button>
+            </sc-if>
+            <sc-if value="{{ c.isMember }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="flex: 1 1 auto; min-height: 44px; box-sizing: border-box; padding: 8px 12px; display: flex; align-items: center; font-weight: 600; color: #18223C; background: #D8F0EC; border: 2px solid #18223C;">You're in</span>
+                <button type="button" style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">Leave</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ c.isFull }}" hint-placeholder-val="{{ false }}">
+              <button type="button" disabled style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #55607A; background: #E8EDF5; border: 2px solid #8A96AE;">Group is full</button>
+            </sc-if>
+            <sc-if value="{{ c.isHost }}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <button type="button" style="flex: 1 1 auto; min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 3px 3px 0 #18223C; cursor: pointer;">Edit group</button>
+                <button type="button" style="min-height: 44px; padding: 8px 10px; font: inherit; font-weight: 600; color: #B4232F; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Cancel group</button>
+              </div>
+            </sc-if>
+          </div>
+          <span style="margin-top: 4px; font-size: 13px; line-height: 1.4; color: #55607A;">{{ c.footnote }}</span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 12px;">
+    <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 600;">When several groups share a building</h2>
+    <div style="display: flex; align-items: flex-start; gap: 32px;">
+      <div style="flex: 0 0 auto; width: 236px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="position: relative; height: 150px; background-color: #E8EDF5; background-image: linear-gradient(#DCE3EF 1px, transparent 1px), linear-gradient(90deg, #DCE3EF 1px, transparent 1px); background-size: 20px 20px; border: 2px solid #C9D2E3;">
+          <span aria-hidden="true" style="position: absolute; left: 50%; top: 110px; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center;">
+            <span style="position: relative; width: 48px; height: 48px;">
+              <span style="position: absolute; left: 8px; top: 0; width: 40px; height: 40px; box-sizing: border-box; background: #0E8A7B; border: 2px solid #18223C;"></span>
+              <span style="position: absolute; left: 4px; top: 4px; width: 40px; height: 40px; box-sizing: border-box; background: #D6336C; border: 2px solid #18223C;"></span>
+              <span style="position: absolute; left: 0; top: 8px; width: 40px; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 3px 3px 0 #18223C;"><svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering: crispEdges;"><path d="M0 1h3v5H0z M5 1h3v5H5z M3 2h2v5H3z" fill="#FFFFFF"></path></svg></span>
+              <span style="position: absolute; left: 30px; bottom: -10px; height: 18px; box-sizing: border-box; padding: 0 4px; white-space: nowrap; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; line-height: 14px; font-weight: 600; color: #FFFFFF; background: #18223C; border: 2px solid #18223C;">3 groups</span>
+            </span>
+            <span style="width: 12px; height: 4px; background: #18223C;"></span>
+            <span style="width: 4px; height: 4px; background: #18223C;"></span>
+          </span>
+        </div>
+        <span style="font-size: 14px; font-weight: 600;">Stacked marker</span>
+        <span style="font-size: 13px; line-height: 1.4; color: #55607A;">Shows the next group's type and the total count. Its label reads "3 groups at Homer Babbidge Library".</span>
+      </div>
+      <div style="flex: 0 0 auto; width: 380px; box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+        <span style="font-size: 16px; font-weight: 600;">Homer Babbidge Library</span>
+        <span style="font-size: 13px; color: #55607A;">3 groups at this time. Pick one to see its details.</span>
+        <button type="button" style="padding: 8px 10px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: #18223C; background: #E6ECFA; border: 2px solid #18223C; cursor: pointer;"><span aria-hidden="true" style="flex: 0 0 auto; width: 10px; height: 10px; background: #2F4FB5;"></span><span style="flex: 1 1 auto; font-size: 14px; font-weight: 600;">Quiet hours, bring headphones</span><span style="font-size: 12px; color: #3A4563;">Level 4 · 3 open</span></button>
+        <button type="button" style="padding: 8px 10px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #C9D2E3; cursor: pointer;"><span aria-hidden="true" style="flex: 0 0 auto; width: 10px; height: 10px; background: #D6336C;"></span><span style="flex: 1 1 auto; font-size: 14px; font-weight: 600;">PHYS 1502Q final prep</span><span style="font-size: 12px; color: #3A4563;">Level 1 · 5 open</span></button>
+        <button type="button" style="padding: 8px 10px; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #C9D2E3; cursor: pointer;"><span aria-hidden="true" style="flex: 0 0 auto; width: 10px; height: 10px; background: #0E8A7B;"></span><span style="flex: 1 1 auto; font-size: 14px; font-weight: 600;">Calc 1 homework help</span><span style="font-size: 12px; color: #3A4563;">Plaza · Full</span></button>
+        <a href="Library.dc.html" style="font-size: 13px; font-weight: 600;">Open the floor plans</a>
+      </div>
+      <p style="flex: 1 1 auto; margin: 0; font-size: 14px; color: #3A4563;">The MVP requirements say a marker "lets the student select a group when several share a location." On the campus map, groups in one building merge into a stacked marker that opens this picker. On a phone the picker opens in the bottom sheet. Inside the library, the floor plans separate groups by level.</p>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding-top: 24px; border-top: 2px dashed #C9D2E3;">
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600;">Comes off the map</span>
+      <span style="font-size: 14px; color: #3A4563;">At its end time. With no duration set, 2 hours after it starts.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600;">Shown to everyone</span>
+      <span style="font-size: 14px; color: #3A4563;">Host's first name and last initial, major, and year. Title, course, time, place, note, and open spots.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600;">Shown to members only</span>
+      <span style="font-size: 14px; color: #3A4563;">Who else has joined. Visitors see a count, not names.</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 4px;">
+      <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600;">Never shown</span>
+      <span style="font-size: 14px; color: #3A4563;">Email addresses.</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1620}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const G = {
+      quiet: { color: '#2F4FB5', glyphColor: '#FFFFFF', glyph: 'M0 1h3v5H0z M5 1h3v5H5z M3 2h2v5H3z' },
+      talk: { color: '#F59A23', glyphColor: '#18223C', glyph: 'M0 0h8v5H0z M1 5h2v1H1z M1 6h1v1H1z' },
+      exam: { color: '#D6336C', glyphColor: '#FFFFFF', glyph: 'M4 0h2v1H4z M3 1h2v1H3z M2 2h2v1H2z M1 3h6v1H1z M4 4h2v1H4z M3 5h2v1H3z M2 6h2v1H2z' },
+      help: { color: '#0E8A7B', glyphColor: '#FFFFFF', glyph: 'M2 0h4v1H2z M1 1h2v1H1z M5 1h2v1H5z M5 2h2v1H5z M4 3h2v1H4z M3 4h2v1H3z M3 6h2v1H3z' }
+    };
+    const SHADOW = '3px 3px 0 #18223C';
+    const RING = '0 0 0 3px #FFFFFF, 0 0 0 5px #18223C';
+    const pin = (type, o) => Object.assign({ bg: G[type].color, glyph: G[type].glyph, glyphColor: G[type].glyphColor, shadow: SHADOW, border: '2px solid #18223C', tagBg: '#FFFFFF', live: false, yours: false }, o);
+
+    const pins = [
+      pin('quiet', { tag: '3', name: 'Open', desc: 'Color and icon show the type. The tag counts open spots.' }),
+      pin('talk', { tag: '5:00', bg: '#FDEBD2', shadow: 'none', border: '2px dashed #18223C', name: 'Starting soon', desc: 'Pale and dashed up to 2 hours ahead. The tag shows the start time.' }),
+      pin('help', { tag: '2', live: true, name: 'Happening now', desc: 'An orange corner blinks while the session is running.' }),
+      pin('talk', { tag: '1', tagBg: '#F59A23', name: 'Last spot', desc: 'The tag turns orange when one spot is left.' }),
+      pin('exam', { tag: '0', bg: '#D7DEEB', glyphColor: '#55607A', name: 'Full', desc: 'Goes grey but stays on the map so people can still look.' }),
+      pin('exam', { tag: '5', shadow: RING, name: 'Selected', desc: 'A double ring marks the marker whose card is open.' }),
+      pin('quiet', { tag: '4', yours: true, name: 'Your own', desc: 'Only you see the label on a marker you dropped.' })
+    ];
+
+    const spots = (taken) => {
+      const out = [];
+      for (let i = 0; i < 4; i++) out.push({ bg: i < taken ? '#0E8A7B' : '#FFFFFF' });
+      return out;
+    };
+    const base = { showMembers: false, members: '', isJoin: false, isMember: false, isFull: false, isHost: false, host: 'Sam T. · Computer Engineering, senior' };
+    const cards = [
+      Object.assign({}, base, { caption: 'Classmate, spots open', status: 'Live now', statusBg: '#F59A23', spots: spots(2), spotsLabel: '2 of 4 spots filled', isJoin: true, footnote: 'One tap to join. No request or approval step.' }),
+      Object.assign({}, base, { caption: 'Member', status: 'Live now', statusBg: '#F59A23', spots: spots(3), spotsLabel: '3 of 4 spots filled', isMember: true, showMembers: true, members: 'Sam T. (host), Devon K., and you', footnote: 'After joining you can see who else is coming, and leave at any time.' }),
+      Object.assign({}, base, { caption: 'Classmate, group full', status: 'Full', statusBg: '#D7DEEB', spots: spots(4), spotsLabel: '4 of 4 spots filled', isFull: true, footnote: 'The card still opens, but joining is off until someone leaves.' }),
+      Object.assign({}, base, { caption: 'Host', status: 'Your group', statusBg: '#E6ECFA', spots: spots(3), spotsLabel: '3 of 4 spots filled', isHost: true, showMembers: true, members: 'You (host), Devon K., Priya S.', host: 'You · Computer Engineering, senior', footnote: 'Only the host can edit details or cancel the group.' })
+    ];
+
+    return { pins: pins, cards: cards };
+  }
+}
+</script>
+</body>
+</html>

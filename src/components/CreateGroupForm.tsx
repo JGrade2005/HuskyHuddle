@@ -1,102 +1,339 @@
-import type { SubmitEvent } from 'react'
-import { useState } from 'react'
-import type { NewStudyGroup, StudyLocation } from '../types/studyGroup'
+import { type SubmitEvent, useRef, useState } from 'react'
+import { formatUConnInput, parseUConnInput } from '../services/groupFormTime'
+import { GroupError, validateGroupInput } from '../services/localGroupStore'
+import { DEFAULT_MARKER_TYPE, MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
+import type { GroupFieldErrors, NewStudyGroup, StudyLocation } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
+import CapacityIndicator from './groups/CapacityIndicator'
+import { locationLabel } from './groups/GroupLocation'
+import { MarkerBadge, MarkerGlyph } from './groups/GroupMarker'
+import GroupMeetingTime from './groups/GroupMeetingTime'
+import MarkerTypeSelector from './groups/MarkerTypeSelector'
+import Field from './ui/Field'
+import Notice from './ui/Notice'
 
 interface CreateGroupFormProps {
-  onCreate: (input: NewStudyGroup) => string | null
+  onCreate: (input: NewStudyGroup) => string | null | Promise<string | null>
+  initialValue?: NewStudyGroup
+  editing?: boolean
+  minCapacity?: number
+  organizerName?: string
 }
 
-export default function CreateGroupForm({ onCreate }: CreateGroupFormProps) {
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
+const blank: NewStudyGroup = {
+  markerType: DEFAULT_MARKER_TYPE,
+  title: '',
+  course: '',
+  description: '',
+  location: 'Homer Babbidge Library',
+  startsAt: '',
+  endsAt: '',
+  capacity: 4,
+}
 
-  function submit(event: SubmitEvent<HTMLFormElement>) {
+export default function CreateGroupForm({
+  onCreate,
+  initialValue = blank,
+  editing = false,
+  minCapacity = 2,
+  organizerName = 'You',
+}: CreateGroupFormProps) {
+  const [draft, setDraft] = useState({
+    ...initialValue,
+    markerType: markerTypeOrDefault(initialValue.markerType),
+    startsAt: formatUConnInput(initialValue.startsAt),
+    endsAt: formatUConnInput(initialValue.endsAt),
+  })
+  const [errors, setErrors] = useState<GroupFieldErrors>({})
+  const [feedback, setFeedback] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [pending, setPending] = useState(false)
+  const submitting = useRef(false)
+  const minimum = Math.max(2, minCapacity)
+  const input: NewStudyGroup = {
+    ...draft,
+    startsAt: editing ? initialValue.startsAt : parseUConnInput(draft.startsAt),
+    endsAt: editing ? initialValue.endsAt : parseUConnInput(draft.endsAt),
+  }
+
+  function edit(field: keyof NewStudyGroup, value: string) {
+    setDraft((current) => ({ ...current, [field]: field === 'capacity' ? Number(value) : value }))
+    setErrors((current) => ({ ...current, [field]: undefined }))
+    setFeedback('')
+    setSaved(false)
+  }
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (submitting.current) return
     const form = event.currentTarget
-    const data = new FormData(form)
-    const start = new Date(String(data.get('startsAt')))
-    const end = new Date(String(data.get('endsAt')))
-    const result = onCreate({
-      title: String(data.get('title') ?? ''),
-      course: String(data.get('course') ?? ''),
-      description: String(data.get('description') ?? ''),
-      location: String(data.get('location')) as StudyLocation,
-      startsAt: Number.isFinite(start.getTime()) ? start.toISOString() : '',
-      endsAt: Number.isFinite(end.getTime()) ? end.toISOString() : '',
-      capacity: Number(data.get('capacity')),
-    })
-    setError(result ?? '')
-    setMessage(
-      result ? '' : 'Group created! You are included as the organizer. Find it in My groups.',
-    )
-    if (!result) form.reset()
+    const validation = validateGroupInput(input, STUDY_LOCATIONS)
+    if (editing && input.capacity < minimum)
+      validation.capacity = `At least ${minimum} places are needed for current members.`
+    setErrors(validation)
+    setSaved(false)
+    if (Object.keys(validation).length) {
+      setFeedback('Please correct the highlighted fields before continuing.')
+      requestAnimationFrame(() => form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus())
+      return
+    }
+    submitting.current = true
+    setPending(true)
+    setFeedback('')
+    try {
+      const error = await onCreate(input)
+      if (error) {
+        setFeedback(error)
+        return
+      }
+      setSaved(true)
+      setFeedback(editing ? 'Group updated.' : 'Group created! You are included as the organizer.')
+      if (!editing) setDraft({ ...blank, markerType: DEFAULT_MARKER_TYPE })
+    } catch (error) {
+      if (error instanceof GroupError && error.fields) {
+        setErrors(error.fields)
+        requestAnimationFrame(() =>
+          form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+        )
+      }
+      setFeedback(
+        error instanceof Error
+          ? error.message
+          : 'Could not save your group. Your changes are still here; please try again.',
+      )
+    } finally {
+      submitting.current = false
+      setPending(false)
+    }
   }
 
   return (
-    <section className="panel create-panel" aria-labelledby="create-heading">
-      <h2 id="create-heading">Start a huddle</h2>
-      <p className="muted">Pick a subject, a time, and a place to study together.</p>
-      <form onSubmit={submit}>
-        <label>
-          Group title
-          <input name="title" required maxLength={80} placeholder="e.g. Data structures review" />
-        </label>
-        <label>
-          Course or subject
-          <input name="course" required maxLength={40} placeholder="e.g. CSE 2050" />
-        </label>
-        <label>
-          Description
-          <textarea
-            name="description"
-            required
-            maxLength={500}
-            rows={3}
-            placeholder="What will your group work on?"
-          />
-        </label>
-        <label>
-          Location
-          <select name="location" required>
-            {STUDY_LOCATIONS.map((location) => (
-              <option key={location}>{location}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Starts
-          <input type="datetime-local" name="startsAt" required />
-        </label>
-        <label>
-          Ends
-          <input type="datetime-local" name="endsAt" required />
-        </label>
-        <p className="field-hint">Times use your device's local timezone.</p>
-        <label>
-          Total capacity (including you)
-          <input
-            type="number"
-            name="capacity"
-            min={2}
-            max={50}
-            step={1}
-            defaultValue={4}
-            required
-          />
-        </label>
-        {error && (
-          <p className="error" role="alert">
-            {error}
+    <div className="hh-organizer-layout">
+      <form
+        className={`hh-form hh-group-editor ${editing ? 'hh-card' : ''}`}
+        onSubmit={submit}
+        noValidate
+        aria-busy={pending}
+      >
+        {feedback && <Notice kind={saved ? 'success' : 'error'}>{feedback}</Notice>}
+        <MarkerTypeSelector
+          value={draft.markerType}
+          onChange={(type) => edit('markerType', type)}
+          disabled={pending}
+          error={errors.markerType}
+        />
+        <fieldset className="hh-editor-section">
+          <legend>What</legend>
+          <div className="hh-form-row">
+            <Field
+              id="group-title"
+              name="title"
+              label="Group title"
+              required
+              maxLength={80}
+              value={draft.title}
+              disabled={pending}
+              error={errors.title}
+              placeholder="e.g. Data structures review"
+              onChange={(event) => edit('title', event.target.value)}
+            />
+            <Field
+              id="group-course"
+              name="course"
+              label="Course code or subject"
+              required
+              maxLength={40}
+              value={draft.course}
+              disabled={pending}
+              error={errors.course}
+              placeholder="e.g. CSE 2050"
+              onChange={(event) => edit('course', event.target.value)}
+            />
+          </div>
+        </fieldset>
+        <fieldset className="hh-editor-section">
+          <legend>Where</legend>
+          <div className="hh-field">
+            <label htmlFor="group-meeting-location">Campus building</label>
+            <select
+              id="group-meeting-location"
+              name="location"
+              required
+              value={draft.location}
+              disabled={pending || editing}
+              aria-invalid={Boolean(errors.location)}
+              aria-describedby={errors.location ? 'group-meeting-location-error' : undefined}
+              onChange={(event) => edit('location', event.target.value as StudyLocation)}
+            >
+              {STUDY_LOCATIONS.map((location) => (
+                <option key={location} value={location}>
+                  {locationLabel(location)}
+                </option>
+              ))}
+            </select>
+            {errors.location && (
+              <p className="hh-field-error" id="group-meeting-location-error">
+                {errors.location}
+              </p>
+            )}
+          </div>
+        </fieldset>
+        <fieldset className="hh-editor-section">
+          <legend>When</legend>
+          <div className="hh-form-row">
+            <Field
+              id="group-starts-at"
+              name="startsAt"
+              type="datetime-local"
+              label="Starts (UConn time)"
+              required
+              value={draft.startsAt}
+              disabled={pending || editing}
+              error={errors.startsAt}
+              onChange={(event) => edit('startsAt', event.target.value)}
+            />
+            <Field
+              id="group-ends-at"
+              name="endsAt"
+              type="datetime-local"
+              label="Ends (UConn time)"
+              required
+              value={draft.endsAt}
+              disabled={pending || editing}
+              error={errors.endsAt}
+              onChange={(event) => edit('endsAt', event.target.value)}
+            />
+          </div>
+          <p className="hh-hint">
+            {editing
+              ? 'Meeting day, time, and building stay fixed after creation. Cancel the group if those plans need to change.'
+              : 'Enter dates in UConn local time (America/New_York), regardless of your device timezone. Membership closes at the start time.'}
           </p>
-        )}
-        <p className="success" role="status">
-          {message}
-        </p>
-        <button className="button" type="submit">
-          Create study group
-        </button>
+        </fieldset>
+        <fieldset className="hh-editor-section">
+          <legend>Group size</legend>
+          <div className="hh-capacity-stepper">
+            <button
+              type="button"
+              aria-label="Decrease group capacity"
+              disabled={pending || draft.capacity <= minimum}
+              onClick={() => edit('capacity', String(Math.max(minimum, draft.capacity - 1)))}
+            >
+              -
+            </button>
+            <Field
+              id="group-capacity"
+              name="capacity"
+              type="number"
+              label="Total capacity (including you)"
+              inputMode="numeric"
+              required
+              min={minimum}
+              max={50}
+              step={1}
+              value={draft.capacity || ''}
+              disabled={pending}
+              error={errors.capacity}
+              hint={
+                editing
+                  ? `Capacity cannot drop below the current ${minCapacity} members. Maximum 50.`
+                  : 'Between 2 and 50 people. You occupy the first spot.'
+              }
+              onChange={(event) => edit('capacity', event.target.value)}
+            />
+            <button
+              type="button"
+              aria-label="Increase group capacity"
+              disabled={pending || draft.capacity >= 50}
+              onClick={() => edit('capacity', String(Math.min(50, draft.capacity + 1)))}
+            >
+              +
+            </button>
+          </div>
+        </fieldset>
+        <fieldset className="hh-editor-section">
+          <legend>Note for classmates</legend>
+          <div className="hh-field">
+            <label htmlFor="group-description">Description and study goals (optional)</label>
+            <textarea
+              id="group-description"
+              name="description"
+              rows={4}
+              maxLength={500}
+              value={draft.description}
+              disabled={pending}
+              aria-invalid={Boolean(errors.description)}
+              aria-describedby={errors.description ? 'group-description-error' : undefined}
+              placeholder="What will you work on? What should people bring?"
+              onChange={(event) => edit('description', event.target.value)}
+            />
+            {errors.description && (
+              <p className="hh-field-error" id="group-description-error">
+                {errors.description}
+              </p>
+            )}
+          </div>
+        </fieldset>
+        <div className="hh-actions hh-editor-submit">
+          <button type="submit" className="hh-button" disabled={pending}>
+            {pending ? 'Saving group…' : editing ? 'Save changes' : 'Create group'}
+          </button>
+          {!pending && <a href="#/my-groups">Back to my groups</a>}
+        </div>
       </form>
-    </section>
+      <aside className="hh-organizer-preview" aria-labelledby="group-preview-heading">
+        <h2 id="group-preview-heading" className="hh-eyebrow">
+          What classmates see
+        </h2>
+        <div
+          className="hh-marker-preview-map"
+          role="img"
+          aria-label={`${MARKER_DESIGNS[draft.markerType].label} marker preview at ${locationLabel(draft.location)}`}
+        >
+          <div className="hh-preview-building">{locationLabel(draft.location)}</div>
+          <MarkerGlyph type={draft.markerType} />
+          <span className="hh-preview-tag">
+            {Math.max(0, (draft.capacity || 0) - (editing ? minCapacity : 1))}
+          </span>
+        </div>
+        <div className="hh-card hh-group-preview">
+          <MarkerBadge type={draft.markerType} />
+          <span className="hh-status-label">{draft.course.trim() || 'Course or subject'}</span>
+          <h3>{draft.title.trim() || 'Your study group'}</h3>
+          <dl>
+            <div>
+              <dt>When</dt>
+              <dd>
+                {input.startsAt && input.endsAt ? (
+                  <GroupMeetingTime startsAt={input.startsAt} endsAt={input.endsAt} />
+                ) : (
+                  'Choose a meeting time'
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Where</dt>
+              <dd>{locationLabel(draft.location)}</dd>
+            </div>
+            <div>
+              <dt>Host</dt>
+              <dd>{organizerName}</dd>
+            </div>
+          </dl>
+          <p className="hh-group-description">
+            {draft.description.trim() || 'Add an optional note for your study partners.'}
+          </p>
+          <CapacityIndicator
+            markerType={draft.markerType}
+            memberCount={editing ? minCapacity : 1}
+            capacity={Math.min(50, Math.max(editing ? minCapacity : 2, draft.capacity || 2))}
+          />
+          <span className="hh-preview-action">Group card preview</span>
+        </div>
+        <p className="hh-hint">
+          Upcoming groups appear in Discover. Your email is not shown to classmates.
+        </p>
+      </aside>
+    </div>
   )
 }

@@ -1,0 +1,111 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-12T17:00:00Z"
+  },
+  "title": "Husky Huddle UI",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1280,
+      "h": 1560,
+      "title": "Homepage",
+      "expand": "fill"
+    },
+    "Map.dc.html": {
+      "x": 1360,
+      "y": 0,
+      "w": 1280,
+      "h": 1120,
+      "title": "Campus map",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "NewMarker.dc.html": {
+      "x": 2720,
+      "y": 0,
+      "w": 1280,
+      "h": 1380,
+      "title": "Drop a marker",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MarkerStates.dc.html": {
+      "x": 4080,
+      "y": 0,
+      "w": 1280,
+      "h": 1620,
+      "title": "What other students see"
+    },
+    "Library.dc.html": {
+      "x": 5440,
+      "y": 0,
+      "w": 1280,
+      "h": 1280,
+      "title": "Floor plans: Library and Student Union",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SignIn.dc.html": {
+      "x": 6800,
+      "y": 0,
+      "w": 1280,
+      "h": 900,
+      "title": "Sign in",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Profile.dc.html": {
+      "x": 8160,
+      "y": 0,
+      "w": 1280,
+      "h": 1100,
+      "title": "Profile and my groups",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EditGroup.dc.html": {
+      "x": 9520,
+      "y": 0,
+      "w": 1280,
+      "h": 1100,
+      "title": "Edit and cancel a group",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Mobile.dc.html": {
+      "x": 10880,
+      "y": 0,
+      "w": 1824,
+      "h": 1300,
+      "title": "Phone layouts"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Map.dc.html",
+    "NewMarker.dc.html",
+    "MarkerStates.dc.html",
+    "Library.dc.html",
+    "SignIn.dc.html",
+    "Profile.dc.html",
+    "EditGroup.dc.html",
+    "Mobile.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -300,
+      "text": "Husky Huddle wireframes",
+      "kind": "title1",
+      "maxW": 12704
+    }
+  },
+  "designSystems": []
+}
