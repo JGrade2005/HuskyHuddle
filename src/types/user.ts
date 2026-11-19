@@ -10,9 +10,20 @@ export type ProfileEdits = Pick<UserProfile, 'displayName' | 'major' | 'graduati
 
 export interface Credentials {
   email: string
-  password: string
 }
 
-export interface Registration extends Credentials {
-  graduationYear: number
+// Password fields belong only to the registration form, never to persistence.
+export interface Registration extends Credentials, ProfileEdits {}
+
+export type DemoAccountStatus = 'pending-verification' | 'registered'
+
+export interface DemoAccount extends UserProfile {
+  status: DemoAccountStatus
+}
+
+export type DemoAccountSummary = Pick<DemoAccount, 'id' | 'email' | 'displayName' | 'status'>
+
+export interface RegistrationResult {
+  accountId: string
+  email: string
 }

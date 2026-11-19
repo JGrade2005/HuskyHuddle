@@ -207,3 +207,15 @@ floor-plan integration remain unimplemented. Map markers identify buildings only
 
 The older browser group prototype is preserved but not mounted by this feature's
 shell. The checkboxes above do not mark real authentication or shared profiles complete.
+## Local Account Prototype
+
+- [x] Replace the fixed development account with multi-account local registration.
+- [x] Validate UConn email, display name, major, graduation year, and UI-only password confirmation.
+- [x] Add resumable simulated six-digit verification, clearly labeled as not proving email ownership.
+- [x] Sign in only to registered local accounts, persist the selected session, and implement sign-out.
+- [x] Keep separate profile records by generated account ID and preserve edits after failed saves.
+- [x] Exclude passwords, codes, hashes, and real auth secrets from browser persistence.
+- [x] Keep production demo access disabled and preserve group code and auth-context integration.
+- [ ] Replace local demo sessions with Supabase Auth, real confirmation, and server/database ownership policies.
+
+See docs/features/application-auth-profiles.md for local account setup and limitations.

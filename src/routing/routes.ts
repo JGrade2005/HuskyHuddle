@@ -1,6 +1,7 @@
 export const PAGE_TITLES = {
   '/sign-in': 'Sign in',
   '/sign-up': 'Create account',
+  '/verify': 'Demo email verification',
   '/discover': 'Discover groups',
   '/map': 'Campus map',
   '/my-groups': 'My groups',
@@ -28,7 +29,7 @@ export function readRoute() {
     : '/not-found'
   const requested = new URLSearchParams(query).get('returnTo')
   const returnTo = PROTECTED_PATHS.find((candidate) => candidate === requested) ?? '/discover'
-  return { path, returnTo }
+  return { path, returnTo, accountId: new URLSearchParams(query).get('accountId') ?? '' }
 }
 
 export function navigate(path: string, replace = false) {

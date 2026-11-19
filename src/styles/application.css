@@ -185,7 +185,8 @@ main:focus {
   font-size: 13px;
   font-weight: 600;
 }
-.hh-field input {
+.hh-field input,
+.hh-field select {
   width: 100%;
   min-width: 0;
   min-height: 44px;
@@ -740,4 +741,8 @@ main:focus {
   border: 0;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.hh-wrap {
+  overflow-wrap: anywhere;
 }
