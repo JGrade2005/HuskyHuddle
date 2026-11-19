@@ -7,6 +7,7 @@ export const PAGE_TITLES = {
   '/my-groups': 'My groups',
   '/groups/new': 'Create group',
   '/groups/details': 'Group details',
+  '/groups/edit': 'Edit group',
   '/profile': 'My profile',
   '/profile/edit': 'Edit profile',
   '/not-found': 'Page not found',
@@ -19,6 +20,7 @@ export const PROTECTED_PATHS: RoutePath[] = [
   '/my-groups',
   '/groups/new',
   '/groups/details',
+  '/groups/edit',
   '/profile',
   '/profile/edit',
 ]
@@ -26,7 +28,7 @@ export const PROTECTED_PATHS: RoutePath[] = [
 export function readRoute() {
   const raw = window.location.hash.slice(1) || '/discover'
   const [rawPath, query = ''] = raw.split('?')
-  const match = /^\/groups\/([^/?#]+)$/.exec(rawPath)
+  const match = /^\/groups\/([^/?#]+)(\/edit)?$/.exec(rawPath)
   let groupId = ''
   try {
     groupId = match ? decodeURIComponent(match[1]) : ''
@@ -36,16 +38,26 @@ export function readRoute() {
   const path: keyof typeof PAGE_TITLES = Object.hasOwn(PAGE_TITLES, rawPath)
     ? (rawPath as keyof typeof PAGE_TITLES)
     : groupId
-      ? '/groups/details'
+      ? match?.[2]
+        ? '/groups/edit'
+        : '/groups/details'
       : '/not-found'
   const requested = new URLSearchParams(query).get('returnTo')
   const returnTo =
     PROTECTED_PATHS.find((candidate) => candidate === requested) ??
-    (requested && /^\/groups\/[^/?#]+$/.test(requested) ? (requested as RoutePath) : '/discover')
+    (requested && /^\/groups\/[^/?#]+(?:\/edit)?$/.test(requested)
+      ? (requested as RoutePath)
+      : '/discover')
   return {
     path,
     returnTo,
     groupId,
+    groupNotice:
+      query && new URLSearchParams(query).get('notice') === 'created'
+        ? ('created' as const)
+        : new URLSearchParams(query).get('notice') === 'updated'
+          ? ('updated' as const)
+          : ('' as const),
     requestedPath: rawPath,
     accountId: new URLSearchParams(query).get('accountId') ?? '',
   }

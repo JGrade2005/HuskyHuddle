@@ -232,3 +232,25 @@ See docs/features/application-auth-profiles.md for local account setup and limit
 - [x] Document service/storage interfaces and handoff in docs/features/group-discovery-membership.md.
 - [ ] Integrate authenticated backend endpoints, atomic capacity enforcement, and server-time expiry.
 - [ ] Connect the shared filtered service results to the map feature.
+
+### Group Organizer and Management, Phase 1 (Local Demo)
+
+- [x] Reuse the Classic creation form with validation, UConn meeting times, and live preview.
+- [x] Create groups for the current account in the shared store, Discover, and My Groups.
+- [x] Add protected organizer-only editing and shared service ownership checks.
+- [x] Preserve group identity/membership and enforce capacity against current members.
+- [x] Confirm cancellation and retain cancelled records in members' history, per MVP.
+- [x] Verify organizer/member browser flow, persistence, mobile layout, keyboard dialog, and group regression tests.
+- [x] Document routes, rules, local storage, and backend handoff in docs/features/group-organizer-management.md.
+- [ ] Replace local authorization with verified API/Supabase identity, ownership policies, and transactions.
+
+### Classic design fidelity
+
+- [x] Review Classic boards, PNGs, prototype, and current components; record discrepancies before implementation.
+- [x] Restore the existing Leaflet map, original pixel marker glyphs/states, building picker, and mobile sheet.
+- [x] Restore membership-driven capacity boxes, horizontal discovery cards, mini-map, hero, and design guide.
+- [x] Align group details/roster, profile summaries, creation sections/stepper/preview, and Create Group terminology.
+- [x] Save desktop/phone screenshots and verification notes in docs/design/CLASSIC-FIDELITY.md and docs/design/review/.
+- [ ] Team decision: persist marker types and indoor spots; implement type filtering and actual indoor placement.
+- [ ] Team decision: moment-by-moment map browsing and live meetings versus MVP start-time expiry.
+- [ ] Complete NVDA/VoiceOver, physical touch, and cross-browser accessibility review.

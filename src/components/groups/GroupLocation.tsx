@@ -2,7 +2,7 @@ import { LOCATION_COORDINATES } from '../../services/locations'
 import type { StudyLocation } from '../../types/studyGroup'
 import MapPinIcon from '../MapPinIcon'
 
-export function locationLabel(location: StudyLocation) {
+export function locationLabel(location: string) {
   return location === 'Oak Hall' ? 'Susan V. Herbst Hall (formerly Oak Hall)' : location
 }
 

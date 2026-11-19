@@ -29,3 +29,6 @@ export type NewStudyGroup = Pick<
   StudyGroup,
   'title' | 'course' | 'description' | 'location' | 'startsAt' | 'endsAt' | 'capacity'
 >
+
+export type GroupEdits = Pick<NewStudyGroup, 'title' | 'course' | 'description' | 'capacity'>
+export type GroupFieldErrors = Partial<Record<keyof NewStudyGroup, string>>

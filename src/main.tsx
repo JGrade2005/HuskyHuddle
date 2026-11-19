@@ -4,6 +4,8 @@ import App from './App'
 import AuthProvider from './auth/AuthProvider'
 import './styles/application.css'
 import './styles/groups.css'
+import './styles/organizer.css'
+import './styles/classic.css'
 
 const root = document.getElementById('root')
 

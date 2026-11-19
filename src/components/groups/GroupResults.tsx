@@ -1,13 +1,16 @@
 import type { useGroupResults } from '../../hooks/useGroupResults'
+import type { GroupView } from '../../types/groupDiscovery'
 import Notice from '../ui/Notice'
 import DiscoveryGroupCard from './DiscoveryGroupCard'
 
 export default function GroupResults({
   result,
   mine = false,
+  onShowMap,
 }: {
   result: ReturnType<typeof useGroupResults>
   mine?: boolean
+  onShowMap?: (group: GroupView) => void
 }) {
   return (
     <>
@@ -42,6 +45,7 @@ export default function GroupResults({
                   group={group}
                   pendingGroupId={result.pendingGroupId}
                   onChange={result.changeMembership}
+                  onShowMap={onShowMap}
                 />
               ))}
             </div>

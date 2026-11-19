@@ -2,15 +2,19 @@ import L from 'leaflet'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { LOCATION_COORDINATES } from '../services/locations'
+import type { GroupView } from '../types/groupDiscovery'
 import type { StudyGroup, StudyLocation } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
+import { locationLabel } from './groups/GroupLocation'
+import { markerMarkup } from './groups/GroupMarker'
 import MapPinIcon from './MapPinIcon'
 
 interface CampusMapProps {
-  groups: StudyGroup[]
+  groups: StudyGroup[] | GroupView[]
   now: number
   selectedLocation: string
   onSelectLocation: (location: string) => void
+  compact?: boolean
 }
 
 export default function CampusMap({
@@ -18,6 +22,7 @@ export default function CampusMap({
   now,
   selectedLocation,
   onSelectLocation,
+  compact = false,
 }: CampusMapProps) {
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
@@ -27,15 +32,33 @@ export default function CampusMap({
     () =>
       STUDY_LOCATIONS.map((name) => {
         const meetings = groups.filter(
-          (group) => group.location === name && Date.parse(group.endsAt) > now,
+          (group) =>
+            group.location === name &&
+            group.status !== 'cancelled' &&
+            Date.parse(group.startsAt) > now,
         )
         const seats = meetings.reduce(
           (total, group) =>
             total +
-            (Date.parse(group.startsAt) > now ? group.capacity - group.memberIds.length : 0),
+            ('availableSpots' in group
+              ? group.availableSpots
+              : group.capacity - group.memberIds.length),
           0,
         )
-        return { name, seats, count: meetings.length }
+        return {
+          name,
+          seats,
+          count: meetings.length,
+          own: meetings.some((group) => 'viewer' in group && group.viewer.isOrganizer),
+          soon:
+            meetings.length === 1 && Date.parse(meetings[0].startsAt) - now <= 7200000
+              ? new Intl.DateTimeFormat('en-US', {
+                  timeZone: 'America/New_York',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                }).format(new Date(meetings[0].startsAt))
+              : '',
+        }
       }),
     [groups, now],
   )
@@ -69,13 +92,14 @@ export default function CampusMap({
     const markers = L.layerGroup().addTo(instance)
     for (const spot of spots) {
       const selected = selectedLocation === spot.name
-      const status = spot.seats > 0 ? 'open' : spot.count > 0 ? 'full' : 'quiet'
-      const label = `${spot.name}: ${spot.seats} open group seats, ${spot.count} groups. Show groups at this location.`
+      const label = `${locationLabel(spot.name)}: ${spot.seats} open spots, ${spot.count} groups${spot.own ? ', includes your group' : ''}. Show groups at this location.`
       const icon = L.divIcon({
-        className: 'campus-marker-container',
-        html: `<span class="campus-marker ${status} ${selected ? 'selected' : ''}">${spot.seats}</span>`,
-        iconSize: [42, 42],
-        iconAnchor: [21, 21],
+        className: 'hh-leaflet-marker',
+        html: spot.count
+          ? markerMarkup({ ...spot, selected })
+          : '<span class="hh-empty-location" aria-hidden="true"></span>',
+        iconSize: [44, 44],
+        iconAnchor: [20, 40],
       })
       const tooltip = document.createElement('span')
       tooltip.textContent = label
@@ -88,6 +112,12 @@ export default function CampusMap({
         .bindTooltip(tooltip, { direction: 'top' })
         .addTo(markers)
       marker.on('click', () => onSelectLocation(selected ? '' : spot.name))
+      marker.on('keydown', (event: L.LeafletKeyboardEvent) => {
+        if (event.originalEvent.key === 'Enter' || event.originalEvent.key === ' ') {
+          L.DomEvent.stop(event.originalEvent)
+          onSelectLocation(selected ? '' : spot.name)
+        }
+      })
     }
     return () => {
       markers.remove()
@@ -106,56 +136,37 @@ export default function CampusMap({
   }
 
   return (
-    <section id="campus-map" className="map-section" aria-labelledby="map-heading">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Explore Storrs</p>
-          <h2 id="map-heading">Find a place to huddle</h2>
-        </div>
-        <button type="button" className="button secondary" onClick={resetMap}>
-          Show campus
-        </button>
-      </div>
-      <p className="muted">
-        Select a pin to see groups meeting there. Numbers show open seats in upcoming groups.
-      </p>
-      <div className="map-legend">
-        <span>
-          <i className="legend-dot open" />
-          Open seats
-        </span>
-        <span>
-          <i className="legend-dot full" />
-          Full or started
-        </span>
-        <span>
-          <i className="legend-dot quiet" />
-          No matching groups
-        </span>
-      </div>
+    <section
+      id="campus-map"
+      className={`hh-campus-map ${compact ? 'hh-map-compact' : ''}`}
+      aria-label="Campus study locations"
+    >
+      <button type="button" className="hh-map-reset" onClick={resetMap}>
+        Show campus
+      </button>
       {tileError && (
-        <p className="error" role="status">
+        <p className="hh-notice hh-map-tile-error" role="status">
           Map tiles could not load. You can still choose locations below and browse groups.
         </p>
       )}
       <div
         ref={container}
-        className="campus-map"
+        className="hh-map-canvas"
         role="region"
         aria-label="Interactive UConn campus map. Use the location buttons below as a keyboard-accessible alternative."
       />
-      <div className="location-strip" role="group" aria-label="Campus meeting locations">
+      <div className="hh-location-strip" role="group" aria-label="Campus meeting locations">
         {spots.map((spot) => (
           <button
             type="button"
             key={spot.name}
-            className={`location-option ${selectedLocation === spot.name ? 'selected' : ''}`}
+            className={`hh-location-option ${selectedLocation === spot.name ? 'selected' : ''}`}
             aria-pressed={selectedLocation === spot.name}
             onClick={() => onSelectLocation(selectedLocation === spot.name ? '' : spot.name)}
           >
             <MapPinIcon />
             <span>
-              {spot.name}
+              {locationLabel(spot.name)}
               <small>
                 {spot.seats} open seats / {spot.count} {spot.count === 1 ? 'group' : 'groups'}
               </small>
@@ -164,11 +175,11 @@ export default function CampusMap({
         ))}
       </div>
       {selectedLocation && (
-        <p className="map-selection" role="status">
-          Showing {selectedLocation}. <a href="#groups-heading">View matching groups below</a>
+        <p className="hh-map-selection" role="status">
+          Showing {locationLabel(selectedLocation)}.
         </p>
       )}
-      <p className="field-hint">
+      <p className="hh-hint hh-map-footnote">
         Building-level meeting points, not room reservations or live occupancy. Counts follow your
         search, date, and group-view filters.
       </p>

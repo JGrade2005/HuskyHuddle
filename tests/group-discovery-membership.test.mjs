@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { formatUConnInput, parseUConnInput } from '../src/services/groupFormTime.ts'
 import {
   createLocalGroupStore,
   groupStatus,
@@ -211,4 +212,141 @@ test('failed writes do not change saved membership, and corrupt data is preserve
   data.set('groups', '{broken')
   assert.throws(() => store.joinGroup('g1', 'alice'), { code: 'invalid_storage' })
   assert.equal(data.get('groups'), '{broken')
+})
+
+const input = (overrides = {}) => ({
+  title: '  Exam review  ',
+  course: ' CSE 2050 ',
+  description: '',
+  location: 'Student Union',
+  startsAt: '2026-11-22T20:00:00Z',
+  endsAt: '2026-11-22T21:00:00Z',
+  capacity: 4,
+  ...overrides,
+})
+const edits = (overrides = {}) => ({
+  title: 'Updated title',
+  course: 'CSE 3100',
+  description: 'Bring notes',
+  capacity: 3,
+  ...overrides,
+})
+
+test('creation generates unique IDs, includes the current organizer, and persists beside existing records', () => {
+  const { store, data } = setup()
+  const created = store.createGroup(input(), { id: 'alice', displayName: ' Alice ' })
+  assert.equal(created.title, 'Exam review')
+  assert.equal(created.course, 'CSE 2050')
+  assert.equal(created.description, '')
+  assert.equal(created.organizerName, 'Alice')
+  assert.deepEqual(created.memberIds, ['alice'])
+  assert.equal(store.getMyGroups('alice')[0].id, created.id)
+  assert.equal(store.listGroups('bob', filters).length, 2)
+  assert.notEqual(store.createGroup(input(), { id: 'bob', displayName: 'Bob' }).id, created.id)
+  assert.deepEqual(
+    JSON.parse(data.get('groups')).find((g) => g.id === 'g1'),
+    group(),
+  )
+})
+
+test('invalid creation is rejected without changing storage', () => {
+  const { store, data } = setup()
+  store.listGroups('alice', filters)
+  const original = data.get('groups')
+  for (const patch of [
+    { title: ' ' },
+    { course: '' },
+    { description: 'x'.repeat(501) },
+    { location: 'Unknown' },
+    { startsAt: 'bad' },
+    { startsAt: new Date(now).toISOString() },
+    { endsAt: '2026-11-22T20:00:00Z' },
+    { capacity: 1 },
+    { capacity: 51 },
+    { capacity: 2.5 },
+  ]) {
+    assert.throws(() => store.createGroup(input(patch), { id: 'alice', displayName: 'Alice' }), {
+      code: 'validation_error',
+    })
+    assert.equal(data.get('groups'), original)
+  }
+  assert.throws(() => store.createGroup(input(), { id: '', displayName: 'Alice' }), {
+    code: 'unauthenticated',
+  })
+})
+
+test('only organizers can open edit data, update, or cancel, including direct service calls', () => {
+  const { store, data } = setup()
+  store.joinGroup('g1', 'alice')
+  const original = data.get('groups')
+  for (const viewer of ['alice', 'bob', '']) {
+    const code = viewer ? 'forbidden' : 'unauthenticated'
+    assert.throws(() => store.getGroupForEditing('g1', viewer), { code })
+    assert.throws(() => store.updateGroup('g1', edits(), viewer), { code })
+    assert.throws(() => store.cancelGroup('g1', viewer), { code })
+  }
+  assert.equal(data.get('groups'), original)
+})
+
+test('edits preserve identity, membership, meeting time, and location; capacity uses fresh membership', () => {
+  const { store, data } = setup()
+  store.getGroupForEditing('g1', 'host')
+  store.joinGroup('g1', 'alice')
+  store.joinGroup('g1', 'bob')
+  assert.throws(() => store.updateGroup('g1', edits({ capacity: 2 }), 'host'), {
+    code: 'capacity_below_members',
+  })
+  assert.throws(() => store.updateGroup('g1', edits({ location: 'Student Union' }), 'host'), {
+    code: 'immutable_fields',
+  })
+  const saved = store.updateGroup('g1', edits({ capacity: 4 }), 'host')
+  for (const key of ['id', 'organizerId', 'organizerName', 'startsAt', 'endsAt', 'location'])
+    assert.equal(saved[key], group()[key])
+  assert.deepEqual(saved.memberIds, ['host', 'alice', 'bob'])
+  assert.equal(saved.courseName, undefined)
+  assert.equal(JSON.parse(data.get('groups'))[0].title, 'Updated title')
+})
+
+test('cancellation retains history and membership while closing all further changes', () => {
+  const { store, data } = setup()
+  store.joinGroup('g1', 'alice')
+  store.cancelGroup('g1', 'host')
+  assert.equal(store.listGroups('host', filters).length, 0)
+  assert.equal(store.getMyGroups('alice')[0].status, 'cancelled')
+  assert.deepEqual(JSON.parse(data.get('groups'))[0].memberIds, ['host', 'alice'])
+  assert.throws(() => store.getGroupById('g1', 'bob'), { code: 'not_found' })
+  assert.throws(() => store.joinGroup('g1', 'alice'), { code: 'group_closed' })
+  assert.throws(() => store.leaveGroup('g1', 'alice'), { code: 'group_closed' })
+  assert.throws(() => store.getGroupForEditing('g1', 'host'), { code: 'group_cancelled' })
+  assert.throws(() => store.updateGroup('g1', edits(), 'host'), { code: 'group_cancelled' })
+  assert.throws(() => store.cancelGroup('g1', 'host'), { code: 'group_cancelled' })
+})
+
+test('expired groups cannot be edited/cancelled and failed organizer writes preserve original records', () => {
+  const expired = setup([
+    group({ startsAt: new Date(now).toISOString(), endsAt: new Date(now + 3600000).toISOString() }),
+  ])
+  assert.throws(() => expired.store.getGroupForEditing('g1', 'host'), { code: 'group_expired' })
+  assert.throws(() => expired.store.updateGroup('g1', edits(), 'host'), { code: 'group_expired' })
+  assert.throws(() => expired.store.cancelGroup('g1', 'host'), { code: 'group_expired' })
+  const { store, data, blockWrites } = setup()
+  store.getGroupForEditing('g1', 'host')
+  const original = data.get('groups')
+  blockWrites()
+  assert.throws(() => store.createGroup(input(), { id: 'alice', displayName: 'Alice' }), {
+    code: 'storage_unavailable',
+  })
+  assert.throws(() => store.updateGroup('g1', edits(), 'host'), { code: 'storage_unavailable' })
+  assert.throws(() => store.cancelGroup('g1', 'host'), { code: 'storage_unavailable' })
+  assert.equal(data.get('groups'), original)
+})
+
+test('UConn wall times convert independently of device timezone and reject invalid DST/calendar values', () => {
+  assert.equal(parseUConnInput('2026-11-22T15:00'), '2026-11-22T20:00:00.000Z')
+  assert.equal(parseUConnInput('2027-07-01T15:00'), '2027-07-01T19:00:00.000Z')
+  assert.equal(formatUConnInput('2027-07-01T19:00:00Z'), '2027-07-01T15:00')
+  assert.equal(parseUConnInput('2027-03-14T02:30'), '')
+  assert.equal(parseUConnInput('2027-02-30T15:00'), '')
+  assert.equal(parseUConnInput(''), '')
+  assert.equal(formatUConnInput('invalid'), '')
 })

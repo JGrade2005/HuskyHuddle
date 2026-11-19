@@ -1,5 +1,5 @@
 import type { GroupFilters } from '../types/groupDiscovery'
-import type { StudyGroup } from '../types/studyGroup'
+import type { GroupEdits, GroupFieldErrors, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 
 interface StoreOptions {
   storage: Pick<Storage, 'getItem' | 'setItem'>
@@ -11,11 +11,38 @@ interface StoreOptions {
 
 export class GroupError extends Error {
   readonly code: string
-  constructor(code: string, message: string) {
+  readonly fields?: GroupFieldErrors
+  constructor(code: string, message: string, fields?: GroupFieldErrors) {
     super(message)
     this.name = 'GroupError'
     this.code = code
+    this.fields = fields
   }
+}
+
+export function validateGroupInput(
+  input: NewStudyGroup,
+  locations: readonly string[],
+  now = Date.now(),
+): GroupFieldErrors {
+  const errors: GroupFieldErrors = {}
+  if (!input.title.trim() || input.title.trim().length > 80)
+    errors.title = 'Enter a group title between 1 and 80 characters.'
+  if (!input.course.trim() || input.course.trim().length > 40)
+    errors.course = 'Enter a course or subject between 1 and 40 characters.'
+  if (input.description.trim().length > 500)
+    errors.description = 'Keep the description to 500 characters.'
+  if (!locations.includes(input.location)) errors.location = 'Choose a listed campus location.'
+  if (!Number.isInteger(input.capacity) || input.capacity < 2 || input.capacity > 50)
+    errors.capacity = 'Choose a whole-number capacity from 2 to 50, including you.'
+  const startsAt = Date.parse(input.startsAt)
+  const endsAt = Date.parse(input.endsAt)
+  if (!Number.isFinite(startsAt)) errors.startsAt = 'Enter a valid meeting start date and time.'
+  else if (startsAt <= now) errors.startsAt = 'Choose a start time in the future.'
+  if (!Number.isFinite(endsAt)) errors.endsAt = 'Enter a valid meeting end date and time.'
+  else if (Number.isFinite(startsAt) && endsAt <= startsAt)
+    errors.endsAt = 'The end time must be after the start time.'
+  return errors
 }
 
 export function groupStatus(group: StudyGroup, now: number) {
@@ -143,6 +170,28 @@ export function createLocalGroupStore({
       throw new GroupError('unauthenticated', 'Sign in before viewing or joining study groups.')
   }
 
+  function requireValidInput(input: NewStudyGroup) {
+    const errors = validateGroupInput(input, locations, now())
+    if (Object.keys(errors).length)
+      throw new GroupError('validation_error', 'Check the highlighted group fields.', errors)
+  }
+
+  function requireOrganizer(groups: StudyGroup[], id: string, viewerId: string) {
+    requireViewer(viewerId)
+    const group = findVisible(groups, id, viewerId)
+    if (group.organizerId !== viewerId)
+      throw new GroupError('forbidden', 'Only the organizer can manage this group.')
+    const status = groupStatus(group, now())
+    if (status !== 'upcoming')
+      throw new GroupError(
+        status === 'cancelled' ? 'group_cancelled' : 'group_expired',
+        status === 'cancelled'
+          ? 'This group has been cancelled and can no longer be changed.'
+          : 'This meeting has started. Editing and cancellation are closed.',
+      )
+    return group
+  }
+
   function findVisible(groups: StudyGroup[], id: string, viewerId: string): StudyGroup {
     const group = groups.find((group) => group.id === id)
     if (
@@ -190,6 +239,75 @@ export function createLocalGroupStore({
   }
 
   return {
+    createGroup(input: NewStudyGroup, organizer: { id: string; displayName: string }) {
+      requireViewer(organizer.id)
+      if (!organizer.displayName.trim())
+        throw new GroupError('profile_required', 'Set a display name before creating a group.')
+      requireValidInput(input)
+      const groups = read()
+      const group: StudyGroup = {
+        id: crypto.randomUUID(),
+        title: input.title.trim(),
+        course: input.course.trim(),
+        description: input.description.trim(),
+        location: input.location,
+        startsAt: new Date(input.startsAt).toISOString(),
+        endsAt: new Date(input.endsAt).toISOString(),
+        capacity: input.capacity,
+        status: 'scheduled',
+        organizerId: organizer.id,
+        organizerName: organizer.displayName.trim(),
+        memberIds: [organizer.id],
+      }
+      write([group, ...groups])
+      return group
+    },
+    getGroupForEditing(id: string, viewerId: string) {
+      requireViewer(viewerId)
+      return requireOrganizer(read(), id, viewerId)
+    },
+    updateGroup(id: string, edits: GroupEdits, viewerId: string) {
+      requireViewer(viewerId)
+      const groups = read()
+      const group = requireOrganizer(groups, id, viewerId)
+      if (
+        Object.keys(edits).some(
+          (key) => !['title', 'course', 'description', 'capacity'].includes(key),
+        )
+      ) {
+        throw new GroupError(
+          'immutable_fields',
+          'Only title, course, description, and capacity can be edited. Meeting time and location stay fixed.',
+        )
+      }
+      const updated: StudyGroup = {
+        ...group,
+        title: edits.title.trim(),
+        course: edits.course.trim(),
+        description: edits.description.trim(),
+        capacity: edits.capacity,
+      }
+      requireValidInput(updated)
+      if (updated.capacity < group.memberIds.length)
+        throw new GroupError(
+          'capacity_below_members',
+          'Capacity cannot be lower than the current member count.',
+          {
+            capacity: `At least ${group.memberIds.length} spots are needed for the students already in this group.`,
+          },
+        )
+      if (updated.course !== group.course) delete updated.courseName
+      write(groups.map((entry) => (entry.id === id ? updated : entry)))
+      return updated
+    },
+    cancelGroup(id: string, viewerId: string) {
+      requireViewer(viewerId)
+      const groups = read()
+      const group = requireOrganizer(groups, id, viewerId)
+      const cancelled: StudyGroup = { ...group, status: 'cancelled' }
+      write(groups.map((entry) => (entry.id === id ? cancelled : entry)))
+      return cancelled
+    },
     addSampleGroups(viewerId: string) {
       requireViewer(viewerId)
       const groups = read()

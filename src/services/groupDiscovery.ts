@@ -1,7 +1,7 @@
 import { getAuthAdapter } from '../auth/authAdapter'
 import type { GroupFilters, GroupView } from '../types/groupDiscovery'
 import { EMPTY_GROUP_FILTERS } from '../types/groupDiscovery'
-import type { StudyGroup } from '../types/studyGroup'
+import type { GroupEdits, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import type { DemoAccountSummary } from '../types/user'
 import {
@@ -89,6 +89,29 @@ async function context() {
 const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 200))
 
 export const groupService = {
+  async createGroup(input: NewStudyGroup) {
+    const { adapter, store, viewer, accounts } = await context()
+    await pause()
+    await requireSameAccount(adapter, viewer.id)
+    return toView(store.createGroup(input, viewer), viewer.id, accounts)
+  },
+  async getGroupForEditing(id: string) {
+    await pause()
+    const { store, viewer, accounts } = await context()
+    return toView(store.getGroupForEditing(id, viewer.id), viewer.id, accounts)
+  },
+  async updateGroup(id: string, edits: GroupEdits) {
+    const { adapter, store, viewer, accounts } = await context()
+    await pause()
+    await requireSameAccount(adapter, viewer.id)
+    return toView(store.updateGroup(id, edits, viewer.id), viewer.id, accounts)
+  },
+  async cancelGroup(id: string) {
+    const { adapter, store, viewer, accounts } = await context()
+    await pause()
+    await requireSameAccount(adapter, viewer.id)
+    return toView(store.cancelGroup(id, viewer.id), viewer.id, accounts)
+  },
   async addSampleGroups() {
     await pause()
     const { store, viewer } = await context()
@@ -128,8 +151,15 @@ export const groupService = {
 async function changeMembership(id: string, action: 'join' | 'leave') {
   const { adapter, store, viewer, accounts } = await context()
   await pause()
-  if ((await adapter.restoreSession())?.id !== viewer.id)
-    throw new GroupError('account_changed', 'Your account changed. Reopen the group and try again.')
+  await requireSameAccount(adapter, viewer.id)
   const group = action === 'join' ? store.joinGroup(id, viewer.id) : store.leaveGroup(id, viewer.id)
   return toView(group, viewer.id, accounts)
+}
+
+async function requireSameAccount(
+  adapter: Awaited<ReturnType<typeof getAuthAdapter>>,
+  viewerId: string,
+) {
+  if ((await adapter.restoreSession())?.id !== viewerId)
+    throw new GroupError('account_changed', 'Your account changed. Reopen the group and try again.')
 }
