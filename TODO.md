@@ -89,6 +89,13 @@ Start with mock data where useful; connect persistent storage in Phase 3.
 - [x] Add loading, empty, validation, and error states.
 - [ ] Verify mobile layouts, keyboard navigation, form labels, and readable contrast.
 
+Frontend reviewed against the repository on 2026-11-19. Checked items work in the browser-local mock prototype ([App.tsx](src/App.tsx), [HomePage.tsx](src/pages/HomePage.tsx), [ProfilePage.tsx](src/pages/ProfilePage.tsx), [GroupCard.tsx](src/components/GroupCard.tsx), [CampusMap.tsx](src/components/CampusMap.tsx)) and still need to be wired to the backend. Open items:
+
+- Sign-in is a mock "Enter demo" button; the chosen Supabase Auth approach is not implemented.
+- Groups can be created and canceled, but there is no editing flow.
+- Empty, validation, and storage-error states exist; loading states do not, since nothing is fetched yet.
+- Mobile width was checked in headless Chrome and keyboard alternatives exist for the map, but contrast and a full keyboard/label audit are not recorded.
+
 ### Backend
 
 - [ ] Set up configuration and authentication verification.
@@ -101,6 +108,8 @@ Start with mock data where useful; connect persistent storage in Phase 3.
 - [ ] Define consistent handling of canceled and past groups.
 - [ ] Add useful server error logging without logging credentials or sensitive personal information.
 - [ ] Integrate frontend and backend flows.
+
+Backend reviewed on 2026-11-19: [server/src/](server/src/) contains only `GET /api/health`, port/origin config, JSON error responses, and a 404/500 handler. No auth verification, profile, group, membership, or location endpoints exist yet, so all backend items remain open.
 
 **Phase exit:** Core user flows work through the UI and backend with agreed API behavior.
 
