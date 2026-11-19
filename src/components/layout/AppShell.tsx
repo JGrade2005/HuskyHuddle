@@ -7,7 +7,7 @@ import Brand from './Brand'
 const navigation = [
   { path: '/discover', label: 'Home', mobileLabel: 'Discover', icon: 'search' },
   { path: '/map', label: 'Map', mobileLabel: 'Map', icon: 'map' },
-  { path: '/groups/new', label: 'Drop a marker', mobileLabel: 'Drop', icon: 'add' },
+  { path: '/groups/new', label: 'Create Group', mobileLabel: 'Create', icon: 'add' },
   { path: '/my-groups', label: 'My groups', mobileLabel: 'My groups', icon: 'groups' },
   { path: '/profile', label: 'My profile', mobileLabel: 'Profile', icon: 'profile' },
 ] as const
@@ -50,7 +50,8 @@ export default function AppShell({ path, children }: { path: RoutePath; children
   const active = (target: string) =>
     path === target ||
     (target === '/profile' && path === '/profile/edit') ||
-    (target === '/discover' && path === '/groups/details')
+    (target === '/discover' && path === '/groups/details') ||
+    (target === '/my-groups' && path === '/groups/edit')
 
   async function logout() {
     setError('')
@@ -65,7 +66,9 @@ export default function AppShell({ path, children }: { path: RoutePath; children
   }
 
   return (
-    <div className={`hh-shell ${path === '/groups/new' ? 'hh-create-route' : ''}`}>
+    <div
+      className={`hh-shell ${path === '/map' ? 'hh-map-route' : path === '/discover' ? 'hh-home-route' : ''} ${path === '/groups/new' || path === '/groups/edit' ? 'hh-create-route' : ''}`}
+    >
       <button
         type="button"
         className="hh-skip"
@@ -96,7 +99,7 @@ export default function AppShell({ path, children }: { path: RoutePath; children
             href="#/groups/new"
             aria-current={active('/groups/new') ? 'page' : undefined}
           >
-            Drop a marker
+            Create Group
           </a>
           <details
             key={path}

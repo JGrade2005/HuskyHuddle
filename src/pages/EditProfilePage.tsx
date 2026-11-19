@@ -1,6 +1,7 @@
 import { type SubmitEvent, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import ProfileCard from '../components/profile/ProfileCard'
+import ProfileGroups from '../components/profile/ProfileGroups'
 import Field from '../components/ui/Field'
 import Notice from '../components/ui/Notice'
 import { navigate } from '../routing/routes'
@@ -139,6 +140,7 @@ export default function EditProfilePage() {
         </form>
         <aside className="hh-profile-sidebar">
           <ProfileCard profile={draft} />
+          <ProfileGroups />
         </aside>
       </div>
     </>

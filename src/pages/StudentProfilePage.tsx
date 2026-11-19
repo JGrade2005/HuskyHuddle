@@ -1,5 +1,6 @@
 import { useAuth } from '../auth/AuthContext'
 import ProfileCard from '../components/profile/ProfileCard'
+import ProfileGroups from '../components/profile/ProfileGroups'
 
 export default function StudentProfilePage() {
   const { user } = useAuth()
@@ -40,11 +41,7 @@ export default function StudentProfilePage() {
         </section>
         <aside className="hh-profile-sidebar">
           <ProfileCard profile={user} />
-          <section className="hh-card">
-            <h2>Your huddles</h2>
-            <p>Find your joined and hosted huddles, including upcoming meetings, in My groups.</p>
-            <a href="#/my-groups">Go to My groups</a>
-          </section>
+          <ProfileGroups />
         </aside>
       </div>
     </>

@@ -5,7 +5,7 @@ import type { GroupFilters, GroupView } from '../types/groupDiscovery'
 import { EMPTY_GROUP_FILTERS } from '../types/groupDiscovery'
 
 export function useGroupResults(
-  mode: 'discover' | 'mine' | 'details',
+  mode: 'discover' | 'mine' | 'details' | 'edit',
   filters: GroupFilters = EMPTY_GROUP_FILTERS,
   groupId = '',
 ) {
@@ -28,11 +28,13 @@ export function useGroupResults(
       try {
         if (!userId) throw new Error('Sign in before browsing groups.')
         const result =
-          mode === 'details'
-            ? [await groupService.getGroupById(groupId)]
-            : mode === 'mine'
-              ? await groupService.getMyGroups()
-              : await groupService.listGroups({ query, location, date, timeOfDay, hasSpots })
+          mode === 'edit'
+            ? [await groupService.getGroupForEditing(groupId)]
+            : mode === 'details'
+              ? [await groupService.getGroupById(groupId)]
+              : mode === 'mine'
+                ? await groupService.getMyGroups()
+                : await groupService.listGroups({ query, location, date, timeOfDay, hasSpots })
         if (mounted.current && currentRequest === request.current) {
           setGroups(result)
           setError('')
@@ -42,7 +44,7 @@ export function useGroupResults(
           setError(
             error instanceof Error ? error.message : 'Could not load groups. Please try again.',
           )
-          if (!background || mode === 'details') setGroups([])
+          if (!background || mode === 'details' || mode === 'edit') setGroups([])
         }
       } finally {
         if (mounted.current && currentRequest === request.current) setLoading(false)

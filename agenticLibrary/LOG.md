@@ -84,3 +84,22 @@ three existing CSS specificity warnings remain. No application test runner is co
 - Added a development-only Load sample groups action for expired or empty saved fixture lists.
 - Fresh meetings get new IDs; existing dates, groups, accounts, and memberships remain unchanged. Repeating the action skips samples already upcoming and clears discovery filters.
 - Ten group tests and the production build pass. Browser verification reproduced expired samples, then confirmed six upcoming cards, preserved old memberships, duplicate prevention, and mobile layout.
+
+## Group Organizer and Management, Phase 1
+
+- Reused the existing creator form and shared local group store for current-account creation, organizer-only editing, and confirmation-based cancellation. Added Classic preview/form styling and a protected edit route.
+- Preserved membership/discovery logic, IDs, existing records, and auth. Meeting time/building stay fixed in the editor per Classic wireframes; cancellation preserves member history per MVP.
+- Added validation, pending/error/success states, fresh capacity checks, UConn input-time conversion, and keyboard-accessible cancellation dialog. No Supabase, backend, dependency, or branch changes.
+- Seventeen group tests pass, including ownership bypass attempts, archival, failed writes, and DST. Browser checks pass for two-account creation/discovery/edit/persistence/membership/cancellation, direct edit restrictions, invalid IDs, signed-out guards, 320/390px forms, and keyboard focus/dismissal.
+- Added docs/features/group-organizer-management.md and updated README/TODO.
+- Final format/check, frontend type-check/build, server type-check, and all 17 tests pass. Biome reports three pre-existing specificity warnings in legacy demo/global CSS; no new errors.
+
+## Classic design fidelity restoration
+
+- Reviewed all supplied wireframe PNGs, local Classic board source and runnable prototype; recorded the initial discrepancy checklist in docs/design/CLASSIC-FIDELITY.md before UI edits.
+- Reused CampusMap/Leaflet and the existing group service response for Discover mini-map and Campus Map. Restored original square pixel glyphs, spot tags, full/soon/selected/own/stacked states, building picker, close/focus behavior, and phone sheet. Preserved OSM attribution and tile failure fallback.
+- Added reusable capacity squares driven by existing member counts, Classic discovery rows, gridded hero/search, marker guide, host detail actions/roster, profile group summaries, form sections/stepper/marker preview, and Create Group terminology.
+- Preserved the existing account adapter, group store, ownership, capacity, expiry, and cancellation rules. No Supabase, dependency, backend, branch, commit, or push changes. Unsupported type selection, indoor placement, and live browsing remain documented rather than inventing data.
+- Captured original/app desktop and phone comparisons in docs/design/review. Browser checks covered map membership synchronization, multiple accounts, signup/verification/sign-in, profile edits, organizer create/edit/cancel, 50-seat rendering, responsive widths, and keyboard focus.
+
+- Final checks pass: format/check, frontend TypeScript/build, server TypeScript, and 17 group tests. Only three existing legacy CSS warnings remain; there is no server test command. Browser checks additionally confirmed marker Enter activation, sheet Escape/focus restoration, mobile attribution, and blocked-tile fallback. Full screen-reader and physical touch testing remain pending.

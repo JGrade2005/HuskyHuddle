@@ -6,7 +6,7 @@ import { useRoute } from './hooks/useRoute'
 import DiscoverGroupsPage from './pages/DiscoverGroupsPage'
 import EditProfilePage from './pages/EditProfilePage'
 import GroupDetailsPage from './pages/GroupDetailsPage'
-import GroupPlaceholderPage from './pages/GroupPlaceholderPage'
+import GroupEditorPage from './pages/GroupEditorPage'
 import MyGroupsPage from './pages/MyGroupsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
@@ -81,13 +81,17 @@ export default function App() {
       ) : route.path === '/profile/edit' ? (
         <EditProfilePage />
       ) : route.path === '/discover' ? (
-        <DiscoverGroupsPage />
+        <DiscoverGroupsPage key="discover" />
       ) : route.path === '/my-groups' ? (
         <MyGroupsPage />
       ) : route.path === '/groups/details' ? (
-        <GroupDetailsPage key={route.groupId} groupId={route.groupId} />
+        <GroupDetailsPage key={route.groupId} groupId={route.groupId} notice={route.groupNotice} />
+      ) : route.path === '/groups/new' ? (
+        <GroupEditorPage key="new-group" />
+      ) : route.path === '/groups/edit' ? (
+        <GroupEditorPage key={route.groupId} groupId={route.groupId} />
       ) : (
-        <GroupPlaceholderPage path={route.path} />
+        <DiscoverGroupsPage key="map" mapMode />
       )}
     </AppShell>
   )
