@@ -2,9 +2,9 @@
 
 **Status:** Draft for team review  
 **Trello card:** Draft the architecture and initialize the repository  
-**Related:** `TECH_STACK_DECISIONS.md`, `SCHEMA.md`, `API.md`, `docs/mvp-requirements/mvp.md`
+**Related:** `TECH_STACK_DECISIONS.md`, `SCHEMA.md`, `API.md`, `docs/mvp-requirements/mvp.md`, `docs/design/`, `docs/features/`
 
-This document describes how the MVP fits together once the browser-only prototype moves to a shared backend. Group rules and visibility follow `docs/mvp-requirements/mvp.md` (card 1). Items marked **pending card 3** (screens and locations) will be finalized when that card is complete.
+This document describes how the MVP fits together once the browser-only prototype moves to a shared backend. Group rules and visibility follow `docs/mvp-requirements/mvp.md` (card 1). Screens, locations, and map rules follow `docs/design/` (card 3). The Phase 2 frontend in `docs/features/` already implements most screens against local browser storage, behind replaceable service boundaries (section 7).
 
 ## 1. System overview
 
@@ -72,13 +72,14 @@ sequenceDiagram
   API->>API: Verify token signature, expiry, email domain
   API->>DB: Load profile by user id
   API-->>FE: 404 profile_missing (first visit)
-  FE->>API: PUT /api/me/profile (display name)
+  FE->>API: PUT /api/me/profile (display name, major, graduation year)
   API-->>FE: 200 profile
 ```
 
 - **Domain restriction:** enforced twice. Supabase blocks sign-up for non-`@uconn.edu` emails (a "before user created" auth hook or equivalent setting), and the API rejects tokens whose email does not end in `@uconn.edu`.
-- **First sign-in:** no profile exists yet. The frontend asks for a display name, and `PUT /api/me/profile` creates the profile.
-- **Protected pages:** a signed-out student who opens a protected page sees the sign-in prompt, then returns to that page after signing in (`mvp.md`, Sign in).
+- **First sign-in:** no profile exists yet. The registration form already collects display name, major, and graduation year, so the frontend sends them with `PUT /api/me/profile` after the first sign-in.
+- **Protected pages:** a signed-out student who opens a protected page sees the sign-in prompt, then returns to that page after signing in (`mvp.md`, Sign in). The frontend already does this with hash routes (`#/groups/:id`), so hosting needs no rewrite rules.
+- **Replace the demo verification.** The frontend's "any six digits" step simulates email confirmation. Supabase's real confirmation link or code replaces it.
 - **Sign-out:** handled by Supabase in the browser, from the account menu. The API keeps no sessions, so later requests need a new sign-in.
 - **Official UConn SSO** (pending approval) would replace the email and password step only. The API flow stays the same because it still receives a token.
 
@@ -123,7 +124,7 @@ The row lock makes two simultaneous joins for the last spot run one after the ot
 
 ## 5. Refresh strategy
 
-Keep it simple for the MVP. No live connections.
+Keep it simple for the MVP. No live connections. **Already implemented** in `src/hooks/useGroupResults.ts` against local storage, so it carries over unchanged when `groupService` calls the API.
 
 1. **After the student's own action** (create, join, leave, edit, cancel): use the updated group returned by the API immediately, then reload the list.
 2. **Every 30 seconds while the tab is visible:** reload the group list and map counts. Pause when the tab is hidden (`document.visibilityState`).
@@ -138,8 +139,12 @@ Keep it simple for the MVP. No live connections.
 
 ```text
 src/                     Frontend (unchanged location)
-  services/              Today: localStorage. MVP: API client calls
+  auth/                  Auth adapter: local demo today, Supabase Auth in the MVP
+  services/              groupService: local storage today, API calls in the MVP
+  hooks/                 Data loading, pending actions, 30-second refresh
+  pages/, components/    Screens from the Classic wireframes
   ...
+tests/                   Node test runner tests (npm run test:groups)
 server/
   src/
     index.ts             Starts the server
@@ -159,22 +164,19 @@ supabase/
 
 ## 7. Moving from the prototype
 
-| Prototype | MVP |
-|---|---|
-| Mock login, one demo identity | Supabase Auth, one account per student |
-| Profile and groups in localStorage | Profiles, groups, memberships in PostgreSQL |
-| `src/services/studyGroups.ts` reads and writes storage | Same function names call the API instead |
-| Validation only in the browser | Validation in the browser and enforced again in the API |
-| `DEMO_STUDENT` constant | The signed-in student, identified by the token. Account ids are never sent to other students. |
-| Six locations hard-coded in `src/types` and `src/services/locations.ts` | `study_locations` table, served by `GET /api/locations` |
-| Groups deleted on cancel | Groups marked `cancelled`, still visible to members |
-| Discovery shows groups until they end | Discovery shows groups until they start, then they expire |
-| Times in the device's timezone | Times in UConn local time |
-| Description required | Description optional |
-| No member names | Members see a roster of display names |
-| Joining twice is blocked in the UI | Joining or leaving twice is safe and has no extra effect |
+The Phase 2 frontend already follows the MVP rules (expiry at start, safe repeat join and leave, member-only roster, cancelled groups kept, UConn time, optional description, organizer editing). It runs on browser storage behind two replaceable boundaries:
 
-Most React components can stay as they are. The main frontend work is the sign-in screens, the API client, loading and error states, the roster and status display, and group editing.
+| Phase 2 frontend today | MVP replacement |
+|---|---|
+| `src/auth/localDemoAuth.ts`, local demo accounts, any-six-digit verification | Supabase Auth behind the same `authAdapter.ts` interface: real sign-up, confirmation, sign-in, sign-out |
+| `groupService` in `src/services/groupDiscovery.ts`, backed by `localGroupStore.ts` | Same `groupService` methods call the API (`listGroups`, `getGroupById`, `getMyGroups`, `joinGroup`, `leaveGroup`, plus create, edit, cancel) |
+| `localStorage` keys for accounts and groups | Profiles, groups, and memberships in PostgreSQL |
+| Rules checked in the browser, against the browser clock | Rules enforced by the API, against the server clock, with row locks for capacity |
+| Account ids exist only in the browser | The student is identified by the verified token. Account ids are never sent to other students. |
+| Locations hard-coded in `src/types/studyGroup.ts` and `src/services/locations.ts`, including "Oak Hall" | `study_locations` table seeded from `docs/design/LOCATIONS.md`, served by `GET /api/locations` |
+| `GroupView` built in the browser | The API's group object, which follows `GroupView` (see `API.md`) |
+
+The React pages, components, and `useGroupResults` hook can mostly stay as they are. The remaining frontend work is the Supabase adapter, the API client inside `groupService`, and loading locations from the API. The local store and its tests remain useful for development until the API is ready.
 
 ## 8. Not in the MVP
 
@@ -189,6 +191,6 @@ Most React components can stay as they are. The main frontend work is the sign-i
 - Which backend host? It must support a long-running Node 24 process and outbound connections to Supabase.
 - Who owns the Supabase project, and how are production secrets shared and rotated?
 - Is a 30-second refresh acceptable, or does the team want faster updates?
-- **Gaps between `mvp.md` and `TODO.md`:** group end time and group editing (see `API.md`, open questions).
 - **Cancellation notice:** status in My groups only, or also a notification (`mvp.md`, open questions)?
-- **Pending card 3:** location details and whether floor, room, or spot fields are included.
+- **Locations:** add ITE, and choose the Herbst Hall slug (`docs/design/LOCATIONS.md`).
+- **Map tiles:** who adds the configurable tile URL proposed in `docs/design/MAP.md`?

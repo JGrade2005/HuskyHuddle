@@ -6,6 +6,8 @@
 
 The behavior below follows the membership, meeting, and visibility rules in `mvp.md`. Where the two differ, `mvp.md` is the source of truth and this document should be updated.
 
+Field names, limits, and filters match the Phase 2 frontend (`src/types/`, `docs/features/`). The frontend's `groupService` (`src/services/groupDiscovery.ts`) and auth adapter (`src/auth/authAdapter.ts`) are the points where these endpoints replace local storage.
+
 ## 1. Conventions
 
 - **Base path:** `/api`. In development, Vite forwards `/api` to `http://localhost:3000`.
@@ -56,7 +58,7 @@ Validation errors add the failing fields:
 | POST | `/api/groups/:id/join` | Join a group | Signed in, with profile |
 | POST | `/api/groups/:id/leave` | Leave a group | Signed in, with profile, not organizer |
 
-"With profile" means the student has set a display name. Otherwise these endpoints return `403 profile_required`.
+"With profile" means the student has saved a profile (display name, major, graduation year). Otherwise these endpoints return `403 profile_required`.
 
 ## 3. Profile
 
@@ -65,24 +67,24 @@ Validation errors add the failing fields:
 `200`:
 
 ```json
-{ "email": "student@uconn.edu", "displayName": "Alex", "major": "Computer Science", "academicYear": "Junior", "bio": "" }
+{ "email": "student@uconn.edu", "displayName": "Alex", "major": "Computer Science", "graduationYear": 2028 }
 ```
 
+- Matches `UserProfile` in `src/types/user.ts`, without the account id.
 - `email` comes from the access token, not the profiles table. It is only ever returned to its owner, in this endpoint.
-- `404 profile_missing` on first sign-in, so the frontend can ask for a display name.
+- `404 profile_missing` on first sign-in, so the frontend can ask for the profile fields.
 
 ### PUT /api/me/profile
 
-Body: `displayName`, `major`, `academicYear`, `bio`. Creates the profile if missing. Returns `200` with the profile. Only the signed-in student's own profile can be changed.
+Body: `displayName`, `major`, `graduationYear`. Creates the profile if missing. Returns `200` with the profile. Only the signed-in student's own profile can be changed.
 
 | Field | Rule |
 |---|---|
-| `displayName` | Required, 1 to 60 characters after trimming. A blank or whitespace-only name is a `validation_error`. |
-| `major` | Optional, 1 to 80 characters when provided |
-| `academicYear` | Optional. One of `First year`, `Sophomore`, `Junior`, `Senior`, `Graduate`, `Other` |
-| `bio` | Optional, at most 300 characters |
+| `displayName` | Required, 1 to 40 characters after trimming. A blank or whitespace-only name is a `validation_error`. |
+| `major` | Required, 1 to 60 characters after trimming |
+| `graduationYear` | Required whole number, from the current year through ten years ahead |
 
-Only `displayName` is required, because `mvp.md` treats the display name as the profile students see. Whether major and year are required at launch is an open question.
+These limits match `src/services/accountValidation.ts`.
 
 ## 4. Locations
 
@@ -91,10 +93,17 @@ Only `displayName` is required, because `mvp.md` treats the display name as the 
 `200`:
 
 ```json
-[{ "id": "homer-babbidge-library", "name": "Homer Babbidge Library", "latitude": 41.8066, "longitude": -72.2518, "details": "" }]
+[{
+  "id": "homer-babbidge-library",
+  "name": "Homer Babbidge Library",
+  "latitude": 41.80662213,
+  "longitude": -72.25177137,
+  "details": "Plaza level: 24-hour quiet study...",
+  "hoursUrl": "https://library.uconn.edu/?page_id=40600"
+}]
 ```
 
-Only active locations. The map pins and the create form both use this list.
+Only active locations, as listed in `docs/design/LOCATIONS.md`. The map pins and the create form both use this list. `hoursUrl` may be `null`.
 
 ## 5. Groups
 
@@ -105,10 +114,12 @@ Returned by every group endpoint:
 ```json
 {
   "id": "uuid",
+  "markerType": "talk",
   "title": "Data structures practice",
   "course": "CSE 2050",
   "description": "Work through practice problems.",
   "location": { "id": "homer-babbidge-library", "name": "Homer Babbidge Library" },
+  "roomSpot": "Level 4, north tables",
   "startsAt": "2026-11-20T20:00:00.000Z",
   "endsAt": "2026-11-20T21:00:00.000Z",
   "capacity": 4,
@@ -124,6 +135,8 @@ Returned by every group endpoint:
 }
 ```
 
+- **Matches `GroupView`** in `src/types/groupDiscovery.ts`, with two differences the frontend adapter converts: `location` is an object with the location id, and `roomSpot` is `null` when not set.
+- **`markerType`** is `quiet`, `talk`, `exam`, or `help` (`src/types/markerTypes.ts`).
 - **`status`** is `upcoming`, `cancelled`, or `expired`. A group expires at its **start time** (`mvp.md`, Expiration).
 - **`members` (the roster)** is only included when the viewer is a member, including the organizer. Non-members get the count only (`mvp.md`, Visibility).
 - **No email addresses or account ids** for any student.
@@ -135,12 +148,16 @@ Query parameters, all optional:
 
 | Parameter | Meaning |
 |---|---|
-| `q` | Search title, course, and description (case-insensitive) |
+| `q` | Search title, course, course name, topic, and description (case-insensitive). Course codes ignore spaces, so `CSE2050` matches `CSE 2050`. |
 | `location` | Location id |
 | `from`, `to` | Only groups starting in this time range (ISO 8601) |
+| `timeOfDay` | `morning` (before 12:00), `afternoon` (12:00 to 16:59), or `evening` (17:00 and later), by start time in UConn local time |
+| `hasSpots` | `true` hides full groups |
 | `mine` | `true` for groups I organize or joined |
 
-- **Default list (discovery):** only `upcoming` groups, meaning not cancelled and starting in the future, sorted by start time. **Full groups stay visible** with zero available spots. All filters apply together. The map uses the same list.
+These match `GroupFilters` in `src/types/groupDiscovery.ts` and the rules in `src/services/localGroupStore.ts`.
+
+- **Default list (discovery):** only `upcoming` groups, meaning not cancelled and starting in the future, sorted by start time. **Full groups stay visible** with zero available spots unless `hasSpots=true`. All filters apply together. The map uses the same list.
 - **`mine=true`:** my current groups, including `cancelled` and `expired` ones, so members can still see what happened.
 - **Date filter uses `from` and `to`, not a date.** The browser computes the start and end of the UConn local day and sends them as UTC times. This avoids timezone mistakes on the server.
 - **Limit:** at most 100 results. Pagination can be added later.
@@ -164,26 +181,30 @@ Body:
 
 | Field | Rule |
 |---|---|
+| `markerType` | Optional, one of `quiet`, `talk`, `exam`, `help`. Defaults to `quiet`. |
 | `title` | Required, 1 to 80 characters |
 | `course` | Required, 1 to 40 characters |
 | `description` | Optional, at most 500 characters |
 | `locationId` | Must be an active location |
+| `roomSpot` | Optional, 1 to 80 characters, such as "Level 4, north tables" |
 | `startsAt` | Valid time in the future |
-| `endsAt` | Valid time after `startsAt` (see open questions) |
+| `endsAt` | Required, valid time after `startsAt` |
 | `capacity` | Whole number from 2 to 50, including the organizer |
 
 The API creates the group and the organizer's membership in one transaction. If either insert fails, neither is saved. `201` with the group.
 
-**Proposed** (pending team decision, see `docs/ideas/room-locations.md`): optional `roomSpot` (at most 80 characters) and `roomStatus` (`booked`, `unconfirmed`, or `meetup`).
+- **The organizer comes from the verified token,** never from the request body.
+- **Not in the MVP:** the room booking status (`roomStatus` in `docs/ideas/room-locations.md`) stays a stretch goal.
 
 ### PATCH /api/groups/:id
 
-Edit any fields from the create body. Only fields that are sent change. Editing is in the `TODO.md` MVP scope but not in the `mvp.md` stories (see open questions).
+Only fields that are sent change. **Editable fields:** `title`, `course`, `description`, `capacity`, `markerType`. **Meeting time and building are fixed** after creation (`docs/features/group-organizer-management.md`). To change them, the organizer cancels and creates a new group.
 
 - Organizer only, otherwise `403 forbidden`.
 - Cancelled: `409 group_cancelled`. Expired: `409 group_expired`.
-- Capacity cannot drop below the current member count: `409 capacity_below_members`.
-- The same field rules as create apply to the resulting group.
+- Sending `startsAt`, `endsAt`, or `locationId` returns `400 validation_error`, with each field marked "cannot be changed after creation".
+- Capacity cannot drop below the current member count, checked under the group row lock: `409 capacity_below_members`.
+- The same field rules as create apply to the edited fields.
 
 `200` with the updated group.
 
@@ -274,11 +295,9 @@ Checks happen in the API on every request. The frontend hides buttons for action
 
 ## 9. Open questions
 
-- **End time:** the `mvp.md` create form lists a start time but no end time. Keep `endsAt`, make it optional, or drop it? Groups expire at their start time either way.
-- **Editing groups:** in the `TODO.md` MVP scope but not in the `mvp.md` stories. Keep `PATCH /api/groups/:id` in the MVP?
-- **Profile fields:** `mvp.md` suggests a display name may be enough, while `TODO.md` lists major and academic year. They are optional here until the team decides.
-- **Capacity maximum:** `mvp.md` sets a minimum of two. The 50 maximum comes from the prototype. Confirm it.
-- **Pending card 3:** `roomSpot` and `roomStatus` fields, and whether locations include floor or room.
+- **Room spot editing:** should `roomSpot` be editable after creation? It is part of the place, which is fixed, but changing the spot inside the same building is low risk. The frontend does not build `roomSpot` yet.
+- **Locations:** ITE as a seventh location, and the Herbst Hall slug (`LOCATIONS.md`, open questions).
+- **Course name and topic:** accept them on create, or keep them as sample-only search metadata?
 - **Cancellation notice:** `mvp.md` asks whether cancellation needs a notification beyond the status in My groups. Not in this API yet.
 - Use Zod for validation? It adds one dependency but keeps rules short and readable.
 - Is 100 results per list enough for the MVP, or is pagination needed now?
