@@ -1,119 +1,153 @@
-# Application Layout, Authentication UI, and Profiles
+# Application Layout and Local Demo Accounts
 
-Implemented on `feature-authentication-profiles`, using the Classic wireframes in
-`docs/design/`: navy borders, blue actions, offset shadows, pixel display headings,
-a split account screen, and bottom navigation below 640px. The existing paw and
-sleeping-husky artwork are reused. Registration and profile editing use expected
-graduation year as requested, rather than the wireframe's academic-year selector.
+The React app follows the Classic wireframes under `docs/design/`, including
+shared navigation, mobile tabs, account forms, and profile previews. Accounts in
+this prototype exist only in the current browser. No Supabase, API, migration,
+real email, or genuine authentication is involved.
 
-## Run locally
+## Run and create your own account
 
-Use Node 24.11+ within version 24. From the repository root:
+Use Node 24.11+ within version 24:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. In Windows PowerShell, use `npm.cmd` if `npm.ps1` is
-blocked. No Supabase settings or backend server are needed. Google Fonts supplies
-Inter and Pixelify Sans; system fonts remain available when offline.
+Open the Vite URL. PowerShell users can substitute `npm.cmd` for `npm`.
 
-## Routes and shared components
+1. Choose **Create account**. Enter a UConn email, made-up password and matching
+   confirmation, display name, major, and expected graduation year.
+2. Select **Create account**. A pending account is saved and the demo
+   verification page opens. No email is sent.
+3. Enter any six ASCII digits, such as `000000`, and complete demo verification.
+   This changes the local account's status to registered. It does not establish
+   email ownership or automatically sign you in.
+4. Verification automatically returns to Sign In with your email prefilled, an
+   empty password field, and "Account created! You can now sign in." You are not
+   automatically signed in. Select **Sign In** to continue.
+5. Open My profile / Edit profile, save changes, and refresh to confirm they persist.
+6. Sign out from the account menu. Repeat registration with a second email to
+   develop with separate profiles. There is no predefined account or shortcut login.
 
-Routes use the URL hash, such as `http://localhost:5173/#/profile/edit`, so refreshes
-and direct links work on static hosts without rewrite configuration or a routing
-dependency. Browser Back/Forward work normally.
+Email matching trims whitespace and ignores case. Registration requires a valid
+exact `@uconn.edu` domain; subdomains and lookalike domains are rejected. Duplicate
+emails are blocked, including pending registrations. If you leave verification,
+enter that email on Sign In, submit it, and use **Resume demo verification**.
+Registration password fields are UI-only: they require 10+ characters and matching
+confirmation, but never leave the form or reach the storage adapter. Sign In has
+an optional password field for the future authentication UI; its value is ignored
+in demo mode and cleared after submission. Do not use real passwords.
+Display names allow 1–40 characters, majors 1–60, and graduation years run from the
+current year through ten years ahead. Whitespace-only required text is rejected.
 
-| Route | Access | Page |
+## Routes and layout
+
+All routes use hash URLs, support refresh and Back/Forward, and need no hosting
+rewrites or additional router dependency.
+
+| Route | Access | Purpose |
 | --- | --- | --- |
-| `#/sign-in` | Public | Email/password form and development login |
-| `#/sign-up` | Public | UConn email, password, confirmation, graduation year |
-| `#/profile` | Protected | Saved profile and public-card preview |
-| `#/profile/edit` | Protected | Validated profile editor and live preview |
-| `#/discover` | Protected | Discover Groups placeholder |
-| `#/map` | Protected | Map placeholder matching shared navigation |
-| `#/my-groups` | Protected | My Groups placeholder |
-| `#/groups/new` | Protected | Create Group placeholder |
+| `#/sign-in` | Public | Enter a locally registered email; no account picker/list |
+| `#/sign-up` | Public | Create a pending local demo account |
+| `#/verify?accountId=...` | Public | Simulated six-digit confirmation |
+| `#/profile` | Demo session | View the selected account |
+| `#/profile/edit` | Demo session | Edit display name, major, graduation year |
+| `#/discover` | Demo session | Existing Discover placeholder |
+| `#/map` | Demo session | Existing Map placeholder |
+| `#/my-groups` | Demo session | Existing My Groups placeholder |
+| `#/groups/new` | Demo session | Existing Create Group placeholder |
 
-An empty hash opens Discover. Unknown routes show a not-found page. Protected
-routes redirect to sign-in with a whitelisted `returnTo`; successful development
-login returns there. Arbitrary external return URLs are ignored.
+Protected links redirect to Sign In with an approved `returnTo` destination.
+Registration and verification preserve that destination until explicit sign-in.
+External return URLs are ignored. Empty hashes open Discover; unknown routes show
+a not-found page. The prior group/map source and current placeholders are preserved.
 
-- `src/components/layout/`: shared shell, account disclosure, mobile tabs, auth
-  layout, and brand. The create-page placeholder hides mobile tabs per wireframes.
-- `src/components/ui/`: labeled fields with associated hints/errors and status notices.
-- `src/components/auth/`: shared sign-in/registration form and validation feedback.
-- `src/auth/`: auth context/provider, adapter contract, unconfigured adapter, and
-  separate development-only adapter. Teammates read `user` through `useAuth()`.
-- `src/types/user.ts`: account/profile types. `ProfileEdits` permits changing only
-  display name, major, and graduation year, keeping account id and email separate.
-- `src/styles/application.css`: Classic design tokens and responsive layouts.
+The verification-to-sign-in email handoff uses one-use React context state, not
+URL parameters, history state, or browser storage. The password is always empty
+on arrival. The success message disappears when editing the form or leaving it.
+Refreshing before sign-in clears this temporary email prefill and message; enter
+your email again. A session already signed in still survives refresh normally.
+Signing out returns to a blank form without listing other local accounts. The
+form retains the Classic styling, labeled email/password fields, account-creation
+link, and one short simulation notice.
 
-The prior `HomePage`, `LoginPage`, `ProfilePage`, group/map components, services,
-and styles remain untouched for their owners. They are not mounted by this shell.
-Group routes deliberately contain no discovery, membership, or management logic.
-No dependencies, database tables, APIs, or Supabase connections were added.
+## Persistence and limitations
 
-## Development mock
+- `localStorage['husky-huddle.local-demo-accounts.v1']` contains an array of
+  non-sensitive demo records: generated UUID, email, display name, major,
+  graduation year, and status (`pending-verification` or `registered`).
+- `sessionStorage['husky-huddle.local-demo-session.v1']` contains the explicitly
+  selected registered account ID. It survives refresh in the same tab; Sign out
+  removes it without removing accounts. Old fixed-account keys are ignored.
+- Each profile update targets the selected ID and preserves the other accounts.
+  A changed-session check prevents accidentally applying an in-flight save to a
+  different account. This is an app consistency check, not secure authorization.
+- Passwords, hashes, verification codes, tokens, and real authentication secrets
+  are not stored. Account serialization explicitly whitelists the fields above.
+- Storage failures show errors. Failed profile saves retain the draft and prior
+  saved profile. Unreadable account data is reported and never silently replaced.
+- Anyone with access to the same browser can enter a known account email or edit storage.
+  Browser data provides neither secure ownership nor verified identity. Use
+  fictional details, especially when sharing a computer.
+- Data stays on this site origin/device and is not synchronized between tabs.
+  Refresh to see changes made in another tab. Concurrent tab writes have no
+  transaction guarantees; use one tab for this prototype.
 
-Select **Continue as Alex Chen** on either account form when using `npm run dev`:
-Alex Chen / `alex.chen@uconn.edu` / Computer Science / graduation 2027. This is a
-fictional account, not a usable email/password login. The mock id remains stable
-when profile fields change.
+To reset, use browser DevTools to remove just the two keys above, then refresh.
+Resetting removes all local demo accounts and their saved profiles. Preserve or
+inspect unreadable data before removing it if you need it for debugging.
 
-- Session flag: `husky-huddle.dev-session.v1` in sessionStorage, surviving refresh
-  in the same tab. Sign out clears this flag and returns to sign-in.
-- Profile: `husky-huddle.dev-profile.v1` in localStorage, retained across sign-outs.
-  Remove these two keys to reset the development account. Older prototype keys
-  are neither read nor migrated. Changes do not synchronize across tabs/devices.
-- Profile saves show pending, validation, success, and storage-error states. A
-  failed save keeps the draft and leaves the previous saved profile intact.
-- Mock loading and actions are guarded by Vite's `import.meta.env.DEV`. Production
-  builds omit the mock adapter/account and login button; their adapter always
-  restores a null session. Forged browser-storage flags cannot unlock routes.
-- `npm run build` plus `npm run preview` intentionally has no working login yet.
-  Do not deploy the Vite development server as a production authentication system.
+## Context and replaceable data layer
 
-Regular sign-in/sign-up forms validate locally, show a short pending state, then
-explain that authentication is not connected. They send no requests and do not
-store passwords, create accounts, claim to verify email, or send confirmation
-messages. Registration requires a matching confirmation and a 10+ character
-password. Graduation year accepts the current year through ten years ahead.
-These are UI policies, not server-side enforcement.
+- `src/services/localDemoAccounts.ts`: storage, field validation, duplicate-email
+  checks, account state transitions, session selection, and per-account updates.
+- `src/auth/localDemoAuth.ts`: asynchronous demo adapter, with short UI-only delays
+  to expose pending states. `authAdapter.ts` defines the replacement boundary.
+- `AuthProvider` retains the existing context. Feature owners use `useAuth().user`
+  for the selected profile/ID and `useAuth().sessionKind === 'local-demo'` to
+  identify a demo session. No backend access token is provided.
+- `VerificationForm` accepts an asynchronous verification handler and completion
+  callback. The demo adapter, not the reusable form, decides to accept any code.
+- Existing shared UI, Classic styles, protected routing, and profile editing
+  feedback remain in use. Group business logic is unchanged.
 
-## Supabase and API work remaining
+## Production guard
 
-1. Replace the unconfigured adapter with Supabase Auth session restoration,
-   sign-in, sign-up, email confirmation, password recovery, and session-change
-   handling. Preserve pending/error states and safe return navigation.
-2. Enforce `@uconn.edu` eligibility and email confirmation server-side. Client
-   validation and route guards are not an authorization boundary.
-3. Follow `docs/planning/ARCHITECTURE.md`: load/save app profiles through the
-   Express API with verified access tokens, not direct browser table writes.
-   Confirm the graduation-year schema with the team before creating migrations.
-4. Handle first-login profile creation, expired sessions, authorization failures,
-   and production sign-out. Keep email out of public group/roster DTOs.
-5. Group owners can replace the three group placeholders and map placeholder
-   inside the shared shell without changing account pages or adding auth checks.
+The demo adapter is dynamically imported only when Vite's `import.meta.env.DEV`
+is true, and the data layer also checks that flag. Production assets omit the
+local account implementation and storage keys. Production session restoration
+always returns null, even with forged local account/session records.
+
+`npm run build` and `npm run preview` intentionally cannot sign in or register.
+The verification route explains that demo verification is disabled there.
+Neither local IDs nor demo sessions may authorize protected backend operations.
+Do not deploy the Vite dev server as a production authentication system.
+
+## Supabase transition
+
+Replace the development adapter with Supabase Auth sign-up, genuine confirmation,
+password sign-in/recovery, session restoration/subscriptions, and sign-out.
+The real credential flow must go through the supported auth SDK, never a custom
+local password check. Replace simulated verification with the provider's actual
+link or code flow; do not retain the any-six-digits behavior.
+
+Enforce email eligibility/confirmation and ownership server-side, using verified
+Supabase identities and appropriate database RLS policies. Reconcile policies
+with the team's Express API plan in `docs/planning/ARCHITECTURE.md`; profile data
+should follow that approved API boundary. Add real profile persistence and
+first-login setup once the schema is agreed. Local demo IDs/data are not trusted
+identity evidence and must not be silently promoted into real accounts.
 
 ## Verification
 
 Run `npm run format`, `npm run check`, `npm run build`, and
-`npm run typecheck:server`. The build also type-checks the complete frontend,
-including preserved prototype files. There is no application `test` script or
-automated test runner; `resources/ui-demo/source/*test.js` targets the static
-design prototypes, not this React app.
+`npm run typecheck:server`. There is no application test runner configured.
+The static prototype scripts under `resources/ui-demo/` do not test this React app.
 
-Manual browser checks cover protected deep links, safe return paths, malformed
-and non-UConn emails, password confirmation, year validation, pending states,
-profile persistence and storage failure, sign-out, keyboard account controls,
-visible input labels, placeholders, and 320/390px layouts. Also check a production
-preview with forged old/new session keys: it must stay signed out with no mock
-button. Formal screen-reader, cross-browser, and live Supabase tests remain open.
-
-Verified on 2026-11-18: formatting, lint, frontend type-check/build, and server
-type-check pass. Lint reports three existing specificity warnings in the preserved
-`global.css`/`demo.css`, with no new warnings. Headless Chrome checks passed for
-the flows above, including storage failures and forged-session rejection in a
-production preview. Production assets contain no mock account or session key.
+Browser checks cover the complete two-account registration/verification/sign-in/
+profile/save/refresh/sign-out cycle, duplicate and pending-account rejection,
+input validation, automatic verification redirect, one-use email prefill, blank
+passwords, no account listing, password-free storage, failed saves, corrupt-data preservation,
+keyboard controls, 320px/390px layouts, and forged-session rejection in production.
+Formal screen-reader, cross-browser, and real Supabase integration tests remain open.

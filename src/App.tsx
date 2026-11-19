@@ -8,13 +8,15 @@ import GroupPlaceholderPage from './pages/GroupPlaceholderPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
+import VerificationPage from './pages/VerificationPage'
 import { navigate, PAGE_TITLES, PROTECTED_PATHS } from './routing/routes'
 
 export default function App() {
   const route = useRoute()
   const { user, loading } = useAuth()
   const protectedPage = PROTECTED_PATHS.includes(route.path)
-  const authPage = route.path === '/sign-in' || route.path === '/sign-up'
+  const authPage =
+    route.path === '/sign-in' || route.path === '/sign-up' || route.path === '/verify'
   const redirecting = !loading && ((!user && protectedPage) || (Boolean(user) && authPage))
 
   useEffect(() => {
@@ -46,6 +48,8 @@ export default function App() {
     return <SignInPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
   if (route.path === '/sign-up')
     return <SignUpPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
+  if (route.path === '/verify')
+    return <VerificationPage accountId={route.accountId} returnTo={route.returnTo} />
 
   if (route.path === '/not-found') {
     const content = (

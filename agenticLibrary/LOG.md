@@ -49,3 +49,24 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - Added a development-only Alex Chen session and profile editor behind an auth adapter/context. Production omits the mock adapter and ignores mock storage.
 - Kept group pages as placeholders and preserved earlier prototype files and saved data without editing group business logic.
 - Added docs/features/application-auth-profiles.md and updated README/TODO. No Supabase, database, API, branch, commit, or push actions.
+
+## Local account registration and verification prototype
+
+- Removed the fixed development account and shortcut login. Added pending/registered local accounts with generated IDs and duplicate-email checks.
+- Added reusable code verification UI; any six digits simulate confirmation, with no email sent or ownership claim.
+- Sign-in now selects/enters a registered email without verifying passwords. Registration passwords stay only in form memory and never enter the data adapter.
+- Preserved the auth context, Classic shell, group placeholders, and group business logic; profiles now persist per account.
+- Production builds exclude the demo storage adapter and reject local sessions. No Supabase, migrations, or backend authorization changes.
+- Updated the account feature guide, README, and TODO with setup, storage behavior, and remaining real authentication requirements.
+
+Verification: full two-account browser flow, pending/duplicate rejection, malformed inputs,
+password-free storage, storage failures, account isolation, keyboard controls, mobile layouts,
+and forged-session production rejection passed. Format/lint/build/server type checks pass;
+three existing CSS specificity warnings remain. No application test runner is configured.
+
+## Local sign-in UI refinement
+
+- Removed the registered-account picker/list and repetitive form disclaimers. Sign In uses email, an optional ignored demonstration password, and one short simulation notice.
+- Successful six-digit verification automatically returns to Sign In with the registration email, an empty password, and a one-use success notice. The email handoff stays in React memory, never in URL parameters or new storage keys.
+- Preserved existing local accounts, per-account profiles, protected routing, and production restrictions. No data-layer or group business logic changes.
+- Browser checks passed for registration/verification/prefill, explicit sign-in, refresh, sign-out/back-in, unknown/non-UConn emails, profile edits/isolation, 320/390px layouts, and keyboard tab order.

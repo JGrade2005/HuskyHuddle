@@ -1,7 +1,7 @@
-import { type SubmitEvent, useState } from 'react'
+import { type SubmitEvent, useEffect, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
-import { PAGE_TITLES, type RoutePath } from '../../routing/routes'
-import { hasErrors, validateEmail, validateGraduationYear } from '../../services/accountValidation'
+import { navigate, type RoutePath } from '../../routing/routes'
+import { hasErrors, validateEmail, validateProfileEdits } from '../../services/accountValidation'
 import Field from '../ui/Field'
 import Notice from '../ui/Notice'
 
@@ -12,41 +12,57 @@ interface AuthFormProps {
 }
 
 export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormProps) {
-  const { signIn, signUp, startDevelopmentSession, initializationError } = useAuth()
+  const { signIn, signUp, demoAccounts, initializationError, signInHandoff, clearSignInHandoff } =
+    useAuth()
   const registering = mode === 'sign-up'
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(() => (registering ? '' : (signInHandoff?.email ?? '')))
+  const [accountCreated, setAccountCreated] = useState(() => !registering && Boolean(signInHandoff))
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [major, setMajor] = useState('')
   const [graduationYear, setGraduationYear] = useState('')
   const [errors, setErrors] = useState<Record<string, string | undefined>>({})
   const [feedback, setFeedback] = useState('')
-  const [pending, setPending] = useState<'form' | 'mock' | null>(null)
+  const [pending, setPending] = useState(false)
   const returnQuery = showReturnNote ? `?returnTo=${encodeURIComponent(returnTo)}` : ''
+  const pendingAccount = demoAccounts.find(
+    (account) =>
+      account.email === email.trim().toLowerCase() && account.status === 'pending-verification',
+  )
+
+  useEffect(() => {
+    if (!registering) clearSignInHandoff()
+  }, [registering, clearSignInHandoff])
 
   function clearFieldError(field: string) {
     setErrors((current) => ({ ...current, [field]: undefined }))
     setFeedback('')
+    setAccountCreated(false)
   }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (pending) return
     const form = event.currentTarget
+    const profile = { displayName, major, graduationYear: Number(graduationYear) }
     const validation: Record<string, string | undefined> = {
       email: validateEmail(email),
-      password: !password.trim()
-        ? 'Enter your password.'
-        : registering && password.length < 10
-          ? 'Use at least 10 characters.'
-          : undefined,
-      confirmPassword: registering
-        ? !confirmPassword
-          ? 'Confirm your password.'
-          : password !== confirmPassword
-            ? 'The passwords do not match.'
-            : undefined
-        : undefined,
-      graduationYear: registering ? validateGraduationYear(Number(graduationYear)) : undefined,
+      ...(registering
+        ? {
+            ...validateProfileEdits(profile),
+            password: !password.trim()
+              ? 'Enter a demonstration password.'
+              : password.length < 10
+                ? 'Use at least 10 characters.'
+                : undefined,
+            confirmPassword: !confirmPassword
+              ? 'Confirm your demonstration password.'
+              : password !== confirmPassword
+                ? 'The passwords do not match.'
+                : undefined,
+          }
+        : {}),
     }
     setErrors(validation)
     if (hasErrors(validation)) {
@@ -57,11 +73,18 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
       return
     }
     setFeedback('')
-    setPending('form')
+    setPending(true)
     try {
-      const credentials = { email: email.trim().toLowerCase(), password }
-      if (registering) await signUp({ ...credentials, graduationYear: Number(graduationYear) })
-      else await signIn(credentials)
+      const normalizedEmail = email.trim().toLowerCase()
+      if (registering) {
+        // Passwords never leave this form or enter the account adapter.
+        const result = await signUp({ email: normalizedEmail, ...profile })
+        navigate(
+          `/verify?accountId=${encodeURIComponent(result.accountId)}&returnTo=${encodeURIComponent(returnTo)}`,
+        )
+      } else {
+        await signIn({ email: normalizedEmail })
+      }
     } catch (error) {
       setFeedback(
         error instanceof Error ? error.message : 'Something went wrong. Please try again.',
@@ -69,33 +92,12 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
     } finally {
       setPassword('')
       setConfirmPassword('')
-      setPending(null)
-    }
-  }
-
-  async function enterMock() {
-    if (pending) return
-    setFeedback('')
-    setPending('mock')
-    try {
-      await startDevelopmentSession()
-    } catch (error) {
-      setFeedback(
-        error instanceof Error ? error.message : 'Could not start the development session.',
-      )
-    } finally {
-      setPending(null)
+      setPending(false)
     }
   }
 
   return (
     <div className="hh-auth-content">
-      {showReturnNote && (
-        <Notice>
-          Sign in to continue. You will return to{' '}
-          <strong>{PAGE_TITLES[returnTo].toLowerCase()}</strong> after signing in.
-        </Notice>
-      )}
       <section className="hh-card hh-auth-card" aria-labelledby="auth-heading">
         <nav className="hh-auth-tabs" aria-label="Account access">
           <a href={`#/sign-in${returnQuery}`} aria-current={!registering ? 'page' : undefined}>
@@ -106,9 +108,10 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
           </a>
         </nav>
         <h1 id="auth-heading">{registering ? 'Create your account' : 'Welcome back'}</h1>
+        {accountCreated && <Notice kind="success">Account created! You can now sign in.</Notice>}
         {initializationError && <Notice kind="error">{initializationError}</Notice>}
         {feedback && <Notice kind="error">{feedback}</Notice>}
-        <form onSubmit={submit} noValidate aria-busy={pending === 'form'} className="hh-form">
+        <form onSubmit={submit} noValidate aria-busy={pending} className="hh-form">
           <Field
             id="auth-email"
             name="email"
@@ -119,9 +122,8 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
             required
             maxLength={254}
             value={email}
-            disabled={Boolean(pending)}
+            disabled={pending}
             error={errors.email}
-            hint="Ends in @uconn.edu. Never shown to other students."
             onChange={(event) => {
               setEmail(event.target.value)
               clearFieldError('email')
@@ -133,15 +135,11 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
             type="password"
             label="Password"
             autoComplete={registering ? 'new-password' : 'current-password'}
-            required
+            required={registering}
             value={password}
-            disabled={Boolean(pending)}
+            disabled={pending}
             error={errors.password}
-            hint={
-              registering
-                ? 'Use at least 10 characters. Do not enter a real password in this prototype.'
-                : 'Authentication is not connected. Do not enter real credentials.'
-            }
+            hint={registering ? 'Use a sample password with at least 10 characters.' : undefined}
             onChange={(event) => {
               setPassword(event.target.value)
               clearFieldError('password')
@@ -157,11 +155,40 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
                 autoComplete="new-password"
                 required
                 value={confirmPassword}
-                disabled={Boolean(pending)}
+                disabled={pending}
                 error={errors.confirmPassword}
                 onChange={(event) => {
                   setConfirmPassword(event.target.value)
                   clearFieldError('confirmPassword')
+                }}
+              />
+              <Field
+                id="auth-display-name"
+                name="displayName"
+                label="Display name"
+                autoComplete="nickname"
+                required
+                maxLength={40}
+                value={displayName}
+                disabled={pending}
+                error={errors.displayName}
+                onChange={(event) => {
+                  setDisplayName(event.target.value)
+                  clearFieldError('displayName')
+                }}
+              />
+              <Field
+                id="auth-major"
+                name="major"
+                label="Major"
+                required
+                maxLength={60}
+                value={major}
+                disabled={pending}
+                error={errors.major}
+                onChange={(event) => {
+                  setMajor(event.target.value)
+                  clearFieldError('major')
                 }}
               />
               <Field
@@ -175,9 +202,9 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
                 step={1}
                 required
                 value={graduationYear}
-                disabled={Boolean(pending)}
+                disabled={pending}
                 error={errors.graduationYear}
-                placeholder="2027"
+                placeholder={String(new Date().getFullYear() + 1)}
                 onChange={(event) => {
                   setGraduationYear(event.target.value)
                   clearFieldError('graduationYear')
@@ -185,41 +212,32 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
               />
             </>
           )}
-          <button className="hh-button" type="submit" disabled={Boolean(pending)}>
-            {pending === 'form'
+          <button className="hh-button" type="submit" disabled={pending}>
+            {pending
               ? registering
-                ? 'Checking registration…'
-                : 'Checking sign-in…'
+                ? 'Creating local account…'
+                : 'Opening demo session…'
               : registering
                 ? 'Create account'
-                : 'Sign in'}
+                : 'Sign In'}
           </button>
         </form>
+        {pendingAccount && feedback && (
+          <p className="hh-hint">
+            This email has an unfinished registration.{' '}
+            <a
+              href={`#/verify?accountId=${encodeURIComponent(pendingAccount.id)}&returnTo=${encodeURIComponent(returnTo)}`}
+            >
+              Resume demo verification
+            </a>
+          </p>
+        )}
         <p className="hh-hint">
-          Frontend preview only. Account creation, email confirmation, and password recovery will be
-          available after authentication is connected.
+          {import.meta.env.DEV
+            ? 'Simulated authentication: passwords are not checked and email ownership is not verified.'
+            : 'Local demo authentication is unavailable in production.'}
         </p>
       </section>
-      {import.meta.env.DEV && (
-        <section className="hh-dev-access" aria-labelledby="dev-access-heading">
-          <h2 id="dev-access-heading">Developing a feature?</h2>
-          <p>Use Alex Chen, a fictional student account, to preview protected pages.</p>
-          <button
-            className="hh-button hh-button-secondary"
-            type="button"
-            disabled={Boolean(pending)}
-            onClick={enterMock}
-          >
-            {pending === 'mock' ? 'Opening development account…' : 'Continue as Alex Chen'}
-          </button>
-          <p className="hh-hint">
-            Development only. This option is removed from production builds.
-          </p>
-        </section>
-      )}
-      <p className="hh-hint">
-        Official UConn NetID sign-in is planned if university access is approved.
-      </p>
     </div>
   )
 }

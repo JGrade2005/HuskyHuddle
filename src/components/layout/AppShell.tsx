@@ -132,11 +132,6 @@ export default function AppShell({ path, children }: { path: RoutePath; children
           </details>
         </div>
       </header>
-      {import.meta.env.DEV && (
-        <div className="hh-dev-note">
-          Development account. No real authentication or shared data.
-        </div>
-      )}
       {error && (
         <div className="hh-container">
           <Notice kind="error">{error}</Notice>
