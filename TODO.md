@@ -77,16 +77,16 @@ Start with mock data where useful; connect persistent storage in Phase 3.
 
 ### Frontend
 
-- [ ] Build the shared page layout and navigation.
+- [x] Build the shared page layout and navigation.
 - [ ] Implement sign-in, sign-out, and protected page behavior using the chosen authentication approach.
-- [ ] Build student profile viewing and editing.
-- [ ] Build group discovery with course or subject, time, and location filters.
-- [ ] Build group details with organizer, meeting information, membership status, and available spots.
-- [ ] Build group creation, editing, and cancellation flows.
-- [ ] Implement join and leave interactions with clear feedback for full or unavailable groups.
-- [ ] Add the campus map with predefined study locations and scheduled group markers.
-- [ ] Connect markers to group details and keep the group list and map consistent.
-- [ ] Add loading, empty, validation, and error states.
+- [x] Build student profile viewing and editing.
+- [x] Build group discovery with course or subject, time, and location filters.
+- [x] Build group details with organizer, meeting information, membership status, and available spots.
+- [x] Build group creation, editing, and cancellation flows.
+- [x] Implement join and leave interactions with clear feedback for full or unavailable groups.
+- [x] Add the campus map with predefined study locations and scheduled group markers.
+- [x] Connect markers to group details and keep the group list and map consistent.
+- [x] Add loading, empty, validation, and error states.
 - [ ] Verify mobile layouts, keyboard navigation, form labels, and readable contrast.
 
 ### Backend
