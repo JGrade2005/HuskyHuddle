@@ -162,3 +162,22 @@ The middle-ground setup was considered as the target once enforcement is availab
 ### Process note
 
 The README and AGENTS.md commit was pushed after the CI pull request had already been merged, so it stayed on `feature/ci-workflow` and did not reach `dev`. A merged pull request does not pick up later pushes. It needs a second pull request into `dev`. Push all commits before merging, or start a new branch for follow-up changes.
+
+## 2026-11-19: Run group tests in CI
+
+**Branch:** `phase1/align-with-phase2`  
+**Changed:** `.github/workflows/ci.yml`
+
+### Why
+
+Phase 2 added 24 tests in `tests/group-discovery-membership.test.mjs`, run with `npm run test:groups`. CI did not run them, so a pull request could break membership, capacity, or privacy rules and still show a passing check.
+
+### Change
+
+- New CI step **Group tests** runs `npm run test:groups` after the server type check and before the smoke test.
+- The tests use Node 24's built-in test runner, so no dependency was added.
+- This replaces the "No automated tests yet" note in the continuous integration section above.
+
+### Note for test authors
+
+When new test files are added, either add them to the `test:groups` script or add a general `test` script (for example `node --test tests/`) and switch CI to it.
