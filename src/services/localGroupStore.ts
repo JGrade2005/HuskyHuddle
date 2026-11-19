@@ -1,4 +1,5 @@
 import type { GroupFilters } from '../types/groupDiscovery'
+import { isMarkerType, markerTypeOrDefault } from '../types/markerTypes.ts'
 import type { GroupEdits, GroupFieldErrors, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 
 interface StoreOptions {
@@ -26,6 +27,8 @@ export function validateGroupInput(
   now = Date.now(),
 ): GroupFieldErrors {
   const errors: GroupFieldErrors = {}
+  if (input.markerType !== undefined && !isMarkerType(input.markerType))
+    errors.markerType = 'Choose a listed marker type.'
   if (!input.title.trim() || input.title.trim().length > 80)
     errors.title = 'Enter a group title between 1 and 80 characters.'
   if (!input.course.trim() || input.course.trim().length > 40)
@@ -98,6 +101,7 @@ export function createLocalGroupStore({
       ['id', 'title', 'course', 'organizerId', 'organizerName'].every(
         (name) => typeof group[name] === 'string' && (group[name] as string).trim().length > 0,
       ) &&
+      (group.markerType === undefined || isMarkerType(group.markerType)) &&
       typeof group.description === 'string' &&
       typeof group.location === 'string' &&
       locations.includes(group.location) &&
@@ -254,6 +258,7 @@ export function createLocalGroupStore({
         startsAt: new Date(input.startsAt).toISOString(),
         endsAt: new Date(input.endsAt).toISOString(),
         capacity: input.capacity,
+        markerType: markerTypeOrDefault(input.markerType),
         status: 'scheduled',
         organizerId: organizer.id,
         organizerName: organizer.displayName.trim(),
@@ -272,16 +277,17 @@ export function createLocalGroupStore({
       const group = requireOrganizer(groups, id, viewerId)
       if (
         Object.keys(edits).some(
-          (key) => !['title', 'course', 'description', 'capacity'].includes(key),
+          (key) => !['title', 'course', 'description', 'capacity', 'markerType'].includes(key),
         )
       ) {
         throw new GroupError(
           'immutable_fields',
-          'Only title, course, description, and capacity can be edited. Meeting time and location stay fixed.',
+          'Only marker type, title, course, description, and capacity can be edited. Meeting time and location stay fixed.',
         )
       }
       const updated: StudyGroup = {
         ...group,
+        ...(edits.markerType === undefined ? {} : { markerType: edits.markerType }),
         title: edits.title.trim(),
         course: edits.course.trim(),
         description: edits.description.trim(),

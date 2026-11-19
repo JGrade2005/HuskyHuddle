@@ -1,3 +1,4 @@
+import type { MarkerType } from './markerTypes'
 import type { StudyLocation } from './studyGroup'
 
 export interface GroupFilters {
@@ -18,6 +19,7 @@ export const EMPTY_GROUP_FILTERS: GroupFilters = {
 
 export interface GroupView {
   id: string
+  markerType: MarkerType
   title: string
   course: string
   courseName?: string

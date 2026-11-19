@@ -49,16 +49,23 @@ Storage failures retain entered edits for retry.
   use UConn time, `America/New_York`, independently of the device timezone. Stored
   timestamps are UTC ISO strings. Nonexistent spring daylight-saving times are
   rejected; repeated fall times resolve to the first occurrence.
-- Following the Classic edit wireframe, title, course, description, and capacity
+- Title, course, description, capacity, and marker type
   are editable. Meeting time and building stay fixed. Cancel and create another
   group to change those plans. The service also rejects changes to fixed fields.
-- Groups are public. Private visibility, marker categories, indoor rooms, and map
+- Groups are public. Private visibility, indoor rooms, and map
   editing are outside this MVP model and are not added here.
 - Only the organizer can edit or cancel an upcoming group. Editing/cancellation
   close at its start time. Organizers cannot leave their own groups.
 - Cancellation follows the MVP archival rule, not permanent deletion. It preserves
   all memberships and the record, removes it from Discover, and closes join/leave
   and organizer changes. Existing members retain access; nonmembers cannot open it.
+
+Marker types use the shared definitions in `src/types/markerTypes.ts`: Quiet study,
+Group discussion, Exam review, and Homework help. Native radio tiles support keyboard
+and mobile selection in Create/Edit Group. Preview, badges, capacity colors, and maps
+use the saved type. Existing records without `markerType` display Quiet study without
+rewriting browser data. Building stacks show the next upcoming group's type; the
+picker and selected card show each individual group. Invalid explicit types are rejected.
 
 ## Implementation and persistence
 
@@ -103,7 +110,7 @@ Future integration must replace the local adapter with authenticated API calls:
 ## Verification
 
 Run `npm run test:groups`, `npm run check`, `npm run build`, and
-`npm run typecheck:server`. The 17 dependency-free group tests cover membership
+`npm run typecheck:server`. The 24 group tests cover membership
 regressions, creation validation, ownership, fixed fields, fresh capacity checks,
 cancellation archival, expiration, storage failures, and UConn timezone/DST conversion.
 Browser verification covers the two-account walkthrough above, reload persistence,

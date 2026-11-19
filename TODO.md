@@ -251,6 +251,7 @@ See docs/features/application-auth-profiles.md for local account setup and limit
 - [x] Restore membership-driven capacity boxes, horizontal discovery cards, mini-map, hero, and design guide.
 - [x] Align group details/roster, profile summaries, creation sections/stepper/preview, and Create Group terminology.
 - [x] Save desktop/phone screenshots and verification notes in docs/design/CLASSIC-FIDELITY.md and docs/design/review/.
-- [ ] Team decision: persist marker types and indoor spots; implement type filtering and actual indoor placement.
+- [x] Select, persist, render, and edit the four original Classic marker types, with a legacy Quiet study default.
+- [ ] Implement marker type filtering, indoor spots, and actual indoor placement.
 - [ ] Team decision: moment-by-moment map browsing and live meetings versus MVP start-time expiry.
 - [ ] Complete NVDA/VoiceOver, physical touch, and cross-browser accessibility review.

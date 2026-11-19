@@ -1,12 +1,14 @@
 import { type SubmitEvent, useRef, useState } from 'react'
 import { formatUConnInput, parseUConnInput } from '../services/groupFormTime'
 import { GroupError, validateGroupInput } from '../services/localGroupStore'
+import { DEFAULT_MARKER_TYPE, MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
 import type { GroupFieldErrors, NewStudyGroup, StudyLocation } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import CapacityIndicator from './groups/CapacityIndicator'
 import { locationLabel } from './groups/GroupLocation'
-import MarkerGuide, { MarkerGlyph } from './groups/GroupMarker'
+import { MarkerBadge, MarkerGlyph } from './groups/GroupMarker'
 import GroupMeetingTime from './groups/GroupMeetingTime'
+import MarkerTypeSelector from './groups/MarkerTypeSelector'
 import Field from './ui/Field'
 import Notice from './ui/Notice'
 
@@ -19,6 +21,7 @@ interface CreateGroupFormProps {
 }
 
 const blank: NewStudyGroup = {
+  markerType: DEFAULT_MARKER_TYPE,
   title: '',
   course: '',
   description: '',
@@ -37,6 +40,7 @@ export default function CreateGroupForm({
 }: CreateGroupFormProps) {
   const [draft, setDraft] = useState({
     ...initialValue,
+    markerType: markerTypeOrDefault(initialValue.markerType),
     startsAt: formatUConnInput(initialValue.startsAt),
     endsAt: formatUConnInput(initialValue.endsAt),
   })
@@ -84,7 +88,7 @@ export default function CreateGroupForm({
       }
       setSaved(true)
       setFeedback(editing ? 'Group updated.' : 'Group created! You are included as the organizer.')
-      if (!editing) setDraft({ ...blank })
+      if (!editing) setDraft({ ...blank, markerType: DEFAULT_MARKER_TYPE })
     } catch (error) {
       if (error instanceof GroupError && error.fields) {
         setErrors(error.fields)
@@ -112,14 +116,12 @@ export default function CreateGroupForm({
         aria-busy={pending}
       >
         {feedback && <Notice kind={saved ? 'success' : 'error'}>{feedback}</Notice>}
-        {!editing && (
-          <div className="hh-editor-marker-guide">
-            <MarkerGuide heading="Marker type" />
-            <p className="hh-hint">
-              Marker type selection is not available yet. Your group uses the blue study marker.
-            </p>
-          </div>
-        )}
+        <MarkerTypeSelector
+          value={draft.markerType}
+          onChange={(type) => edit('markerType', type)}
+          disabled={pending}
+          error={errors.markerType}
+        />
         <fieldset className="hh-editor-section">
           <legend>What</legend>
           <div className="hh-form-row">
@@ -286,15 +288,16 @@ export default function CreateGroupForm({
         <div
           className="hh-marker-preview-map"
           role="img"
-          aria-label={`Marker preview at ${locationLabel(draft.location)}`}
+          aria-label={`${MARKER_DESIGNS[draft.markerType].label} marker preview at ${locationLabel(draft.location)}`}
         >
           <div className="hh-preview-building">{locationLabel(draft.location)}</div>
-          <MarkerGlyph />
+          <MarkerGlyph type={draft.markerType} />
           <span className="hh-preview-tag">
             {Math.max(0, (draft.capacity || 0) - (editing ? minCapacity : 1))}
           </span>
         </div>
         <div className="hh-card hh-group-preview">
+          <MarkerBadge type={draft.markerType} />
           <span className="hh-status-label">{draft.course.trim() || 'Course or subject'}</span>
           <h3>{draft.title.trim() || 'Your study group'}</h3>
           <dl>
@@ -321,6 +324,7 @@ export default function CreateGroupForm({
             {draft.description.trim() || 'Add an optional note for your study partners.'}
           </p>
           <CapacityIndicator
+            markerType={draft.markerType}
             memberCount={editing ? minCapacity : 1}
             capacity={Math.min(50, Math.max(editing ? minCapacity : 2, draft.capacity || 2))}
           />

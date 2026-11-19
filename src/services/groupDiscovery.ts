@@ -1,6 +1,7 @@
 import { getAuthAdapter } from '../auth/authAdapter'
 import type { GroupFilters, GroupView } from '../types/groupDiscovery'
 import { EMPTY_GROUP_FILTERS } from '../types/groupDiscovery'
+import { markerTypeOrDefault } from '../types/markerTypes'
 import type { GroupEdits, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import type { DemoAccountSummary } from '../types/user'
@@ -38,6 +39,7 @@ function toView(group: StudyGroup, viewerId: string, accounts: DemoAccountSummar
     (id === group.organizerId ? group.organizerName : 'Study partner (sample)')
   return {
     id: group.id,
+    markerType: markerTypeOrDefault(group.markerType),
     title: group.title,
     course: group.course,
     courseName: group.courseName ?? sampleCourses[group.course],
