@@ -6,6 +6,7 @@ import type {
   UserProfile,
 } from '../types/user'
 import { hasErrors, validateEmail, validateProfileEdits } from './accountValidation'
+import { SAMPLE_ACCOUNTS } from './demoFixtures'
 
 const ACCOUNTS_KEY = 'husky-huddle.local-demo-accounts.v1'
 const SESSION_KEY = 'husky-huddle.local-demo-session.v1'
@@ -24,7 +25,8 @@ function readAccounts(): DemoAccount[] {
       'Browser storage is unavailable. Allow storage for this site to use local demo accounts.',
     )
   }
-  if (raw === null) return []
+  // A fresh browser starts with the fictional sample accounts so demo groups have real hosts.
+  if (raw === null) return SAMPLE_ACCOUNTS.map((account) => ({ ...account }))
   try {
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) throw new Error('Invalid accounts')

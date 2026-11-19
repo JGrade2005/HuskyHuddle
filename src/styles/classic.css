@@ -887,6 +887,20 @@
 .hh-auth-card {
   box-shadow: 6px 6px 0 var(--hh-ink);
 }
+.hh-sample-accounts {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 2px dashed var(--hh-line);
+  background: var(--hh-paper);
+}
+.hh-sample-accounts ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
 @media (max-width: 1023px) {
   .hh-classic-hero h1 {
     font-size: 48px;

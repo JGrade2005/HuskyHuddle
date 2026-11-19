@@ -5,13 +5,13 @@ import { markerTypeOrDefault } from '../types/markerTypes'
 import type { GroupEdits, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import type { DemoAccountSummary } from '../types/user'
+import { createSampleGroups } from './demoFixtures'
 import {
   createLocalGroupStore,
   GroupError,
   groupStatus,
   matchesGroupFilters,
 } from './localGroupStore'
-import { createExamples } from './studyGroups'
 
 export const GROUP_STORAGE_KEY = 'husky-huddle.groups.v1'
 
@@ -25,11 +25,7 @@ const sampleCourses: Record<string, string> = {
 }
 
 function seedGroups() {
-  return createExamples().map((group) => ({
-    ...group,
-    courseName: sampleCourses[group.course],
-    topic: group.title,
-  }))
+  return createSampleGroups()
 }
 
 function toView(group: StudyGroup, viewerId: string, accounts: DemoAccountSummary[]): GroupView {
