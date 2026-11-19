@@ -36,7 +36,7 @@
   flex: 0 0 12px;
 }
 .hh-capacity-boxes > .is-filled {
-  background: var(--hh-blue);
+  background: var(--hh-marker-color, var(--hh-blue));
 }
 .hh-pixel-marker {
   position: relative;
@@ -45,11 +45,11 @@
   justify-content: center;
   width: 40px;
   height: 40px;
-  background: var(--hh-blue);
+  background: var(--hh-marker-color, var(--hh-blue));
   border: 2px solid var(--hh-ink);
   box-shadow: 3px 3px 0 var(--hh-ink);
   flex: 0 0 40px;
-  color: white;
+  color: var(--hh-marker-glyph, white);
 }
 .hh-pixel-marker::after {
   content: "";
@@ -62,15 +62,6 @@
 }
 .hh-pixel-marker svg {
   shape-rendering: crispEdges;
-}
-.hh-marker-talk {
-  background: #f59a23;
-}
-.hh-marker-exam {
-  background: #d6336c;
-}
-.hh-marker-help {
-  background: #0e8a7b;
 }
 .hh-map-marker {
   position: relative;
@@ -102,7 +93,7 @@
 }
 .hh-map-marker:where(.is-soon) .hh-pixel-marker {
   border-style: dashed;
-  background: #e6ecfa;
+  background: var(--hh-marker-tint, #e6ecfa);
   color: var(--hh-ink);
   box-shadow: none;
 }
@@ -155,7 +146,7 @@
   margin-bottom: 10px;
 }
 .hh-profile-group > div {
-  border-left: 12px solid var(--hh-blue);
+  border-left: 12px solid var(--hh-marker-color, var(--hh-blue));
   padding-left: 12px;
   min-width: 0;
 }
@@ -797,11 +788,7 @@
   grid-template-columns: 1fr 1fr;
   margin-top: 16px;
 }
-.hh-editor-marker-guide .hh-marker-types > div:first-child {
-  border-color: var(--hh-ink);
-  background: var(--hh-soft-blue);
-  box-shadow: 3px 3px 0 var(--hh-ink);
-}
+
 .hh-editor-marker-guide {
   margin-bottom: 20px;
 }
@@ -1449,5 +1436,86 @@
   }
   .hh-map-page-layout .hh-map-canvas {
     height: max(340px, calc(100dvh - 434px));
+  }
+}
+
+.hh-marker-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  color: var(--hh-ink);
+  background: var(--hh-marker-tint, var(--hh-soft-blue));
+  font-size: 12px;
+}
+.hh-marker-badge::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--hh-marker-color, var(--hh-blue));
+}
+.hh-marker-selector .hh-marker-types {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 0;
+}
+.hh-marker-choice {
+  position: relative;
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  border: 2px solid var(--hh-line);
+  padding: 16px;
+  min-height: 90px;
+  background: white;
+  cursor: pointer;
+}
+.hh-marker-choice:has(:checked) {
+  border-color: var(--hh-ink);
+  box-shadow: 3px 3px 0 var(--hh-ink);
+  background: var(--hh-marker-tint);
+}
+.hh-marker-choice:has(:focus-visible) {
+  outline: 3px solid var(--hh-blue);
+  outline-offset: 4px;
+}
+.hh-marker-choice:has(:disabled) {
+  opacity: 0.65;
+  cursor: wait;
+}
+.hh-marker-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.hh-marker-choice strong {
+  font-size: 14px;
+}
+.hh-marker-choice-description {
+  display: block;
+  margin-top: 5px;
+  color: var(--hh-muted);
+  font-size: 13px;
+}
+@media (max-width: 639px) {
+  .hh-marker-choice {
+    padding: 10px;
+    gap: 10px;
+    min-height: 56px;
+    align-items: center;
+  }
+  .hh-marker-choice strong {
+    font-size: 12px;
+  }
+  .hh-marker-choice-description {
+    display: none;
+  }
+  .hh-marker-choice .hh-pixel-marker {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+  .hh-marker-choice .hh-pixel-marker::after {
+    left: 7px;
   }
 }

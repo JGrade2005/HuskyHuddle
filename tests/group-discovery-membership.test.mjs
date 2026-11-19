@@ -6,6 +6,8 @@ import {
   groupStatus,
   matchesGroupFilters,
 } from '../src/services/localGroupStore.ts'
+import { markerMarkup } from '../src/services/markerPresentation.ts'
+import { MARKER_DESIGNS, MARKER_TYPES, markerTypeOrDefault } from '../src/types/markerTypes.ts'
 
 const now = Date.parse('2026-11-20T15:00:00Z')
 const filters = { query: '', location: '', date: '', timeOfDay: '', hasSpots: false }
@@ -349,4 +351,141 @@ test('UConn wall times convert independently of device timezone and reject inval
   assert.equal(parseUConnInput('2027-02-30T15:00'), '')
   assert.equal(parseUConnInput(''), '')
   assert.equal(formatUConnInput('invalid'), '')
+})
+
+test('all four Classic marker types persist on creation and when the store is reopened', () => {
+  const { store, data } = setup([])
+  for (const markerType of MARKER_TYPES) {
+    const created = store.createGroup(input({ markerType }), { id: 'host', displayName: 'Host' })
+    assert.equal(created.markerType, markerType)
+    const reopened = createLocalGroupStore({
+      storage: {
+        getItem: (key) => data.get(key) ?? null,
+        setItem: (key, value) => data.set(key, value),
+      },
+      key: 'groups',
+      locations: ['Student Union'],
+      seedGroups: () => [],
+      now: () => now,
+    })
+    assert.equal(reopened.getGroupById(created.id, 'alice').markerType, markerType)
+    assert.equal(
+      JSON.parse(data.get('groups')).find((g) => g.id === created.id).markerType,
+      markerType,
+    )
+  }
+})
+
+test('legacy groups use Quiet study without rewriting saved data, and omitted edits retain their type', () => {
+  const { store, data } = setup()
+  store.listGroups('host', filters)
+  const original = data.get('groups')
+  assert.equal(markerTypeOrDefault(store.getGroupById('g1', 'host').markerType), 'quiet')
+  assert.equal(data.get('groups'), original)
+  const created = store.createGroup(input(), { id: 'host', displayName: 'Host' })
+  assert.equal(created.markerType, 'quiet')
+  store.updateGroup('g1', edits({ markerType: 'help' }), 'host')
+  assert.equal(store.updateGroup('g1', edits(), 'host').markerType, 'help')
+})
+
+test('organizers can change each marker type without changing identity, schedule, or membership', () => {
+  const { store } = setup()
+  store.joinGroup('g1', 'alice')
+  for (const markerType of MARKER_TYPES) {
+    const updated = store.updateGroup('g1', edits({ markerType }), 'host')
+    assert.equal(updated.markerType, markerType)
+    for (const key of ['id', 'organizerId', 'startsAt', 'endsAt', 'location'])
+      assert.equal(updated[key], group()[key])
+    assert.deepEqual(updated.memberIds, ['host', 'alice'])
+    assert.equal(store.getGroupForEditing('g1', 'host').markerType, markerType)
+  }
+  assert.throws(() => store.updateGroup('g1', edits({ markerType: 'exam' }), 'alice'), {
+    code: 'forbidden',
+  })
+})
+
+test('invalid types are rejected on creation/edit/read, and failed type saves preserve storage', () => {
+  const { store, data, blockWrites } = setup()
+  store.listGroups('host', filters)
+  const original = data.get('groups')
+  for (const markerType of ['', null, 1, 'other', '__proto__']) {
+    assert.throws(
+      () => store.createGroup(input({ markerType }), { id: 'host', displayName: 'Host' }),
+      { code: 'validation_error' },
+    )
+    assert.throws(() => store.updateGroup('g1', edits({ markerType }), 'host'), {
+      code: 'validation_error',
+    })
+    assert.equal(data.get('groups'), original)
+  }
+  blockWrites()
+  assert.throws(() => store.updateGroup('g1', edits({ markerType: 'help' }), 'host'), {
+    code: 'storage_unavailable',
+  })
+  assert.equal(data.get('groups'), original)
+  const corrupt = JSON.stringify([group({ markerType: 'other' })])
+  data.set('groups', corrupt)
+  assert.throws(() => store.getGroupById('g1', 'host'), { code: 'invalid_storage' })
+  assert.equal(data.get('groups'), corrupt)
+})
+
+test('type survives membership changes and cancellation', () => {
+  const { store } = setup([group({ markerType: 'exam' })])
+  assert.equal(store.joinGroup('g1', 'alice').markerType, 'exam')
+  assert.equal(store.leaveGroup('g1', 'alice').markerType, 'exam')
+  assert.equal(store.cancelGroup('g1', 'host').markerType, 'exam')
+  assert.equal(store.getMyGroups('host')[0].markerType, 'exam')
+})
+
+test('map HTML preserves each Classic glyph/color and all availability/selection/stack states', () => {
+  const options = { seats: 3, count: 1, selected: false, own: false, soon: '' }
+  assert.equal(MARKER_TYPES.length, 4)
+  for (const type of MARKER_TYPES) {
+    const html = markerMarkup({ ...options, type })
+    assert.ok(html.includes(`hh-marker-${type}`))
+    assert.ok(html.includes(`d="${MARKER_DESIGNS[type].glyph}"`))
+    assert.ok(html.includes(`--hh-marker-color:${MARKER_DESIGNS[type].color}`))
+    assert.ok(markerMarkup({ ...options, type, seats: 0 }).includes('is-full'))
+    assert.ok(markerMarkup({ ...options, type, seats: 1 }).includes('is-last'))
+    assert.ok(markerMarkup({ ...options, type, soon: '3:00 PM' }).includes('is-soon'))
+    const stack = markerMarkup({ ...options, type, selected: true, own: true, count: 3 })
+    for (const text of ['is-selected', 'is-stacked', 'YOU', '3 groups'])
+      assert.ok(stack.includes(text))
+  }
+  assert.ok(markerMarkup(options).includes('hh-marker-quiet'))
+})
+
+test('React selector, preview glyphs, and badges render every type with one selected radio', async () => {
+  const { createServer } = await import('vite')
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
+  try {
+    const { MarkerGlyph, MarkerBadge } = await vite.ssrLoadModule(
+      '/src/components/groups/GroupMarker.tsx',
+    )
+    const { default: Selector } = await vite.ssrLoadModule(
+      '/src/components/groups/MarkerTypeSelector.tsx',
+    )
+    for (const type of MARKER_TYPES) {
+      const glyph = renderToStaticMarkup(createElement(MarkerGlyph, { type }))
+      assert.ok(glyph.includes(MARKER_DESIGNS[type].glyph))
+      assert.ok(glyph.includes(MARKER_DESIGNS[type].color))
+      assert.ok(
+        renderToStaticMarkup(createElement(MarkerBadge, { type })).includes(
+          MARKER_DESIGNS[type].label,
+        ),
+      )
+      const selector = renderToStaticMarkup(
+        createElement(Selector, { value: type, onChange: () => {} }),
+      )
+      assert.equal((selector.match(/type="radio"/g) ?? []).length, 4)
+      assert.equal((selector.match(/checked=""/g) ?? []).length, 1)
+      const checkedInput = selector.match(/<input[^>]*checked=""[^>]*>/)?.[0] ?? ''
+      assert.ok(checkedInput.includes(`value="${type}"`))
+      assert.ok(!selector.includes('not available'))
+    }
+  } finally {
+    await vite.close()
+  }
 })

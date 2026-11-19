@@ -1,4 +1,5 @@
 import { useGroupResults } from '../../hooks/useGroupResults'
+import { MarkerBadge, markerStyle } from '../groups/GroupMarker'
 import GroupMeetingTime from '../groups/GroupMeetingTime'
 import Notice from '../ui/Notice'
 
@@ -13,9 +14,11 @@ export default function ProfileGroups() {
         <a
           className={`hh-profile-group hh-record-${group.status}`}
           key={group.id}
+          style={markerStyle(group.markerType)}
           href={`#/groups/${encodeURIComponent(group.id)}`}
         >
           <div>
+            <MarkerBadge type={group.markerType} />
             <strong>{group.title}</strong>
             <p>
               <GroupMeetingTime startsAt={group.startsAt} endsAt={group.endsAt} compact /> ·{' '}

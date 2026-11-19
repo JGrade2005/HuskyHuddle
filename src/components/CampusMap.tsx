@@ -2,11 +2,12 @@ import L from 'leaflet'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { LOCATION_COORDINATES } from '../services/locations'
+import { markerMarkup } from '../services/markerPresentation'
 import type { GroupView } from '../types/groupDiscovery'
+import { MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
 import type { StudyGroup, StudyLocation } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import { locationLabel } from './groups/GroupLocation'
-import { markerMarkup } from './groups/GroupMarker'
 import MapPinIcon from './MapPinIcon'
 
 interface CampusMapProps {
@@ -45,7 +46,11 @@ export default function CampusMap({
               : group.capacity - group.memberIds.length),
           0,
         )
+        const nextMeeting = [...meetings].sort(
+          (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id),
+        )[0]
         return {
+          type: markerTypeOrDefault(nextMeeting?.markerType),
           name,
           seats,
           count: meetings.length,
@@ -92,7 +97,7 @@ export default function CampusMap({
     const markers = L.layerGroup().addTo(instance)
     for (const spot of spots) {
       const selected = selectedLocation === spot.name
-      const label = `${locationLabel(spot.name)}: ${spot.seats} open spots, ${spot.count} groups${spot.own ? ', includes your group' : ''}. Show groups at this location.`
+      const label = `${locationLabel(spot.name)}: ${spot.count ? `${MARKER_DESIGNS[spot.type].label}${spot.count > 1 ? ' (next group)' : ''}, ` : ''} ${spot.seats} open spots, ${spot.count} groups${spot.own ? ', includes your group' : ''}. Show groups at this location.`
       const icon = L.divIcon({
         className: 'hh-leaflet-marker',
         html: spot.count

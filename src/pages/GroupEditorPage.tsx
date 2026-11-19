@@ -11,6 +11,7 @@ async function saveGroup(input: NewStudyGroup, groupId = '') {
   const result = groupId
     ? await groupService.updateGroup(groupId, {
         title: input.title,
+        markerType: input.markerType,
         course: input.course,
         description: input.description,
         capacity: input.capacity,

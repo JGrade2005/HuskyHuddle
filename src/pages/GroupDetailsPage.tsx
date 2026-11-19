@@ -2,6 +2,7 @@ import { useState } from 'react'
 import CancelGroupDialog from '../components/groups/CancelGroupDialog'
 import CapacityIndicator from '../components/groups/CapacityIndicator'
 import GroupLocation from '../components/groups/GroupLocation'
+import { MarkerBadge } from '../components/groups/GroupMarker'
 import GroupMeetingTime from '../components/groups/GroupMeetingTime'
 import MembershipAction from '../components/groups/MembershipAction'
 import Notice from '../components/ui/Notice'
@@ -59,6 +60,7 @@ export default function GroupDetailsPage({
           <div className="hh-group-detail-layout">
             <article className="hh-card hh-group-detail" aria-labelledby="group-detail-title">
               <div className="hh-group-card-top">
+                <MarkerBadge type={group.markerType} />
                 <span className="hh-status-label">{group.course}</span>
                 <span className="hh-group-status">
                   {group.status === 'upcoming'
@@ -100,7 +102,11 @@ export default function GroupDetailsPage({
               <p className="hh-group-description">
                 {group.description || 'No additional description provided.'}
               </p>
-              <CapacityIndicator memberCount={group.memberCount} capacity={group.capacity} />
+              <CapacityIndicator
+                markerType={group.markerType}
+                memberCount={group.memberCount}
+                capacity={group.capacity}
+              />
               <div className="hh-detail-actions">
                 {' '}
                 <MembershipAction

@@ -2,7 +2,7 @@ import type { GroupView } from '../../types/groupDiscovery'
 import CancelGroupDialog from './CancelGroupDialog'
 import CapacityIndicator from './CapacityIndicator'
 import GroupLocation from './GroupLocation'
-import { MarkerGlyph } from './GroupMarker'
+import { MarkerBadge, MarkerGlyph } from './GroupMarker'
 import GroupMeetingTime from './GroupMeetingTime'
 import MembershipAction from './MembershipAction'
 
@@ -29,10 +29,11 @@ export default function DiscoveryGroupCard({
       aria-labelledby={`group-title-${expanded ? 'map-' : ''}${group.id}`}
     >
       <div className="hh-row-marker">
-        <MarkerGlyph />
+        <MarkerGlyph type={group.markerType} />
       </div>
       <div className="hh-row-content">
         <div className="hh-group-card-top">
+          <MarkerBadge type={group.markerType} />
           <span className="hh-status-label">{group.course}</span>
           <span className="hh-state-badge">
             {group.status === 'upcoming'
@@ -95,7 +96,11 @@ export default function DiscoveryGroupCard({
         )}
       </div>
       <div className="hh-row-capacity">
-        <CapacityIndicator memberCount={group.memberCount} capacity={group.capacity} />
+        <CapacityIndicator
+          markerType={group.markerType}
+          memberCount={group.memberCount}
+          capacity={group.capacity}
+        />
         <span className="hh-hint">
           {group.availableSpots} {group.availableSpots === 1 ? 'spot' : 'spots'} left
         </span>
