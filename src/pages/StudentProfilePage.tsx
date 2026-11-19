@@ -42,7 +42,7 @@ export default function StudentProfilePage() {
           <ProfileCard profile={user} />
           <section className="hh-card">
             <h2>Your huddles</h2>
-            <p>Joined and hosted groups will appear in My groups when that feature is ready.</p>
+            <p>Find your joined and hosted huddles, including upcoming meetings, in My groups.</p>
             <a href="#/my-groups">Go to My groups</a>
           </section>
         </aside>

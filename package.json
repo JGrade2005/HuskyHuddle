@@ -15,6 +15,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck:server": "npm run typecheck -w server",
+    "test:groups": "node --test tests/group-discovery-membership.test.mjs",
     "check": "biome check .",
     "format": "biome check --write ."
   },
