@@ -48,7 +48,9 @@ export default function AppShell({ path, children }: { path: RoutePath; children
     .join('')
     .toUpperCase()
   const active = (target: string) =>
-    path === target || (target === '/profile' && path === '/profile/edit')
+    path === target ||
+    (target === '/profile' && path === '/profile/edit') ||
+    (target === '/discover' && path === '/groups/details')
 
   async function logout() {
     setError('')

@@ -219,3 +219,16 @@ shell. The checkboxes above do not mark real authentication or shared profiles c
 - [ ] Replace local demo sessions with Supabase Auth, real confirmation, and server/database ownership policies.
 
 See docs/features/application-auth-profiles.md for local account setup and limitations.
+
+### Group Discovery and Membership (Local Demo)
+
+- [x] Implement responsive Classic discovery cards and combined search/location/date/time/open-spot filters.
+- [x] Add protected group-detail URLs with safe sign-in return navigation.
+- [x] Join/leave with the current local account, capacity checks, idempotency, pending controls, and feedback.
+- [x] Implement account-scoped My Groups with refresh persistence and past/cancelled visibility.
+- [x] Keep rosters member-only and omit account IDs/emails from group service results.
+- [x] Preserve existing group data, creator components, and organizer feature boundaries.
+- [x] Add eight focused Node tests and verify the complete two-account browser workflow.
+- [x] Document service/storage interfaces and handoff in docs/features/group-discovery-membership.md.
+- [ ] Integrate authenticated backend endpoints, atomic capacity enforcement, and server-time expiry.
+- [ ] Connect the shared filtered service results to the map feature.

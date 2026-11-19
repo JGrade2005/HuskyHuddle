@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import AuthProvider from './auth/AuthProvider'
 import './styles/application.css'
+import './styles/groups.css'
 
 const root = document.getElementById('root')
 

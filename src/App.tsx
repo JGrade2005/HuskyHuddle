@@ -3,8 +3,11 @@ import { useAuth } from './auth/AuthContext'
 import AppShell from './components/layout/AppShell'
 import Notice from './components/ui/Notice'
 import { useRoute } from './hooks/useRoute'
+import DiscoverGroupsPage from './pages/DiscoverGroupsPage'
 import EditProfilePage from './pages/EditProfilePage'
+import GroupDetailsPage from './pages/GroupDetailsPage'
 import GroupPlaceholderPage from './pages/GroupPlaceholderPage'
+import MyGroupsPage from './pages/MyGroupsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
@@ -22,11 +25,11 @@ export default function App() {
   useEffect(() => {
     if (loading) return
     if (!user && protectedPage) {
-      navigate(`/sign-in?returnTo=${encodeURIComponent(route.path)}`, true)
+      navigate(`/sign-in?returnTo=${encodeURIComponent(route.requestedPath)}`, true)
     } else if (user && authPage) {
       navigate(route.returnTo, true)
     }
-  }, [loading, user, protectedPage, authPage, route.path, route.returnTo])
+  }, [loading, user, protectedPage, authPage, route.requestedPath, route.returnTo])
 
   useEffect(() => {
     if (loading || redirecting) return
@@ -77,6 +80,12 @@ export default function App() {
         <StudentProfilePage />
       ) : route.path === '/profile/edit' ? (
         <EditProfilePage />
+      ) : route.path === '/discover' ? (
+        <DiscoverGroupsPage />
+      ) : route.path === '/my-groups' ? (
+        <MyGroupsPage />
+      ) : route.path === '/groups/details' ? (
+        <GroupDetailsPage key={route.groupId} groupId={route.groupId} />
       ) : (
         <GroupPlaceholderPage path={route.path} />
       )}

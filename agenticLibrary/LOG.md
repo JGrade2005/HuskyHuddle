@@ -70,3 +70,17 @@ three existing CSS specificity warnings remain. No application test runner is co
 - Successful six-digit verification automatically returns to Sign In with the registration email, an empty password, and a one-use success notice. The email handoff stays in React memory, never in URL parameters or new storage keys.
 - Preserved existing local accounts, per-account profiles, protected routing, and production restrictions. No data-layer or group business logic changes.
 - Browser checks passed for registration/verification/prefill, explicit sign-in, refresh, sign-out/back-in, unknown/non-UConn emails, profile edits/isolation, 320/390px layouts, and keyboard tab order.
+
+## Group Discovery and Membership
+
+- Added Classic Discover, My Groups, and protected group-detail routes, reusing the existing local accounts and group model/seeds.
+- Added current-account join/leave services, derived counts, idempotent retries, start-time cutoff, member-only roster DTOs, and loading/error/success states.
+- Preserved the legacy creator/map/services and saved groups. Added scoped discovery styles and sample course/topic metadata; no organizer management or Supabase/backend implementation.
+- Added dependency-free Node tests and browser verification for account isolation, persistence, capacity/error handling, filters, privacy, and mobile/keyboard layouts.
+- Added docs/features/group-discovery-membership.md and linked it from README/TODO.
+
+## Discovery sample-data recovery
+
+- Added a development-only Load sample groups action for expired or empty saved fixture lists.
+- Fresh meetings get new IDs; existing dates, groups, accounts, and memberships remain unchanged. Repeating the action skips samples already upcoming and clears discovery filters.
+- Ten group tests and the production build pass. Browser verification reproduced expired samples, then confirmed six upcoming cards, preserved old memberships, duplicate prevention, and mobile layout.

@@ -12,6 +12,9 @@ export interface StudyGroup {
   id: string
   title: string
   course: string
+  courseName?: string
+  topic?: string
+  status?: 'scheduled' | 'cancelled'
   description: string
   location: StudyLocation
   startsAt: string
