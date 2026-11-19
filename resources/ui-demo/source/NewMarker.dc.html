@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drop a marker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F4FB5}a:hover{color:#18223C}
+</style>
+</helmet>
+<div style="background: #F4F6FB; color: #18223C; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5; min-height: 1380px;">
+
+  <header style="background: #FFFFFF; border-bottom: 2px solid #18223C;">
+    <div style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #18223C;">
+        <svg width="27" height="24" viewBox="0 0 9 8" aria-hidden="true" style="shape-rendering: crispEdges;"><path d="M0 2h2v2H0z M2 0h2v2H2z M5 0h2v2H5z M7 2h2v2H7z M3 3h3v1H3z M2 4h5v3H2z M1 5h1v2H1z M7 5h1v2H7z" fill="#2F4FB5"></path></svg>
+        <span style="font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 600; letter-spacing: 0.01em;">Husky Huddle</span>
+      </a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1;">
+        <a href="Main.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Home</a>
+        <a href="Map.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Map</a>
+        <a href="Profile.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">My groups</a>
+      </nav>
+      <a href="Profile.dc.html" aria-label="Your profile" style="width: 44px; height: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600; color: #18223C; background: #F4F6FB; border: 2px solid #18223C;">MR</a>
+    </div>
+  </header>
+
+  <main style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 28px;">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <a href="Map.dc.html" style="align-self: flex-start; font-size: 14px; font-weight: 600;">Back to map</a>
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 36px; line-height: 1.1; font-weight: 600;">Drop a marker</h1>
+      <p style="margin: 0; max-width: 560px; color: #55607A;">Tell classmates what you are studying and where to find you. The preview shows exactly what they will see.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px;">
+
+      <form style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 28px;">
+
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+          <legend style="padding: 0; margin-bottom: 10px; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 600;">Marker type</legend>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px;">
+            <sc-for list="{{ types }}" as="t" hint-placeholder-count="4">
+              <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.active }}" style="padding: 14px; display: flex; align-items: flex-start; gap: 14px; text-align: left; font: inherit; color: #18223C; background: {{ t.cardBg }}; border: 2px solid {{ t.cardBorder }}; box-shadow: {{ t.cardShadow }}; cursor: pointer;">
+                <span aria-hidden="true" style="flex: 0 0 auto; display: inline-flex; flex-direction: column; align-items: center;">
+                  <span style="width: 40px; height: 40px; box-sizing: border-box; background: {{ t.color }}; border: 2px solid #18223C; display: flex; align-items: center; justify-content: center;"><svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering: crispEdges;"><path d="{{ t.glyph }}" fill="{{ t.glyphColor }}"></path></svg></span>
+                  <span style="width: 12px; height: 4px; background: #18223C;"></span>
+                  <span style="width: 4px; height: 4px; background: #18223C;"></span>
+                </span>
+                <span style="min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                  <span style="font-size: 15px; font-weight: 600;">{{ t.typeName }}</span>
+                  <span style="font-size: 13px; line-height: 1.4; color: #55607A;">{{ t.blurb }}</span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0;">
+          <legend style="padding: 0; margin-bottom: 10px; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 600;">What</legend>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px 16px;">
+            <div style="flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <label for="nm-title" style="font-size: 13px; font-weight: 600;">Title</label>
+              <input id="nm-title" type="text" value="{{ title }}" onChange="{{ setTitle }}" maxlength="60" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+            </div>
+            <div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <label for="nm-course" style="font-size: 13px; font-weight: 600;">Course or subject</label>
+              <input id="nm-course" type="text" value="{{ course }}" onChange="{{ setCourse }}" maxlength="24" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0;">
+          <legend style="padding: 0; margin-bottom: 10px; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 600;">Where</legend>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px 16px;">
+            <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <label for="nm-where" style="font-size: 13px; font-weight: 600;">Campus location</label>
+              <select id="nm-where" value="{{ where }}" onChange="{{ setWhere }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+                <option value="Homer Babbidge Library">Homer Babbidge Library</option>
+                <option value="Student Union">Student Union</option>
+                <option value="Susan V. Herbst Hall">Susan V. Herbst Hall (formerly Oak Hall)</option>
+                <option value="School of Business">School of Business</option>
+                <option value="McHugh Hall">McHugh Hall</option>
+                <option value="Gentry Building">Gentry Building</option>
+              </select>
+              <span style="font-size: 12px; color: #55607A;">The marker lands on this building.</span>
+            </div>
+            <div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <label for="nm-spot" style="font-size: 13px; font-weight: 600;">Spot inside <span style="font-weight: 400; color: #55607A;">(optional)</span></label>
+              <input id="nm-spot" type="text" value="{{ spot }}" onChange="{{ setSpot }}" maxlength="40" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+              <span style="font-size: 12px; color: #55607A;">A floor, room, or landmark so people can find you.</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0;">
+          <legend style="padding: 0; margin-bottom: 10px; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 600;">When</legend>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px 16px;">
+            <div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <label for="nm-day" style="font-size: 13px; font-weight: 600;">Day</label>
+              <select id="nm-day" value="{{ day }}" onChange="{{ setDay }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+                <option value="Today">Today</option>
+                <option value="Fri, Nov 13">Fri, Nov 13</option>
+                <option value="Sat, Nov 14">Sat, Nov 14</option>
+                <option value="Sun, Nov 15">Sun, Nov 15</option>
+                <option value="Mon, Nov 16">Mon, Nov 16</option>
+                <option value="Tue, Nov 17">Tue, Nov 17</option>
+                <option value="Wed, Nov 18">Wed, Nov 18</option>
+              </select>
+            </div>
+            <div style="flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <label for="nm-start" style="font-size: 13px; font-weight: 600;">Starts</label>
+              <input id="nm-start" type="time" value="{{ start }}" onChange="{{ setStart }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+            </div>
+            <div style="flex: 1 1 130px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 13px; font-weight: 600;">Comes off the map</span>
+              <output aria-live="polite" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; display: flex; align-items: center; font-family: 'Pixelify Sans', sans-serif; font-size: 18px; font-weight: 600; color: #18223C; background: #E6ECFA; border: 2px dashed #18223C;">{{ endLabel }}</output>
+            </div>
+          </div>
+          <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+            <span style="font-size: 13px; font-weight: 600;">Roughly how long? <span style="font-weight: 400; color: #55607A;">(optional)</span></span>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <sc-for list="{{ durations }}" as="u" hint-placeholder-count="7">
+                <button type="button" onClick="{{ u.pick }}" aria-pressed="{{ u.active }}" style="min-height: 40px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; color: {{ u.fg }}; background: {{ u.bg }}; border: 2px solid #18223C; cursor: pointer;">{{ u.label }}</button>
+              </sc-for>
+            </div>
+            <p style="margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #3A4563; background: #F4F6FB;">{{ expiryNote }}</p>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0;">
+          <legend style="padding: 0; margin-bottom: 10px; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 600;">Group size</legend>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;">
+            <div style="display: inline-flex; align-items: stretch;">
+              <button type="button" onClick="{{ capDown }}" aria-label="One fewer spot" style="width: 44px; height: 44px; font-family: 'Pixelify Sans', sans-serif; font-size: 22px; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">-</button>
+              <output aria-live="polite" style="min-width: 56px; box-sizing: border-box; margin: 0 -2px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', sans-serif; font-size: 22px; font-weight: 600; background: #FFFFFF; border: 2px solid #18223C;">{{ cap }}</output>
+              <button type="button" onClick="{{ capUp }}" aria-label="One more spot" style="width: 44px; height: 44px; font-family: 'Pixelify Sans', sans-serif; font-size: 22px; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">+</button>
+            </div>
+            <span style="font-size: 13px; color: #55607A;">People in total, including you. Between 2 and 50.</span>
+          </div>
+        </fieldset>
+
+        <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0;">
+          <legend style="padding: 0; margin-bottom: 10px; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 19px; font-weight: 600;">Note for classmates</legend>
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label for="nm-note" style="font-size: 13px; font-weight: 600;">What should people know before they come? <span style="font-weight: 400; color: #55607A;">(optional)</span></label>
+            <textarea id="nm-note" rows="3" maxlength="140" value="{{ note }}" onChange="{{ setNote }}" style="box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; resize: vertical;"></textarea>
+          </div>
+        </fieldset>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+          <button type="button" onClick="{{ submit }}" style="min-height: 48px; padding: 10px 22px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C; cursor: pointer;">Drop marker</button>
+          <a href="Map.dc.html" style="padding: 12px 4px; font-weight: 600; color: #3A4563;">Cancel</a>
+          <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+            <p role="alert" style="margin: 0; flex-basis: 100%; padding: 10px 14px; font-size: 14px; color: #18223C; background: #FBE1EA; border: 2px solid #B4232F;"><b style="color: #B4232F;">Check the form.</b> {{ errorText }}</p>
+          </sc-if>
+        </div>
+      </form>
+
+      <aside aria-label="Preview" style="flex: 1 1 340px; min-width: 0; max-width: 400px; display: flex; flex-direction: column; gap: 12px;">
+        <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 15px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #2F4FB5;">What other students see</span>
+
+        <div style="position: relative; height: 170px; overflow: hidden; background-color: #E8EDF5; background-image: linear-gradient(#DCE3EF 1px, transparent 1px), linear-gradient(90deg, #DCE3EF 1px, transparent 1px); background-size: 20px 20px; border: 2px solid #18223C;">
+          <span aria-hidden="true" style="position: absolute; left: 50%; top: 92px; width: 150px; height: 60px; margin-left: -69px; background: #AEB9CF;"></span>
+          <span aria-hidden="true" style="position: absolute; left: 50%; top: 86px; width: 150px; height: 60px; margin-left: -75px; background: #D7DEEB;"></span>
+          <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 60px; height: 12px; background: #FFFFFF;"></span>
+          <span style="position: absolute; left: 50%; top: 122px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 600; color: #55607A;">{{ where }}</span>
+          <span aria-hidden="true" style="position: absolute; left: 50%; top: 112px; transform: translate(-50%, -100%); display: inline-flex; flex-direction: column; align-items: center;">
+            <span style="position: relative; width: 40px; height: 40px; box-sizing: border-box; background: {{ color }}; border: 2px solid #18223C; box-shadow: 3px 3px 0 #18223C; display: flex; align-items: center; justify-content: center;">
+              <svg width="16" height="16" viewBox="0 0 8 8" style="shape-rendering: crispEdges;"><path d="{{ glyph }}" fill="{{ glyphColor }}"></path></svg>
+              <span style="position: absolute; right: -14px; bottom: -8px; min-width: 20px; height: 18px; box-sizing: border-box; padding: 0 3px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; line-height: 14px; font-weight: 600; text-align: center; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">{{ openSpots }}</span>
+            </span>
+            <span style="width: 12px; height: 4px; background: #18223C;"></span>
+            <span style="width: 4px; height: 4px; background: #18223C;"></span>
+          </span>
+        </div>
+
+        <div style="box-sizing: border-box; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; color: #18223C; background: {{ tint }};"><span aria-hidden="true" style="width: 8px; height: 8px; background: {{ color }};"></span>{{ typeName }}</span>
+            <span style="padding: 2px 8px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #18223C; background: #E6ECFA;">Upcoming</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="font-size: 17px; line-height: 1.3; font-weight: 600; overflow-wrap: anywhere;">{{ titleShown }}</span>
+            <span style="font-size: 13px; font-weight: 600; color: #3A4563;">{{ courseShown }}</span>
+          </div>
+          <dl style="margin: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 8px; font-size: 13px;">
+            <dt style="color: #55607A;">When</dt><dd style="margin: 0; font-weight: 500;">{{ whenLabel }}<span style="display: block; font-size: 12px; font-weight: 400; color: #55607A;">{{ whenNote }}</span></dd>
+            <dt style="color: #55607A;">Where</dt><dd style="margin: 0; font-weight: 500;">{{ whereLabel }}</dd>
+            <dt style="color: #55607A;">Host</dt><dd style="margin: 0; font-weight: 500;">Maya R. · Computer Science, junior</dd>
+          </dl>
+          <sc-if value="{{ hasNote }}" hint-placeholder-val="{{ true }}">
+            <p style="margin: 0; padding: 8px 10px; font-size: 13px; line-height: 1.45; color: #3A4563; background: #F4F6FB; overflow-wrap: anywhere;">{{ note }}</p>
+          </sc-if>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;">
+            <div aria-hidden="true" style="display: flex; flex-wrap: wrap; gap: 3px;">
+              <sc-for list="{{ spots }}" as="s" hint-placeholder-count="6">
+                <span style="width: 12px; height: 12px; box-sizing: border-box; border: 2px solid #18223C; background: {{ s.bg }};"></span>
+              </sc-for>
+            </div>
+            <span style="font-size: 13px; font-weight: 600; color: #3A4563;">{{ spotsLabel }}</span>
+          </div>
+          <span aria-hidden="true" style="min-height: 44px; box-sizing: border-box; padding: 8px 14px; display: flex; align-items: center; justify-content: center; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C;">Join group</span>
+        </div>
+
+        <p style="margin: 0; font-size: 13px; color: #55607A;">Classmates see your name, major, and year. Your email is never shown.</p>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1380}}'>
+class Component extends DCLogic {
+  state = {
+    type: 'talk',
+    title: 'Lab 8 work session',
+    course: 'CSE 2050',
+    where: 'Homer Babbidge Library',
+    spot: 'Group study tables',
+    day: 'Today',
+    start: '15:30',
+    dur: null,
+    cap: 6,
+    note: 'Working through lab 8. Come compare approaches.'
+  };
+
+  renderVals() {
+    const app = (typeof window !== 'undefined' && window.HH) || null;
+    const pre = app ? app.take('draft') : null;
+    if (pre) this.state = Object.assign({}, this.state, pre);
+    const st = this.state || {};
+    const TYPES = {
+      quiet: { typeName: 'Quiet study', blurb: 'Heads down. Company without the talking.', color: '#2F4FB5', glyphColor: '#FFFFFF', tint: '#E3E9FA', glyph: 'M0 1h3v5H0z M5 1h3v5H5z M3 2h2v5H3z' },
+      talk: { typeName: 'Group discussion', blurb: 'Talk through problems and compare answers.', color: '#F59A23', glyphColor: '#18223C', tint: '#FDEBD2', glyph: 'M0 0h8v5H0z M1 5h2v1H1z M1 6h1v1H1z' },
+      exam: { typeName: 'Exam review', blurb: 'Focused prep for one upcoming exam.', color: '#D6336C', glyphColor: '#FFFFFF', tint: '#FBE1EA', glyph: 'M4 0h2v1H4z M3 1h2v1H3z M2 2h2v1H2z M1 3h6v1H1z M4 4h2v1H4z M3 5h2v1H3z M2 6h2v1H2z' },
+      help: { typeName: 'Homework help', blurb: 'Ask questions, or help someone who is stuck.', color: '#0E8A7B', glyphColor: '#FFFFFF', tint: '#D8F0EC', glyph: 'M2 0h4v1H2z M1 1h2v1H1z M5 1h2v1H5z M5 2h2v1H5z M4 3h2v1H4z M3 4h2v1H3z M3 6h2v1H3z' }
+    };
+    const type = TYPES[st.type] ? st.type : 'talk';
+    const cur = TYPES[type];
+    const cap = Math.min(50, Math.max(2, Number(st.cap) || 6));
+
+    const fmt = (v) => {
+      const parts = String(v || '').split(':');
+      const h = parseInt(parts[0], 10);
+      const m = parts[1] || '00';
+      if (isNaN(h)) return '';
+      const suffix = h >= 12 ? 'PM' : 'AM';
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return h12 + ':' + m + ' ' + suffix;
+    };
+    const AUTO = 120;
+    const toMin = (v) => {
+      const parts = String(v || '').split(':');
+      const h = parseInt(parts[0], 10);
+      const m = parseInt(parts[1], 10);
+      return isNaN(h) ? null : h * 60 + (isNaN(m) ? 0 : m);
+    };
+    const fmtMin = (mins) => {
+      const m = ((mins % 1440) + 1440) % 1440;
+      const h = Math.floor(m / 60);
+      const mm = m % 60;
+      const h12 = h % 12 === 0 ? 12 : h % 12;
+      return h12 + ':' + (mm < 10 ? '0' : '') + mm + (h >= 12 ? ' PM' : ' AM');
+    };
+    const spanText = (mins) => {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return ((h ? h + ' h ' : '') + (m ? m + ' min' : '')).trim();
+    };
+    const dur = typeof st.dur === 'number' ? st.dur : null;
+    const startMin = toMin(st.start);
+    const hasStart = startMin !== null;
+    const endMin = hasStart ? startMin + (dur || AUTO) : null;
+    const dayText = st.day || 'Today';
+    const durations = [null, 30, 60, 90, 120, 180, 240].map((d) => {
+      const active = d === dur;
+      return {
+        label: d === null ? 'Not sure' : (d < 60 ? d + ' min' : (d / 60) + ' hr'),
+        active: active,
+        fg: active ? '#FFFFFF' : '#18223C',
+        bg: active ? '#18223C' : '#FFFFFF',
+        pick: () => this.setState({ dur: d })
+      };
+    });
+    let whenLabel = dayText + ', pick a start time';
+    let whenNote = '';
+    let expiryNote = 'Pick a start time to see when the marker comes off the map.';
+    if (hasStart && dur) {
+      whenLabel = dayText + ', ' + fmtMin(startMin) + ' to ' + fmtMin(endMin);
+      whenNote = 'Runs about ' + spanText(dur);
+      expiryNote = 'Shows on the map from ' + fmtMin(startMin) + ' and comes off at ' + fmtMin(endMin) + '. You can end it early or extend it from the marker.';
+    } else if (hasStart) {
+      whenLabel = dayText + ', from ' + fmtMin(startMin);
+      whenNote = 'No end time set. Comes off the map at ' + fmtMin(endMin) + '.';
+      expiryNote = 'No duration set, so the marker comes off the map at ' + fmtMin(endMin) + ', 2 hours after it starts. You can end it early or extend it from the marker.';
+    }
+
+    const types = Object.keys(TYPES).map((k) => {
+      const active = k === type;
+      return Object.assign({}, TYPES[k], {
+        active: active,
+        cardBg: active ? TYPES[k].tint : '#FFFFFF',
+        cardBorder: active ? '#18223C' : '#C9D2E3',
+        cardShadow: active ? '4px 4px 0 #18223C' : 'none',
+        pick: () => this.setState({ type: k })
+      });
+    });
+
+    const spots = [];
+    for (let i = 0; i < cap; i++) spots.push({ bg: i < 1 ? cur.color : '#FFFFFF' });
+
+    const title = st.title || '';
+    const course = st.course || '';
+    const spot = st.spot || '';
+    const note = st.note || '';
+    const where = st.where || 'Homer Babbidge Library';
+
+    const DAY_INDEX = { 'Today': 0, 'Fri, Nov 13': 1, 'Sat, Nov 14': 2, 'Sun, Nov 15': 3, 'Mon, Nov 16': 4, 'Tue, Nov 17': 5, 'Wed, Nov 18': 6 };
+    const PLACE = {
+      'Homer Babbidge Library': [55.4, 61.2, 'above'], 'Student Union': [32.4, 53.2, 'right'],
+      'Susan V. Herbst Hall': [58, 51.8, 'right'], 'McHugh Hall': [43.8, 55.4, 'right'],
+      'School of Business': [41.7, 71.3, 'above'], 'Gentry Building': [38.8, 39.6, 'right']
+    };
+    const submit = () => {
+      if (!title.trim()) return this.setState({ error: 'Give the group a title.' });
+      if (!course.trim()) return this.setState({ error: 'Add a course or subject so classmates can find it.' });
+      if (!hasStart) return this.setState({ error: 'Pick a start time.' });
+      const place = PLACE[where] || PLACE['Homer Babbidge Library'];
+      const me = app ? app.profile() : { name: 'You', detail: '' };
+      const id = 'n' + Date.now();
+      const group = {
+        id: id, type: type, day: DAY_INDEX[dayText] || 0, start: startMin, dur: dur,
+        title: title.trim(), course: course.trim(), where: where, spot: spot.trim() || 'main entrance',
+        taken: 1, cap: cap, host: me.name, hostDetail: me.detail, note: note.trim() || 'No note yet.',
+        x: place[0], y: place[1], pos: place[2]
+      };
+      if (!app) return this.setState({ error: null });
+      app.addGroup(group);
+      app.put('mapFocus', {
+        day: group.day, min: Math.min(1425, Math.max(420, Math.ceil(startMin / 15) * 15)),
+        selected: id, filter: 'all', query: '', where: ''
+      });
+      this.setState({ error: null, title: '', note: '' });
+      app.go('map');
+    };
+    return {
+      submit: submit,
+      hasError: !!st.error,
+      errorText: st.error || '',
+      types: types,
+      typeName: cur.typeName,
+      color: cur.color,
+      glyphColor: cur.glyphColor,
+      tint: cur.tint,
+      glyph: cur.glyph,
+      title: title,
+      titleShown: title.trim() ? title : 'Your group title',
+      course: course,
+      courseShown: course.trim() ? course : 'Course or subject',
+      where: where,
+      spot: spot,
+      whereLabel: spot.trim() ? where + ', ' + spot : where,
+      day: st.day || 'Today',
+      start: st.start || '',
+      endLabel: hasStart ? fmtMin(endMin) : 'Not set',
+      whenLabel: whenLabel,
+      whenNote: whenNote,
+      expiryNote: expiryNote,
+      durations: durations,
+      cap: cap,
+      openSpots: String(cap - 1),
+      spots: spots,
+      spotsLabel: '1 of ' + cap + ' spots filled',
+      note: note,
+      hasNote: !!note.trim(),
+      setTitle: (e) => this.setState({ title: e.target.value }),
+      setCourse: (e) => this.setState({ course: e.target.value }),
+      setWhere: (e) => this.setState({ where: e.target.value }),
+      setSpot: (e) => this.setState({ spot: e.target.value }),
+      setDay: (e) => this.setState({ day: e.target.value }),
+      setStart: (e) => this.setState({ start: e.target.value }),
+      setNote: (e) => this.setState({ note: e.target.value }),
+      capDown: () => this.setState({ cap: Math.max(2, cap - 1) }),
+      capUp: () => this.setState({ cap: Math.min(50, cap + 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

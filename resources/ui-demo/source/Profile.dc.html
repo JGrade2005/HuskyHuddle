@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F4FB5}a:hover{color:#18223C}
+</style>
+</helmet>
+<div style="background: #F4F6FB; color: #18223C; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5; min-height: 1100px;">
+
+  <header style="background: #FFFFFF; border-bottom: 2px solid #18223C;">
+    <div style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #18223C;">
+        <svg width="27" height="24" viewBox="0 0 9 8" aria-hidden="true" style="shape-rendering: crispEdges;"><path d="M0 2h2v2H0z M2 0h2v2H2z M5 0h2v2H5z M7 2h2v2H7z M3 3h3v1H3z M2 4h5v3H2z M1 5h1v2H1z M7 5h1v2H7z" fill="#2F4FB5"></path></svg>
+        <span style="font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 600;">Husky Huddle</span>
+      </a>
+      <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; flex-grow: 1;">
+        <a href="Main.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Home</a>
+        <a href="Map.dc.html" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">Map</a>
+        <a href="#my-groups" style="padding: 10px 14px; text-decoration: none; font-weight: 500; color: #3A4563; border-bottom: 2px solid transparent;">My groups</a>
+      </nav>
+      <div style="position: relative;">
+        <button type="button" onClick="{{ toggleMenu }}" aria-expanded="{{ menuOpen }}" aria-haspopup="true" aria-label="Account menu" style="width: 44px; height: 44px; box-sizing: border-box; font-family: 'Pixelify Sans', sans-serif; font-size: 16px; font-weight: 600; color: #FFFFFF; background: #18223C; border: 2px solid #18223C; cursor: pointer;">{{ initials }}</button>
+        <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ true }}">
+          <div style="position: absolute; right: 0; top: calc(100% + 8px); z-index: 20; width: 240px; box-sizing: border-box; padding: 6px; display: flex; flex-direction: column; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+            <span style="padding: 8px 10px 10px; font-size: 13px; color: #55607A; border-bottom: 2px dashed #C9D2E3;">Signed in as <b style="color: #18223C;">{{ displayNameShown }}</b><span style="display: block;">mrivera@uconn.edu</span></span>
+            <a href="Profile.dc.html" onClick="{{ closeMenu }}" style="padding: 10px; text-decoration: none; font-weight: 600; color: #18223C;">My profile</a>
+            <a href="#my-groups" onClick="{{ closeMenu }}" style="padding: 10px; text-decoration: none; font-weight: 600; color: #18223C;">My groups</a>
+            <a href="SignIn.dc.html" onClick="{{ signOut }}" style="padding: 10px; text-decoration: none; font-weight: 600; color: #B4232F;">Sign out</a>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </header>
+
+  <main style="max-width: 1120px; margin: 0 auto; box-sizing: border-box; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 28px;">
+    <div style="display: flex; flex-direction: column; gap: 6px;">
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 36px; line-height: 1.1; font-weight: 600;">My profile</h1>
+      <p style="margin: 0; color: #55607A;">This is what classmates see on groups you host or join.</p>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px;">
+      <form style="flex: 999 1 480px; min-width: 0; box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 18px; background: #FFFFFF; border: 2px solid #18223C;">
+        <sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+          <p role="status" style="margin: 0; padding: 10px 14px; font-weight: 600; color: #18223C; background: #D8F0EC; border: 2px solid #0E8A7B;">Profile saved. Your new name shows on your groups now.</p>
+        </sc-if>
+        <sc-if value="{{ failed }}" hint-placeholder-val="{{ false }}">
+          <div role="alert" style="padding: 10px 14px; color: #18223C; background: #FBE1EA; border: 2px solid #B4232F;">
+            <b style="color: #B4232F;">Could not save your profile.</b>
+            <span style="display: block; font-size: 14px;">Your changes are still here. Check your connection and select Save again.</span>
+          </div>
+        </sc-if>
+
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <label for="pf-name" style="font-size: 13px; font-weight: 600;">Display name</label>
+          <input id="pf-name" type="text" maxlength="40" value="{{ name }}" onChange="{{ setName }}" aria-invalid="{{ nameInvalid }}" aria-describedby="pf-name-hint" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid {{ nameBorder }};">
+          <span id="pf-name-hint" style="font-size: 12px; color: {{ nameHintColor }};">{{ nameHint }}</span>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 12px 16px;">
+          <div style="flex: 2 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label for="pf-major" style="font-size: 13px; font-weight: 600;">Major</label>
+            <input id="pf-major" type="text" maxlength="60" value="{{ major }}" onChange="{{ setMajor }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+          </div>
+          <div style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <label for="pf-year" style="font-size: 13px; font-weight: 600;">Academic year</label>
+            <select id="pf-year" value="{{ year }}" onChange="{{ setYear }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+              <option value="First year">First year</option>
+              <option value="Sophomore">Sophomore</option>
+              <option value="Junior">Junior</option>
+              <option value="Senior">Senior</option>
+              <option value="Graduate">Graduate</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <label for="pf-bio" style="font-size: 13px; font-weight: 600;">Short bio <span style="font-weight: 400; color: #55607A;">(optional)</span></label>
+          <textarea id="pf-bio" rows="3" maxlength="200" value="{{ bio }}" onChange="{{ setBio }}" style="box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; resize: vertical;"></textarea>
+        </div>
+
+        <div style="padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; background: #F4F6FB; border: 2px dashed #C9D2E3;">
+          <span style="font-size: 13px; font-weight: 600;">Account email</span>
+          <span>mrivera@uconn.edu</span>
+          <span style="font-size: 12px; color: #55607A;">Only you can see this. It is never shown on groups or rosters.</span>
+        </div>
+
+        <sc-if value="{{ hasThemes }}" hint-placeholder-val="{{ false }}">
+          <fieldset style="margin: 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px;">
+            <legend style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600;">Appearance</legend>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              <sc-for list="{{ themes }}" as="t" hint-placeholder-count="4">
+                <button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.active }}" style="min-height: 40px; padding: 6px 12px; font: inherit; font-size: 13px; font-weight: 600; color: {{ t.fg }}; background: {{ t.bg }}; border: 2px solid #18223C; cursor: pointer;">{{ t.label }}</button>
+              </sc-for>
+            </div>
+            <span style="font-size: 12px; color: #55607A;">Applies right away on this device.</span>
+          </fieldset>
+        </sc-if>
+
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;">
+          <button type="button" onClick="{{ save }}" style="min-height: 48px; padding: 10px 22px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C; cursor: pointer;">Save profile</button>
+          <sc-if value="{{ showDemo }}" hint-placeholder-val="{{ true }}">
+            <button type="button" onClick="{{ failSave }}" style="min-height: 44px; padding: 8px 4px; font: inherit; font-size: 13px; font-weight: 600; color: #55607A; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Preview a failed save</button>
+          </sc-if>
+        </div>
+      </form>
+
+      <aside style="flex: 1 1 320px; min-width: 0; max-width: 400px; display: flex; flex-direction: column; gap: 24px;">
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <span style="font-family: 'Pixelify Sans', sans-serif; font-size: 15px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #2F4FB5;">How classmates see you</span>
+          <div style="padding: 14px; display: flex; align-items: center; gap: 14px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C;">
+            <span aria-hidden="true" style="flex: 0 0 auto; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; font-family: 'Pixelify Sans', sans-serif; font-size: 20px; font-weight: 600; color: #FFFFFF; background: #18223C;">{{ initials }}</span>
+            <span style="min-width: 0; display: flex; flex-direction: column;">
+              <span style="font-size: 17px; font-weight: 600; overflow-wrap: anywhere;">{{ displayNameShown }}</span>
+              <span style="font-size: 14px; color: #55607A;">{{ majorYear }}</span>
+            </span>
+          </div>
+        </div>
+
+        <section id="my-groups" aria-labelledby="pf-groups" style="display: flex; flex-direction: column; gap: 10px;">
+          <h2 id="pf-groups" style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 600;">My groups</h2>
+          <sc-for list="{{ groups }}" as="g" hint-placeholder-count="4">
+            <a href="{{ g.href }}" onClick="{{ g.focus }}" style="padding: 12px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: #18223C; background: #FFFFFF; border: 2px solid #C9D2E3; opacity: {{ g.opacity }};">
+              <span aria-hidden="true" style="flex: 0 0 auto; width: 12px; align-self: stretch; background: {{ g.color }};"></span>
+              <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px;">
+                <span style="font-size: 14px; font-weight: 600;">{{ g.title }}</span>
+                <span style="font-size: 12px; color: #55607A;">{{ g.when }}</span>
+              </span>
+              <span style="flex: 0 0 auto; padding: 2px 8px; font-family: 'Pixelify Sans', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #18223C; background: {{ g.badgeBg }};">{{ g.badge }}</span>
+            </a>
+          </sc-for>
+          <p style="margin: 0; font-size: 12px; color: #55607A;">Cancelled and expired groups stay here so members can check what happened.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+class Component extends DCLogic {
+  state = { name: 'Maya R.', major: 'Computer Science', year: 'Junior', bio: 'Usually on Level 4 in the afternoons.', saved: false, failed: false, invalid: false, menuOpen: false };
+
+  renderVals() {
+    const app = (typeof window !== 'undefined' && window.HH) || null;
+    const st = this.state || {};
+    const name = st.name == null ? '' : st.name;
+    const trimmed = name.trim();
+    const words = trimmed.split(/\s+/).filter(Boolean);
+    const initials = words.length ? words.slice(0, 2).map((w) => w[0].toUpperCase()).join('') : '?';
+    const invalid = !!st.invalid;
+    const groups = [
+      { title: 'Quiet hours, bring headphones', when: 'Fri, 2:00 PM · Homer Babbidge Library', badge: 'Hosting', badgeBg: '#E6ECFA', color: '#2F4FB5', opacity: '1', href: 'EditGroup.dc.html' },
+      { title: 'Stuck on pointers? Bring questions', when: 'Today, 3:30 PM · ITE Building', badge: 'Joined', badgeBg: '#D8F0EC', color: '#0E8A7B', opacity: '1', href: 'Map.dc.html', focus: () => { if (app) app.put('mapFocus', { day: 0, min: 930, selected: 'd', filter: 'all', query: '', where: '' }); } },
+      { title: 'CHEM 1128Q exam 3 review', when: 'Fri, 7:00 PM · Gant Science Complex', badge: 'Cancelled', badgeBg: '#FBE1EA', color: '#D6336C', opacity: '0.7', href: '#my-groups' },
+      { title: 'Linear algebra problem set 8', when: 'Mon, Nov 9 · Student Union', badge: 'Expired', badgeBg: '#E8EDF5', color: '#F59A23', opacity: '0.7', href: '#my-groups' }
+    ];
+    const edit = (key) => (e) => this.setState({ [key]: e.target.value, saved: false, failed: false, invalid: key === 'name' ? false : st.invalid });
+    return {
+      name: name,
+      major: st.major || '',
+      year: st.year || 'Junior',
+      bio: st.bio || '',
+      initials: initials,
+      displayNameShown: trimmed || 'Your name',
+      majorYear: [st.major || 'Major not set', st.year || ''].filter(Boolean).join(' · '),
+      saved: !!st.saved,
+      failed: !!st.failed,
+      nameInvalid: invalid ? 'true' : 'false',
+      nameBorder: invalid ? '#B4232F' : '#18223C',
+      nameHint: invalid ? 'Enter a display name. Spaces alone do not count.' : 'Shown on groups you host or join. Up to 40 characters.',
+      nameHintColor: invalid ? '#B4232F' : '#55607A',
+      menuOpen: !!st.menuOpen,
+      groups: groups,
+      toggleMenu: () => this.setState({ menuOpen: !st.menuOpen }),
+      setName: edit('name'),
+      setMajor: edit('major'),
+      setYear: edit('year'),
+      setBio: edit('bio'),
+      save: () => {
+        if (!trimmed) return this.setState({ saved: false, failed: false, invalid: true });
+        if (app) app.setProfile({ name: trimmed, detail: [st.major || '', (st.year || '').toLowerCase()].filter(Boolean).join(', ') });
+        return this.setState({ saved: true, failed: false, invalid: false, name: trimmed });
+      },
+      showDemo: !app || !app.site,
+      closeMenu: () => this.setState({ menuOpen: false }),
+      signOut: () => { this.setState({ menuOpen: false, saved: false }); if (app) app.signOut(); },
+      hasThemes: !!app,
+      themes: app ? app.themes().map((t) => ({
+        label: t.label, active: t.active,
+        fg: t.active ? '#FFFFFF' : '#18223C', bg: t.active ? '#18223C' : '#FFFFFF',
+        pick: () => app.setTheme(t.id)
+      })) : [],
+      failSave: () => this.setState({ saved: false, failed: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

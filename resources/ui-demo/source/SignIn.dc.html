@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in to Husky Huddle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Pixelify+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#2F4FB5}a:hover{color:#18223C}
+@keyframes hh-z{0%,100%{transform:translateY(0);opacity:.95}50%{transform:translateY(-6px);opacity:.45}}
+.hh-z{animation:hh-z 3.2s steps(4) infinite}
+.hh-z2{animation-delay:.5s}
+.hh-z3{animation-delay:1s}
+@media (prefers-reduced-motion: reduce){.hh-z{animation:none}}
+</style>
+</helmet>
+<div style="background: #F4F6FB; color: #18223C; font-family: 'Inter', system-ui, sans-serif; font-size: 15px; line-height: 1.5; min-height: 900px; display: flex; flex-wrap: wrap;">
+
+  <section aria-label="About Husky Huddle" style="flex: 1 1 420px; min-width: 0; box-sizing: border-box; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; background-color: #E6ECFA; background-image: linear-gradient(#D7E0F5 1px, transparent 1px), linear-gradient(90deg, #D7E0F5 1px, transparent 1px); background-size: 24px 24px; border-right: 2px solid #18223C;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <svg width="27" height="24" viewBox="0 0 9 8" aria-hidden="true" style="shape-rendering: crispEdges;"><path d="M0 2h2v2H0z M2 0h2v2H2z M5 0h2v2H5z M7 2h2v2H7z M3 3h3v1H3z M2 4h5v3H2z M1 5h1v2H1z M7 5h1v2H7z" fill="#2F4FB5"></path></svg>
+      <span style="font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 24px; font-weight: 600;">Husky Huddle</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 16px; max-width: 460px;">
+      <h1 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 48px; line-height: 1.05; font-weight: 600; text-wrap: balance;">Your study pack is waiting.</h1>
+      <p style="margin: 0; font-size: 17px; color: #3A4563;">Husky Huddle is for UConn students. Sign in with your UConn email to find study groups and drop markers on the campus map.</p>
+      <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #3A4563;">
+        <li style="display: flex; gap: 10px;"><span aria-hidden="true" style="flex: 0 0 auto; width: 10px; height: 10px; margin-top: 6px; background: #2F4FB5;"></span>Other students see your display name, major, and year.</li>
+        <li style="display: flex; gap: 10px;"><span aria-hidden="true" style="flex: 0 0 auto; width: 10px; height: 10px; margin-top: 6px; background: #F59A23;"></span>Your email is never shown to other students.</li>
+      </ul>
+    </div>
+    <div style="position: relative; align-self: flex-end; padding-top: 60px;">
+      <span class="hh-z" aria-hidden="true" style="position: absolute; left: 44px; top: 34px; font-family: 'Pixelify Sans', sans-serif; font-size: 18px; font-weight: 600; color: #2F4FB5;">z</span>
+      <span class="hh-z hh-z2" aria-hidden="true" style="position: absolute; left: 66px; top: 14px; font-family: 'Pixelify Sans', sans-serif; font-size: 24px; font-weight: 600; color: #2F4FB5;">z</span>
+      <span class="hh-z hh-z3" aria-hidden="true" style="position: absolute; left: 94px; top: -12px; font-family: 'Pixelify Sans', sans-serif; font-size: 32px; font-weight: 600; color: #2F4FB5;">Z</span>
+      <img src="/_blob/785b55f7323796e0f919ddfcd230deb4" alt="A pixel husky curled up asleep" style="display: block; width: 252px; height: 140px; max-width: 100%;">
+    </div>
+  </section>
+
+  <main style="flex: 999 1 480px; min-width: 0; box-sizing: border-box; padding: 48px 24px; display: flex; align-items: center; justify-content: center;">
+    <div style="width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 16px;">
+
+      <sc-if value="{{ showReturn }}" hint-placeholder-val="{{ true }}">
+        <p role="status" style="margin: 0; padding: 10px 14px; font-size: 14px; color: #18223C; background: #FDEBD2; border: 2px solid #18223C;">Sign in to see study groups. You will go back to the <b>{{ returnName }}</b> after signing in.</p>
+      </sc-if>
+
+      <div style="box-sizing: border-box; padding: 28px; display: flex; flex-direction: column; gap: 20px; background: #FFFFFF; border: 2px solid #18223C; box-shadow: 6px 6px 0 #18223C;">
+
+        <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div role="tablist" aria-label="Account" style="display: flex; border: 2px solid #18223C;">
+              <button type="button" role="tab" aria-selected="{{ isSignIn }}" onClick="{{ toSignIn }}" style="flex: 1 1 0; min-height: 44px; font: inherit; font-weight: 600; color: {{ signInFg }}; background: {{ signInBg }}; border: 0; cursor: pointer;">Sign in</button>
+              <button type="button" role="tab" aria-selected="{{ isCreate }}" onClick="{{ toCreate }}" style="flex: 1 1 0; min-height: 44px; font: inherit; font-weight: 600; color: {{ createFg }}; background: {{ createBg }}; border: 0; border-left: 2px solid #18223C; cursor: pointer;">Create account</button>
+            </div>
+            <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 26px; font-weight: 600;">{{ heading }}</h2>
+
+            <sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}">
+              <div role="alert" style="padding: 10px 14px; font-size: 14px; color: #18223C; background: #FBE1EA; border: 2px solid #B4232F;">
+                <b style="color: #B4232F;">{{ errorTitle }}</b>
+                <span style="display: block;">{{ errorText }}</span>
+              </div>
+            </sc-if>
+
+            <form style="display: flex; flex-direction: column; gap: 16px;">
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <label for="si-email" style="font-size: 13px; font-weight: 600;">UConn email</label>
+                <input id="si-email" type="email" autocomplete="email" placeholder="netid@uconn.edu" value="{{ email }}" onChange="{{ setEmail }}" aria-invalid="{{ emailInvalid }}" aria-describedby="si-email-hint" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid {{ emailBorder }};">
+                <span id="si-email-hint" style="font-size: 12px; color: {{ emailHintColor }};">{{ emailHint }}</span>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <label for="si-password" style="font-size: 13px; font-weight: 600;">Password</label>
+                <input id="si-password" type="password" autocomplete="{{ pwAutocomplete }}" value="{{ password }}" onChange="{{ setPassword }}" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; color: #18223C; background: #FFFFFF; border: 2px solid #18223C;">
+                <sc-if value="{{ isCreate }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size: 12px; color: #55607A;">At least 10 characters.</span>
+                </sc-if>
+              </div>
+              <button type="button" onClick="{{ submit }}" style="min-height: 48px; font: inherit; font-weight: 700; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; box-shadow: 4px 4px 0 #18223C; cursor: pointer;">{{ submitLabel }}</button>
+              <sc-if value="{{ isSignIn }}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{ forgot }}" style="align-self: flex-start; min-height: 32px; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: #2F4FB5; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Forgot your password?</button>
+                <sc-if value="{{ resetSent }}" hint-placeholder-val="{{ false }}">
+                  <p role="status" style="margin: 0; font-size: 14px; color: #3A4563;">If an account uses that email, a reset link is on its way.</p>
+                </sc-if>
+              </sc-if>
+            </form>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ isVerify }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 16px;">
+            <span aria-hidden="true" style="width: 48px; height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #E6ECFA; border: 2px solid #18223C;"><svg width="24" height="24" viewBox="0 0 8 8" style="shape-rendering: crispEdges;"><path d="M0 1h8v6H0z" fill="#2F4FB5"></path><path d="M1 2h1v1H1z M2 3h1v1H2z M3 4h2v1H3z M5 3h1v1H5z M6 2h1v1H6z" fill="#FFFFFF"></path></svg></span>
+            <h2 style="margin: 0; font-family: 'Pixelify Sans', 'Inter', sans-serif; font-size: 26px; font-weight: 600;">Check your UConn inbox</h2>
+            <p style="margin: 0; color: #3A4563;">We sent a confirmation link to <b style="color: #18223C;">{{ email }}</b>. Open it on this device to finish creating your account. The link expires in 1 hour.</p>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;">
+              <button type="button" onClick="{{ confirmed }}" style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #FFFFFF; background: #2F4FB5; border: 2px solid #18223C; cursor: pointer;">I confirmed my email</button>
+              <button type="button" onClick="{{ resend }}" style="min-height: 44px; padding: 8px 14px; font: inherit; font-weight: 600; color: #18223C; background: #FFFFFF; border: 2px solid #18223C; cursor: pointer;">Resend email</button>
+              <button type="button" onClick="{{ toSignIn }}" style="min-height: 44px; padding: 8px 4px; font: inherit; font-weight: 600; color: #2F4FB5; background: transparent; border: 0; text-decoration: underline; cursor: pointer;">Use a different email</button>
+            </div>
+            <sc-if value="{{ resent }}" hint-placeholder-val="{{ false }}">
+              <p role="status" style="margin: 0; font-size: 14px; font-weight: 600; color: #0E6B5F;">Sent again. Check your junk folder too.</p>
+            </sc-if>
+          </div>
+        </sc-if>
+      </div>
+
+      <p style="margin: 0; font-size: 13px; color: #55607A;">Official UConn NetID sign-in is planned if university access is approved. Until then, accounts use a verified @uconn.edu email.</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showReturn":{"editor":"boolean","default":true},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  state = { mode: 'signin', email: '', password: '', error: null, resent: false };
+
+  renderVals() {
+    const app = (typeof window !== 'undefined' && window.HH) || null;
+    const st = this.state || {};
+    const mode = st.mode || 'signin';
+    const email = st.email || '';
+    const isSignIn = mode === 'signin';
+    const isCreate = mode === 'create';
+    const errors = {
+      domain: { title: 'Use your UConn email', text: 'Husky Huddle is only for UConn students. Enter an address that ends in @uconn.edu.' },
+      empty: { title: 'Enter your email and password', text: 'Both fields are needed to continue.' },
+      wrong: { title: 'That email and password do not match', text: 'Check for typos and try again, or reset your password.' },
+      short: { title: 'Choose a longer password', text: 'Use at least 10 characters.' },
+      exists: { title: 'That email already has an account', text: 'Sign in instead, or reset your password.' }
+    };
+    const err = st.error ? errors[st.error] : null;
+    const domainBad = st.error === 'domain';
+
+    const submit = () => {
+      const e = (st.email || '').trim().toLowerCase();
+      const p = st.password || '';
+      if (!e || !p) return this.setState({ error: 'empty' });
+      if (!/^[^@\s]+@uconn\.edu$/.test(e)) return this.setState({ error: 'domain' });
+      if (isCreate && p.length < 10) return this.setState({ error: 'short' });
+      if (isCreate) {
+        if (app && app.hasAccount(e)) return this.setState({ error: 'exists' });
+        if (app) app.register(e, p);
+        return this.setState({ mode: 'verify', error: null, resent: false, password: '' });
+      }
+      if (app ? !app.checkLogin(e, p) : p.length < 8) return this.setState({ error: 'wrong' });
+      this.setState({ error: null, password: '' });
+      if (app) app.signIn(e);
+      return null;
+    };
+
+    return {
+      showReturn: (app ? !!app.returnTo() : (this.props.showReturn ?? true)) && mode !== 'verify',
+      returnName: app ? app.returnName() : 'campus map',
+      resetSent: !!st.resetSent,
+      forgot: () => this.setState({ resetSent: true }),
+      confirmed: () => { this.setState({ mode: 'signin', error: null, resent: false, password: '' }); if (app) app.signIn(st.email || ''); },
+      isForm: mode !== 'verify',
+      isVerify: mode === 'verify',
+      isSignIn: isSignIn,
+      isCreate: isCreate,
+      heading: isCreate ? 'Create your account' : 'Welcome back',
+      submitLabel: isCreate ? 'Create account' : 'Sign in',
+      signInFg: isSignIn ? '#FFFFFF' : '#18223C',
+      signInBg: isSignIn ? '#18223C' : '#FFFFFF',
+      createFg: isCreate ? '#FFFFFF' : '#18223C',
+      createBg: isCreate ? '#18223C' : '#FFFFFF',
+      hasError: !!err,
+      errorTitle: err ? err.title : '',
+      errorText: err ? err.text : '',
+      email: email,
+      password: st.password || '',
+      emailInvalid: domainBad ? 'true' : 'false',
+      emailBorder: domainBad ? '#B4232F' : '#18223C',
+      emailHint: domainBad ? 'Must end in @uconn.edu.' : 'Ends in @uconn.edu. Never shown to other students.',
+      emailHintColor: domainBad ? '#B4232F' : '#55607A',
+      pwAutocomplete: isCreate ? 'new-password' : 'current-password',
+      resent: !!st.resent,
+      setEmail: (e) => this.setState({ email: e.target.value }),
+      setPassword: (e) => this.setState({ password: e.target.value }),
+      toSignIn: () => this.setState({ mode: 'signin', error: null }),
+      toCreate: () => this.setState({ mode: 'create', error: null }),
+      resend: () => this.setState({ resent: true }),
+      submit: submit
+    };
+  }
+}
+</script>
+</body>
+</html>
