@@ -1,0 +1,9 @@
+-- Local development seed data.
+--
+-- `supabase db reset` runs this file after the migrations, against the LOCAL
+-- database only. `supabase db push` does not run it unless --include-seed is
+-- passed, so never pass that flag when pushing to production: sample users and
+-- groups must stay out of the production database.
+--
+-- Approved campus locations belong in a migration instead, so production gets
+-- them too. They are pending card 3 in docs/planning/SCHEMA.md.

@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!resources", "!agenticLibrary", "!**/*.md"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!resources",
+      "!agenticLibrary",
+      "!**/*.md",
+      "!supabase/config.jsonc"
+    ]
   },
   "formatter": {
     "enabled": true,
