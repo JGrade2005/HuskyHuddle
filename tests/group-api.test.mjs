@@ -3,7 +3,12 @@ import { once } from 'node:events'
 import test from 'node:test'
 import { createApp } from '../server/src/app.ts'
 import { createDatabasePool } from '../server/src/database.ts'
-import { createGroupRepository, parseGroupFilters } from '../server/src/groups.ts'
+import {
+  createGroupRepository,
+  groupErrorResponse,
+  parseCreateGroup,
+  parseGroupFilters,
+} from '../server/src/groups.ts'
 
 const identity = (id) => ({
   id,
@@ -38,8 +43,16 @@ async function withApi(groups, run) {
   }).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const base = `http://127.0.0.1:${server.address().port}`
-  const request = (path = '/api/groups', token = 'a') =>
-    fetch(`${base}${path}`, { headers: token ? { authorization: `Bearer ${token}` } : {} })
+  // GET by default. Pass { method, body } for writes; objects are sent as JSON.
+  const request = (path = '/api/groups', token = 'a', { method = 'GET', body } = {}) =>
+    fetch(`${base}${path}`, {
+      method,
+      headers: {
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+    })
   try {
     await run(request)
   } finally {
@@ -461,4 +474,242 @@ test('repository get falls back to the non-member view if the viewer just left',
     await createGroupRepository(leftDuringRequest('cancelled')).get(USERS.member, sampleGroup.id),
     null,
   )
+})
+
+// POST /api/groups (create) ---------------------------------------------------------
+
+const DAY = 24 * 60 * 60 * 1000
+const validCreate = () => ({
+  title: '  Graph algorithms review  ',
+  course: 'CSE 3500',
+  locationId: 'homer-babbidge-library',
+  startsAt: new Date(Date.now() + 2 * DAY).toISOString(),
+  endsAt: new Date(Date.now() + 2 * DAY + 2 * 60 * 60 * 1000).toISOString(),
+  capacity: 5,
+})
+const post = (body) => ['/api/groups', 'a', { method: 'POST', body }]
+const databaseError = (message, detail, code = 'P0001') =>
+  Object.assign(new Error(message), { code, detail })
+
+test('parseCreateGroup trims text and fills defaults', () => {
+  const body = validCreate()
+  assert.deepEqual(parseCreateGroup({ ...body, roomSpot: '  ' }), {
+    markerType: 'quiet',
+    title: 'Graph algorithms review',
+    course: 'CSE 3500',
+    description: '',
+    locationId: 'homer-babbidge-library',
+    roomSpot: null,
+    startsAt: body.startsAt,
+    endsAt: body.endsAt,
+    capacity: 5,
+  })
+  const full = parseCreateGroup({
+    ...body,
+    markerType: 'exam',
+    description: ' Bring notes ',
+    roomSpot: ' Level 4 ',
+  })
+  assert.equal(full.markerType, 'exam')
+  assert.equal(full.description, 'Bring notes')
+  assert.equal(full.roomSpot, 'Level 4')
+})
+
+test('POST /api/groups rejects invalid fields before any database access', async () => {
+  const start = validCreate().startsAt
+  const cases = [
+    [{ title: '   ' }, 'title'],
+    [{ title: 'x'.repeat(81) }, 'title'],
+    [{ course: '' }, 'course'],
+    [{ description: 'x'.repeat(501) }, 'description'],
+    [{ description: 5 }, 'description'],
+    [{ locationId: 'Student Union' }, 'locationId'],
+    [{ locationId: undefined }, 'locationId'],
+    [{ roomSpot: 'x'.repeat(81) }, 'roomSpot'],
+    [{ startsAt: 'tomorrow' }, 'startsAt'],
+    [{ startsAt: new Date(Date.now() - 60000).toISOString() }, 'startsAt'],
+    [{ endsAt: start }, 'endsAt'],
+    [{ capacity: 1 }, 'capacity'],
+    [{ capacity: 51 }, 'capacity'],
+    [{ capacity: 4.5 }, 'capacity'],
+    [{ capacity: '4' }, 'capacity'],
+    [{ markerType: 'party' }, 'markerType'],
+    [{ organizerId: 'someone-else' }, 'organizerId'],
+    [{ status: 'cancelled' }, 'status'],
+  ]
+  await withApi({ hasProfile: mustNotRun, create: mustNotRun }, async (request) => {
+    for (const [change, field] of cases) {
+      const response = await request(...post({ ...validCreate(), ...change }))
+      assert.equal(response.status, 400, JSON.stringify(change))
+      const body = await response.json()
+      assert.equal(body.error.code, 'validation_error')
+      assert.ok(body.error.fields[field], `${JSON.stringify(change)} should flag ${field}`)
+    }
+    // A JSON array reaches the parser and is rejected as a non-object body.
+    const array = await request(...post('[1, 2]'))
+    assert.equal(array.status, 400)
+    assert.ok((await array.json()).error.fields.body)
+    // Express's JSON parser rejects bare null and broken JSON before the route runs.
+    for (const body of ['null', '{"title":']) {
+      const response = await request(...post(body))
+      assert.equal(response.status, 400)
+      assert.equal((await response.json()).error.code, 'invalid_json')
+    }
+  })
+})
+
+test('POST /api/groups requires a token and a profile', async () => {
+  await withApi({ hasProfile: mustNotRun, create: mustNotRun }, async (request) => {
+    assert.equal(
+      (await request('/api/groups', '', { method: 'POST', body: validCreate() })).status,
+      401,
+    )
+  })
+  await withApi({ hasProfile: async () => false, create: mustNotRun }, async (request) => {
+    const response = await request(...post(validCreate()))
+    assert.equal(response.status, 403)
+    assert.equal((await response.json()).error.code, 'profile_required')
+  })
+})
+
+test('POST /api/groups creates as the verified viewer and returns 201', async () => {
+  const calls = []
+  await withApi(
+    {
+      hasProfile: async () => true,
+      create: async (viewer, input) => {
+        calls.push({ viewer, input })
+        return sampleGroup
+      },
+    },
+    async (request) => {
+      const response = await request(...post(validCreate()))
+      assert.equal(response.status, 201)
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await response.json(), sampleGroup)
+    },
+  )
+  assert.equal(calls.length, 1)
+  assert.equal(calls[0].viewer, 'a')
+  assert.equal(calls[0].input.title, 'Graph algorithms review')
+})
+
+test('POST /api/groups maps database errors to API errors without leaking details', async () => {
+  const cases = [
+    [
+      databaseError('validation_error', 'Choose a supported campus location.'),
+      400,
+      'validation_error',
+      'locationId',
+    ],
+    [databaseError('profile_required', 'Complete your profile first.'), 403, 'profile_required'],
+    [databaseError('check violation', 'secret detail', '23514'), 400, 'validation_error'],
+    [databaseError('made_up_code', 'secret detail'), 503, 'database_unavailable'],
+    [new Error('password=hunter2'), 503, 'database_unavailable'],
+  ]
+  for (const [error, status, code, field] of cases) {
+    await withApi(
+      {
+        hasProfile: async () => true,
+        create: async () => {
+          throw error
+        },
+      },
+      async (request) => {
+        const response = await request(...post(validCreate()))
+        assert.equal(response.status, status, error.message)
+        const text = await response.text()
+        const body = JSON.parse(text)
+        assert.equal(body.error.code, code)
+        if (field) assert.ok(body.error.fields[field])
+        assert.equal(text.includes('secret detail') || text.includes('hunter2'), false)
+      },
+    )
+  }
+})
+
+test('groupErrorResponse maps every database rule to its API status', () => {
+  const expected = {
+    not_found: 404,
+    forbidden: 403,
+    group_cancelled: 409,
+    group_expired: 409,
+    group_full: 409,
+    capacity_below_members: 409,
+    organizer_cannot_leave: 409,
+  }
+  for (const [code, status] of Object.entries(expected)) {
+    const mapped = groupErrorResponse(databaseError(code, `Readable ${code}.`))
+    assert.deepEqual(mapped, { status, code, message: `Readable ${code}.` })
+  }
+  assert.equal(groupErrorResponse(new Error('connect ECONNREFUSED')), null)
+  assert.equal(groupErrorResponse(undefined), null)
+})
+
+// Runs a query that is expected to fail without aborting the surrounding test transaction.
+async function expectDatabaseError(client, run) {
+  await client.query('savepoint expected_failure')
+  try {
+    await run()
+  } catch (error) {
+    await client.query('rollback to savepoint expected_failure')
+    return groupErrorResponse(error)
+  }
+  await client.query('release savepoint expected_failure')
+  assert.fail('Expected a database error')
+}
+
+test('repository create adds the group and organizer membership together (local database)', {
+  skip: !process.env.DATABASE_URL && 'set DATABASE_URL (server/.env) to run',
+}, async () => {
+  const pool = createDatabasePool(process.env.DATABASE_URL)
+  const client = await pool.connect()
+  try {
+    await client.query('begin')
+    await seedFixtures(client)
+    const groups = createGroupRepository(client)
+    const input = parseCreateGroup({
+      ...validCreate(),
+      title: 'ZZ created group',
+      markerType: 'talk',
+      roomSpot: 'Level 2',
+    })
+
+    const created = await groups.create(USERS.organizer, input)
+    assert.equal(created.title, 'ZZ created group')
+    assert.equal(created.markerType, 'talk')
+    assert.equal(created.roomSpot, 'Level 2')
+    assert.equal(created.status, 'upcoming')
+    assert.equal(created.memberCount, 1)
+    assert.equal(created.availableSpots, 4)
+    assert.deepEqual(created.viewer, { isMember: true, isOrganizer: true })
+    assert.deepEqual(created.members, [{ displayName: 'ZZ Organizer', isOrganizer: true }])
+    assert.equal(created.startsAt, input.startsAt)
+
+    // Other students can find it right away.
+    const listed = await groups.list(USERS.outsider, { hasSpots: false, mine: false })
+    assert.ok(listed.some((group) => group.id === created.id))
+
+    // The database enforces the same rules even if the API checks were skipped.
+    const past = await expectDatabaseError(client, () =>
+      groups.create(USERS.organizer, {
+        ...input,
+        startsAt: new Date(Date.now() - DAY).toISOString(),
+      }),
+    )
+    assert.deepEqual(
+      [past.status, past.code, Object.keys(past.fields)],
+      [400, 'validation_error', ['startsAt']],
+    )
+    const unknownPlace = await expectDatabaseError(client, () =>
+      groups.create(USERS.organizer, { ...input, locationId: 'no-such-place' }),
+    )
+    assert.deepEqual([unknownPlace.status, Object.keys(unknownPlace.fields)], [400, ['locationId']])
+    const noProfile = await expectDatabaseError(client, () => groups.create(USERS.noProfile, input))
+    assert.deepEqual([noProfile.status, noProfile.code], [403, 'profile_required'])
+  } finally {
+    await client.query('rollback')
+    client.release()
+    await pool.end()
+  }
 })

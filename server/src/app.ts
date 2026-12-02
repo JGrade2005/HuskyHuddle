@@ -2,7 +2,14 @@ import type { NextFunction, Request, Response } from 'express'
 import express from 'express'
 import { createTokenVerifier, requireAuth, type TokenVerifier } from './auth.ts'
 import { sendError } from './errors.ts'
-import { type GroupRepository, GroupValidationError, parseGroupFilters } from './groups.ts'
+import {
+  type GroupApiError,
+  type GroupRepository,
+  GroupValidationError,
+  groupErrorResponse,
+  parseCreateGroup,
+  parseGroupFilters,
+} from './groups.ts'
 import type { LocationRepository } from './locations.ts'
 import { type ProfileRepository, ProfileValidationError, validateProfilePatch } from './profiles.ts'
 
@@ -70,6 +77,31 @@ export function createApp(
       'Study groups are temporarily unavailable. Please try again.',
     )
 
+  const sendGroupError = (res: Response, error: GroupApiError) =>
+    res.status(error.status).json({
+      error: {
+        code: error.code,
+        message: error.message,
+        ...(error.fields ? { fields: error.fields } : {}),
+      },
+    })
+
+  // Returns the parsed value, or sends a 400 with field errors and returns undefined.
+  function parseOr400<T>(res: Response, parse: () => T): T | undefined {
+    try {
+      return parse()
+    } catch (error) {
+      if (!(error instanceof GroupValidationError)) throw error
+      sendGroupError(res, {
+        status: 400,
+        code: 'validation_error',
+        message: error.message,
+        fields: error.fields,
+      })
+      return undefined
+    }
+  }
+
   // Group responses depend on who is asking (membership, roster), so never cache them.
   app.use('/api/groups', (_req, res, next) => {
     res.set('Cache-Control', 'no-store')
@@ -81,18 +113,8 @@ export function createApp(
   })
 
   app.get('/api/groups', async (req, res) => {
-    let filters: ReturnType<typeof parseGroupFilters>
-    try {
-      filters = parseGroupFilters(req.query)
-    } catch (error) {
-      if (error instanceof GroupValidationError) {
-        res.status(400).json({
-          error: { code: 'validation_error', message: error.message, fields: error.fields },
-        })
-        return
-      }
-      throw error
-    }
+    const filters = parseOr400(res, () => parseGroupFilters(req.query))
+    if (!filters) return
     try {
       const groups = options.groups
       if (!groups) throw new Error('Group repository unavailable.')
@@ -125,6 +147,25 @@ export function createApp(
       res.json(group)
     } catch {
       groupsUnavailable(res)
+    }
+  })
+
+  app.post('/api/groups', async (req, res) => {
+    const input = parseOr400(res, () => parseCreateGroup(req.body))
+    if (!input) return
+    try {
+      const groups = options.groups
+      if (!groups) throw new Error('Group repository unavailable.')
+      const viewerId: string = res.locals.auth.userId
+      if (!(await groups.hasProfile(viewerId))) {
+        sendError(res, 403, 'profile_required', 'Complete your profile first.')
+        return
+      }
+      res.status(201).json(await groups.create(viewerId, input))
+    } catch (error) {
+      const mapped = groupErrorResponse(error)
+      if (mapped) sendGroupError(res, mapped)
+      else groupsUnavailable(res)
     }
   })
 
