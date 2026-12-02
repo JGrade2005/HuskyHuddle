@@ -4,6 +4,13 @@ import test from 'node:test'
 import { createApp } from '../server/src/app.ts'
 import { createDatabasePool } from '../server/src/database.ts'
 import { createLocationRepository } from '../server/src/locations.ts'
+import {
+  createLocationLoader,
+  createLocationService,
+  groupsSource,
+  LocationApiError,
+} from '../src/services/locationService.ts'
+import { LOCAL_LOCATIONS } from '../src/services/locations.ts'
 
 const library = {
   id: 'homer-babbidge-library',
@@ -134,4 +141,90 @@ test('repository returns the seeded MVP locations from the local database', {
   } finally {
     await pool.end()
   }
+})
+
+// Frontend location service ------------------------------------------------------
+
+const respond = (status, body) => async (path) => {
+  assert.equal(path, '/api/locations')
+  return new Response(typeof body === 'string' ? body : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  })
+}
+
+test('groupsSource defaults to local and only switches for "api"', () => {
+  assert.equal(groupsSource(undefined), 'local')
+  assert.equal(groupsSource(''), 'local')
+  assert.equal(groupsSource('remote'), 'local')
+  assert.equal(groupsSource('api'), 'api')
+  assert.equal(groupsSource(' API '), 'api')
+})
+
+test('service returns valid locations and drops unexpected fields', async () => {
+  const service = createLocationService(respond(200, [{ ...library, internal: 'secret' }]))
+  assert.deepEqual(await service.list(), [library])
+})
+
+test('service rejects malformed responses instead of passing them to the UI', async () => {
+  for (const body of [
+    { not: 'a list' },
+    [{ ...library, latitude: '41.8' }],
+    [{ ...library, name: '' }],
+    [{ ...library, hoursUrl: 5 }],
+    'not json',
+  ]) {
+    await assert.rejects(createLocationService(respond(200, body)).list(), (error) => {
+      assert.ok(error instanceof LocationApiError)
+      assert.equal(error.code, 'locations_unavailable')
+      return true
+    })
+  }
+})
+
+test('service passes API error codes and messages through', async () => {
+  const service = createLocationService(
+    respond(503, { error: { code: 'database_unavailable', message: 'Try again later.' } }),
+  )
+  await assert.rejects(service.list(), {
+    code: 'database_unavailable',
+    message: 'Try again later.',
+  })
+})
+
+test('service reports a network failure as locations_unavailable', async () => {
+  const service = createLocationService(async () => {
+    throw new TypeError('fetch failed')
+  })
+  await assert.rejects(service.list(), { code: 'locations_unavailable' })
+})
+
+test('local loader returns the built-in list without calling the API', async () => {
+  const loader = createLocationLoader('local', {
+    list: async () => {
+      throw new Error('Must not run')
+    },
+  })
+  const locations = await loader.load()
+  assert.equal(locations.length, 6)
+  assert.deepEqual(locations, [...LOCAL_LOCATIONS])
+})
+
+test('API loader shares one request and retries after a failure', async () => {
+  let calls = 0
+  let fail = true
+  const loader = createLocationLoader('api', {
+    list: async () => {
+      calls += 1
+      if (fail) throw new LocationApiError('database_unavailable', 'Down')
+      return [library]
+    },
+  })
+  await assert.rejects(loader.load(), { code: 'database_unavailable' })
+  fail = false
+  const [first, second] = await Promise.all([loader.load(), loader.load()])
+  assert.deepEqual(first, [library])
+  assert.equal(first, second)
+  await loader.load()
+  assert.equal(calls, 2)
 })
