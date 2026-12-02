@@ -1,25 +1,39 @@
+import { type SubmitEvent, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
-import VerificationForm from '../components/auth/VerificationForm'
+import { CONFIRMATION_NOTICE, SIGNUP_NOTICE } from '../auth/authFeedback'
 import AuthLayout from '../components/layout/AuthLayout'
+import Field from '../components/ui/Field'
 import Notice from '../components/ui/Notice'
-import { navigate, type RoutePath } from '../routing/routes'
+import { useAuthEmailCooldown } from '../hooks/useAuthEmailCooldown'
+import type { RoutePath } from '../routing/routes'
 
-export default function VerificationPage({
-  accountId,
-  returnTo,
-}: {
-  accountId: string
-  returnTo: RoutePath
-}) {
-  const { demoAccounts, verifyRegistration, initializationError, prepareSignIn } = useAuth()
-  const account = demoAccounts.find((account) => account.id === accountId)
-  const completed = account?.status === 'registered'
-  const signInHref = `#/sign-in?returnTo=${encodeURIComponent(returnTo)}`
+export default function VerificationPage({ returnTo }: { returnTo: RoutePath }) {
+  const {
+    pendingEmail: email,
+    confirmationContext,
+    resendVerification,
+    initializationError,
+  } = useAuth()
+  const cooldown = useAuthEmailCooldown('confirmation', email)
+  const [pending, setPending] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [failed, setFailed] = useState(false)
 
-  function finishVerification() {
-    if (!account) return
-    prepareSignIn(account.email)
-    navigate(`/sign-in?returnTo=${encodeURIComponent(returnTo)}`, true)
+  async function resend(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (pending || cooldown || !confirmationContext) return
+    setPending(true)
+    setFeedback('')
+    try {
+      await resendVerification(email)
+      setFailed(false)
+      setFeedback(CONFIRMATION_NOTICE)
+    } catch (error) {
+      setFailed(true)
+      setFeedback(error instanceof Error ? error.message : 'Could not request an email. Try again.')
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
@@ -27,50 +41,50 @@ export default function VerificationPage({
       <div className="hh-auth-content">
         <section className="hh-card hh-auth-card" aria-labelledby="verification-heading">
           <h1 id="verification-heading">
-            {completed ? 'Demo account registered' : 'Demo email verification'}
+            {confirmationContext === 'unconfirmed'
+              ? 'Confirm your email'
+              : 'Continue to Husky Huddle'}
           </h1>
           <Notice>
-            This simulates the future email confirmation step. No real email is sent, and this does
-            not prove email ownership.
+            {confirmationContext === 'signup'
+              ? SIGNUP_NOTICE
+              : confirmationContext === 'unconfirmed'
+                ? 'Confirm your email before signing in.'
+                : 'Sign up or sign in to continue email confirmation.'}
           </Notice>
           {initializationError && <Notice kind="error">{initializationError}</Notice>}
-          {!import.meta.env.DEV ? (
-            <Notice kind="error">
-              Local demo verification is disabled in production. Real authentication is not
-              connected yet.
-            </Notice>
-          ) : !account ? (
-            <>
-              <Notice kind="error">
-                This local registration could not be found. Use the Sign In page to resume a pending
-                registration, or create an account.
-              </Notice>
-              <a href="#/sign-up">Create an account</a>
-            </>
-          ) : completed ? (
-            <Notice kind="success">
-              {account.email} is registered for this browser demo. Sign in to open its profile. You
-              have not been signed in automatically.
-            </Notice>
-          ) : (
-            <>
-              <p>
-                Complete the simulated confirmation for{' '}
-                <strong className="hh-wrap">{account.email}</strong>.
-              </p>
-              <VerificationForm
-                key={account.id}
-                onVerify={(code) => verifyRegistration(account.id, code)}
-                onVerified={finishVerification}
+          {feedback && <Notice kind={failed ? 'error' : 'success'}>{feedback}</Notice>}
+          <div className="hh-actions">
+            <a className="hh-button" href={`#/sign-in?returnTo=${encodeURIComponent(returnTo)}`}>
+              Sign in
+            </a>
+            <a
+              className="hh-button hh-button-secondary"
+              href={`#/forgot-password?returnTo=${encodeURIComponent(returnTo)}`}
+            >
+              Reset password
+            </a>
+          </div>
+          {confirmationContext && email && (
+            <form className="hh-form" onSubmit={resend} aria-busy={pending}>
+              <Field
+                id="verification-email"
+                label="UConn email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                disabled={pending}
+                readOnly
               />
-            </>
-          )}
-          {completed ? (
-            <button type="button" className="hh-button" onClick={finishVerification}>
-              Continue to sign in
-            </button>
-          ) : (
-            <a href={signInHref}>Back to sign in</a>
+              <button type="submit" className="hh-button" disabled={pending || cooldown > 0}>
+                {pending
+                  ? 'Requesting email…'
+                  : cooldown
+                    ? `Resend available in ${cooldown}s`
+                    : 'Resend confirmation email'}
+              </button>
+            </form>
           )}
         </section>
       </div>

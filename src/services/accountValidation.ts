@@ -46,3 +46,18 @@ export function validateProfileEdits(
 export function hasErrors(errors: Record<string, string | undefined>): boolean {
   return Object.values(errors).some(Boolean)
 }
+
+export function validatePasswordFields(password: string, confirmation: string) {
+  return {
+    password: !password.trim()
+      ? 'Enter your password.'
+      : password.length < 10
+        ? 'Use at least 10 characters.'
+        : undefined,
+    confirmPassword: !confirmation
+      ? 'Confirm your password.'
+      : password !== confirmation
+        ? 'The passwords do not match.'
+        : undefined,
+  }
+}

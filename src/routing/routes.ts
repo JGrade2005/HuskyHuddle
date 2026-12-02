@@ -1,7 +1,9 @@
 export const PAGE_TITLES = {
   '/sign-in': 'Sign in',
   '/sign-up': 'Create account',
-  '/verify': 'Demo email verification',
+  '/verify': 'Email verification',
+  '/forgot-password': 'Forgot password',
+  '/reset-password': 'Reset password',
   '/discover': 'Discover groups',
   '/map': 'Campus map',
   '/my-groups': 'My groups',
@@ -59,7 +61,6 @@ export function readRoute() {
           ? ('updated' as const)
           : ('' as const),
     requestedPath: rawPath,
-    accountId: new URLSearchParams(query).get('accountId') ?? '',
   }
 }
 
@@ -68,4 +69,17 @@ export function navigate(path: string, replace = false) {
     window.history.replaceState(null, '', `#${path}`)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   } else window.location.hash = path
+}
+
+export function authenticationRedirect(
+  route: ReturnType<typeof readRoute>,
+  signedIn: boolean,
+  recovering: boolean,
+): string | null {
+  if (recovering && route.path !== '/reset-password') return '/reset-password'
+  if (!signedIn && PROTECTED_PATHS.includes(route.path)) {
+    return `/sign-in?returnTo=${encodeURIComponent(route.requestedPath)}`
+  }
+  if (signedIn && ['/sign-in', '/sign-up', '/verify'].includes(route.path)) return route.returnTo
+  return null
 }

@@ -1,10 +1,12 @@
 import { useAuth } from '../auth/AuthContext'
 import ProfileCard from '../components/profile/ProfileCard'
 import ProfileGroups from '../components/profile/ProfileGroups'
+import Notice from '../components/ui/Notice'
 
 export default function StudentProfilePage() {
-  const { user } = useAuth()
+  const { user, profile, profileDraft, profileStatus, profileError, refreshProfile } = useAuth()
   if (!user) return null
+  const details = profile ?? profileDraft
   return (
     <>
       <div className="hh-page-intro">
@@ -14,18 +16,39 @@ export default function StudentProfilePage() {
       <div className="hh-profile-columns">
         <section className="hh-card hh-details" aria-labelledby="student-details-heading">
           <h2 id="student-details-heading">Student details</h2>
+          {profileStatus === 'loading' && <Notice>Loading your profile…</Notice>}
+          {profileStatus === 'unavailable' && (
+            <>
+              <Notice kind="error">{profileError}</Notice>
+              <button
+                type="button"
+                className="hh-button"
+                onClick={() => {
+                  void refreshProfile()
+                }}
+              >
+                Try again
+              </button>
+            </>
+          )}
+          {profileStatus === 'missing' && (
+            <Notice>
+              Complete and save your profile to get started. Your signup details are shown below as
+              a draft.
+            </Notice>
+          )}
           <dl>
             <div>
               <dt>Display name</dt>
-              <dd>{user.displayName}</dd>
+              <dd>{details?.displayName || 'Not provided'}</dd>
             </div>
             <div>
               <dt>Major</dt>
-              <dd>{user.major}</dd>
+              <dd>{details?.major || 'Not provided'}</dd>
             </div>
             <div>
               <dt>Expected graduation</dt>
-              <dd>{user.graduationYear}</dd>
+              <dd>{details?.graduationYear || 'Not provided'}</dd>
             </div>
           </dl>
           <div className="hh-private-email">
@@ -40,7 +63,7 @@ export default function StudentProfilePage() {
           </a>
         </section>
         <aside className="hh-profile-sidebar">
-          <ProfileCard profile={user} />
+          {details && <ProfileCard profile={details} />}
           <ProfileGroups />
         </aside>
       </div>

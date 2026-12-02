@@ -2,6 +2,42 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-02: Creating, editing, and cancelling groups through the API (Task 3, PR 3)
+
+**By:** zhaoh-li, branch `feature/group-write-endpoints`
+
+- **`POST /api/groups`** creates a group with `create_study_group`, which adds the organizer's membership in the same step. Returns `201` with the group.
+- **`PATCH /api/groups/:id`** edits title, course, description, capacity, or marker type with `update_study_group`. Meeting time, building, and room spot are fixed after creation.
+- **`POST /api/groups/:id/cancel`** cancels an upcoming group with `cancel_study_group`. The group leaves discovery; members still see it as cancelled.
+- **Validation** uses the same rules and messages as the frontend form. Unknown fields, such as `organizerId`, are rejected. The organizer always comes from the verified token.
+- **Errors:** `groupErrorResponse` in `server/src/groups.ts` maps the database functions' codes to `400`, `403`, `404`, and `409` with readable messages; anything unexpected is `503` without details. Task 4 can reuse it for `group_full` and `organizer_cannot_leave`.
+- **Server only.** The frontend still uses browser storage until Task 3 PR 4.
+- **Tests:** `tests/group-api.test.mjs` now has 28 tests, already run in CI. Database tests use savepoints inside a rolled-back transaction so expected failures do not abort the test.
+
+## 2026-12-01: Reading groups from the API (Task 3, PR 2)
+
+**By:** zhaoh-li, branch `feature/group-read-endpoints`
+
+- **`GET /api/groups`** lists groups from `study_group_summaries`, joined with location names, organizer display names, and the viewer's membership (`server/src/groups.ts`).
+  - Discovery shows upcoming groups only, including full ones. `mine=true` returns the viewer's current groups, including cancelled and expired.
+  - Filters: `q` (title, course, description; course codes ignore spaces; `%` and `_` literal), `location`, `from` and `to`, `timeOfDay` (UConn hours), `hasSpots`. Invalid values return `400 validation_error` with `fields`.
+- **`GET /api/groups/:id`** returns one group. Cancelled and expired groups are visible to current members only; everyone else, including former members, gets `404`. Members get the roster from `group_roster()` as display names only.
+- **Both:** sign-in required, `403 profile_required` without a profile, `Cache-Control: no-store`, `503 database_unavailable` without details. No emails or account ids in any response.
+- **Server only.** The frontend still uses browser storage until Task 3 PR 4, so the app is unchanged.
+- **Tests:** 14 in `tests/group-api.test.mjs`, now run in CI. The two local database tests create their own students and groups in a transaction that is rolled back, and are skipped when `DATABASE_URL` is not set.
+- **Docs:** `API.md` marks both endpoints implemented and notes that search does not cover the frontend's sample-only course name and topic.
+
+## 2026-12-01: Campus locations from the API (Task 3, PR 1)
+
+**By:** zhaoh-li, branch `feature/group-endpoints`
+
+- **`GET /api/locations`** returns active study locations from the database, sorted by name (`server/src/locations.ts`). It requires sign-in, returns `503 database_unavailable` without database details on failure, and is cached privately for five minutes.
+- **Frontend:** a `CampusLocation` type, a location service that validates API responses, and a `useLocations` hook that loads the list once per session.
+- **`VITE_GROUPS_SOURCE` switch:** `local` (default) keeps the built-in six-building list while groups live in browser storage; `api` loads the two database locations. Groups move behind the same switch in Task 3 PR 4.
+- **Components** (`GroupLocation`, `CampusMap`, `CreateGroupForm`, `DiscoverGroupsPage`) read locations from the hook, with loading and Retry states. An unknown building shows its name without a map link instead of crashing. Details in `docs/changes/EDIT_DECISIONS.md`.
+- **Tests:** 13 in `tests/locations.test.mjs` (route, repository, local database, service, loader), now run in CI. The database test is skipped when `DATABASE_URL` is not set.
+- **Docs:** `API.md` Locations section and the `database_unavailable` error code.
+
 ## 2026-12-01: Supabase schema, permissions, and seed data
 
 **By:** Paul Tran, branch `feature-supabase-schema`

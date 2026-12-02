@@ -8,8 +8,8 @@ import MarkerGuide from '../components/groups/GroupMarker'
 import GroupResults from '../components/groups/GroupResults'
 import GroupTimeline from '../components/groups/GroupTimeline'
 import { useGroupResults } from '../hooks/useGroupResults'
+import { useLocations } from '../hooks/useLocations'
 import { EMPTY_GROUP_FILTERS, type GroupFilters } from '../types/groupDiscovery'
-import { STUDY_LOCATIONS } from '../types/studyGroup'
 
 export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: boolean }) {
   const initial = new URLSearchParams(window.location.hash.split('?')[1])
@@ -20,6 +20,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
   const filterDrawer = useRef<HTMLDetailsElement>(null)
   const [filters, setFilters] = useState<GroupFilters>(EMPTY_GROUP_FILTERS)
   const result = useGroupResults('discover', filters)
+  const locationNames = useLocations().locations.map((place) => place.name)
   const locationGroups = result.groups.filter((group) => group.location === selectedLocation)
   const activeGroup =
     locationGroups.find((group) => group.id === selectedGroup) ??
@@ -89,7 +90,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
                   onChange={(event) => setFilters({ ...filters, location: event.target.value })}
                 >
                   <option value="">Anywhere</option>
-                  {STUDY_LOCATIONS.map((location) => (
+                  {locationNames.map((location) => (
                     <option key={location} value={location}>
                       {locationLabel(location)}
                     </option>
@@ -152,7 +153,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
               onChange={(event) => setFilters({ ...filters, location: event.target.value })}
             >
               <option value="">All locations</option>
-              {STUDY_LOCATIONS.map((location) => (
+              {locationNames.map((location) => (
                 <option key={location} value={location}>
                   {locationLabel(location)}
                 </option>

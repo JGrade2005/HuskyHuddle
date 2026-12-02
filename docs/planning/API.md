@@ -47,8 +47,8 @@ Validation errors add the failing fields:
 | Method | Path | Purpose | Who |
 |---|---|---|---|
 | GET | `/api/health` | Server is running (already implemented) | Anyone |
-| GET | `/api/me/profile` | Get my profile | Signed in |
-| PUT | `/api/me/profile` | Create or update my profile | Signed in |
+| GET | `/api/profile` | Get my profile | Signed in |
+| PATCH | `/api/profile` | Create or update my profile | Signed in |
 | GET | `/api/locations` | List active study locations | Signed in |
 | GET | `/api/groups` | List groups with filters | Signed in, with profile |
 | GET | `/api/groups/:id` | Get one group | Signed in, with profile |
@@ -62,7 +62,7 @@ Validation errors add the failing fields:
 
 ## 3. Profile
 
-### GET /api/me/profile
+### GET /api/profile
 
 `200`:
 
@@ -74,9 +74,9 @@ Validation errors add the failing fields:
 - `email` comes from the access token, not the profiles table. It is only ever returned to its owner, in this endpoint.
 - `404 profile_missing` on first sign-in, so the frontend can ask for the profile fields.
 
-### PUT /api/me/profile
+### PATCH /api/profile
 
-Body: `displayName`, `major`, `graduationYear`. Creates the profile if missing. Returns `200` with the profile. Only the signed-in student's own profile can be changed.
+Body: any of `displayName`, `major`, `graduationYear`. Creates the profile if missing (all three fields required); otherwise merges partial edits while preserving omitted fields. Unknown fields, including account IDs and emails, are rejected. Returns `200` with the profile. Only the signed-in student's own profile can be changed.
 
 | Field | Rule |
 |---|---|
@@ -89,6 +89,8 @@ These limits match `src/services/accountValidation.ts`.
 ## 4. Locations
 
 ### GET /api/locations
+
+**Implemented** in `server/src/locations.ts` and `server/src/app.ts` (2026-12-01). Tests: `npm run test:locations`.
 
 `200`:
 
@@ -103,7 +105,12 @@ These limits match `src/services/accountValidation.ts`.
 }]
 ```
 
-Only active locations, as listed in `docs/design/LOCATIONS.md`. The map pins and the create form both use this list. `hoursUrl` may be `null`.
+- **Only active locations,** sorted by name. The MVP has two: Homer Babbidge Library and the Student Union (`docs/design/LOCATIONS.md`).
+- **The map pins, the location filters, and the create form all use this list.** `hoursUrl` may be `null`.
+- **Caching:** `Cache-Control: private, max-age=300`, since locations rarely change.
+- **Errors:** `401 unauthenticated` without a valid token. `503 database_unavailable` when the database is not configured or the query fails. Database error text is never returned.
+
+**Frontend switch, `VITE_GROUPS_SOURCE`:** while groups still live in browser storage, the frontend keeps its built-in six-building list by default (`local`). Setting `VITE_GROUPS_SOURCE=api` makes the frontend load locations from this endpoint (`src/services/locationService.ts`, `src/hooks/useLocations.ts`). Groups move behind the same switch once the group endpoints are connected, and the default then becomes `api`.
 
 ## 5. Groups
 
@@ -138,17 +145,19 @@ Returned by every group endpoint:
 - **Matches `GroupView`** in `src/types/groupDiscovery.ts`, with two differences the frontend adapter converts: `location` is an object with the location id, and `roomSpot` is `null` when not set.
 - **`markerType`** is `quiet`, `talk`, `exam`, or `help` (`src/types/markerTypes.ts`).
 - **`status`** is `upcoming`, `cancelled`, or `expired`. A group expires at its **start time** (`mvp.md`, Expiration).
-- **`members` (the roster)** is only included when the viewer is a member, including the organizer. Non-members get the count only (`mvp.md`, Visibility).
+- **`members` (the roster)** is only included by `GET /api/groups/:id`, and only when the viewer is a member, including the organizer. Lists and non-members get the count only (`mvp.md`, Visibility).
 - **No email addresses or account ids** for any student.
 - `availableSpots`, `status`, and the `viewer` flags are computed by the API (see `SCHEMA.md`, Derived values).
 
 ### GET /api/groups
 
+**Implemented** in `server/src/groups.ts` and `server/src/app.ts` (2026-12-01). Tests: `npm run test:group-api`.
+
 Query parameters, all optional:
 
 | Parameter | Meaning |
 |---|---|
-| `q` | Search title, course, course name, topic, and description (case-insensitive). Course codes ignore spaces, so `CSE2050` matches `CSE 2050`. |
+| `q` | Search title, course, and description (case-insensitive, at most 100 characters). Course codes ignore spaces, so `CSE2050` matches `CSE 2050`. `%` and `_` match literally. The database does not store the frontend's sample-only course name and topic, so those are not searched. |
 | `location` | Location id |
 | `from`, `to` | Only groups starting in this time range (ISO 8601) |
 | `timeOfDay` | `morning` (before 12:00), `afternoon` (12:00 to 16:59), or `evening` (17:00 and later), by start time in UConn local time |
@@ -161,21 +170,31 @@ These match `GroupFilters` in `src/types/groupDiscovery.ts` and the rules in `sr
 - **`mine=true`:** my current groups, including `cancelled` and `expired` ones, so members can still see what happened.
 - **Date filter uses `from` and `to`, not a date.** The browser computes the start and end of the UConn local day and sends them as UTC times. This avoids timezone mistakes on the server.
 - **Limit:** at most 100 results. Pagination can be added later.
+- **Invalid values** (a bad location id, a non-ISO time, `to` not after `from`, an unknown `timeOfDay`, `hasSpots` or `mine` other than `true`/`false`, a repeated parameter) return `400 validation_error` with `fields`. Unknown parameters are ignored.
+- **Errors:** `401 unauthenticated`, `403 profile_required` when the student has no profile, `503 database_unavailable` without database details.
+- **Caching:** `Cache-Control: no-store`, because responses depend on the viewer.
 
-`200`: array of group objects.
+`200`: array of group objects, without `members`.
 
 ### GET /api/groups/:id
+
+**Implemented** in `server/src/groups.ts` and `server/src/app.ts` (2026-12-01). Tests: `npm run test:group-api`.
 
 | Situation | Response |
 |---|---|
 | Upcoming group | `200` with the group, for any student with a profile |
 | Cancelled or expired, viewer is a current member | `200` with the group and its status |
 | Cancelled or expired, viewer is not a current member (including former members) | `404 not_found` |
-| Group does not exist | `404 not_found` |
+| Group does not exist, or the id is not a UUID | `404 not_found` |
 
 Returning `404` instead of `403` avoids confirming that a hidden group exists (`mvp.md`, Privacy acceptance check).
 
+- **Roster:** members, including the organizer, get `members` from the `group_roster()` database function: display names and organizer flags only, organizer first. Non-members get no `members` field.
+- **Errors and caching:** the same as `GET /api/groups` (`401`, `403 profile_required`, `503`, `Cache-Control: no-store`).
+
 ### POST /api/groups
+
+**Implemented** in `server/src/groups.ts` and `server/src/app.ts` (2026-12-02), using the `create_study_group` database function. Tests: `npm run test:group-api`.
 
 Body:
 
@@ -194,15 +213,21 @@ Body:
 The API creates the group and the organizer's membership in one transaction. If either insert fails, neither is saved. `201` with the group.
 
 - **The organizer comes from the verified token,** never from the request body.
+- **Unknown fields are rejected** with `400 validation_error`, for example `organizerId` or `status`. Field messages match the frontend form (`validateGroupInput` in `src/services/localGroupStore.ts`).
+- **The database checks again:** an inactive or unknown location returns `400` with `fields.locationId`, and a past start time returns `400` with `fields.startsAt`, even if the API checks were skipped.
+- **Errors:** `401 unauthenticated`, `403 profile_required`, `503 database_unavailable` without details. Not cached (`no-store`).
 - **Not in the MVP:** the room booking status (`roomStatus` in `docs/ideas/room-locations.md`) stays a stretch goal.
 
 ### PATCH /api/groups/:id
 
-Only fields that are sent change. **Editable fields:** `title`, `course`, `description`, `capacity`, `markerType`. **Meeting time and building are fixed** after creation (`docs/features/group-organizer-management.md`). To change them, the organizer cancels and creates a new group.
+**Implemented** (2026-12-02), using the `update_study_group` database function. Tests: `npm run test:group-api`.
+
+Only fields that are sent change. **Editable fields:** `title`, `course`, `description`, `capacity`, `markerType`. **Meeting time, building, and room spot are fixed** after creation (`docs/features/group-organizer-management.md`). To change them, the organizer cancels and creates a new group.
 
 - Organizer only, otherwise `403 forbidden`.
 - Cancelled: `409 group_cancelled`. Expired: `409 group_expired`.
-- Sending `startsAt`, `endsAt`, or `locationId` returns `400 validation_error`, with each field marked "cannot be changed after creation".
+- A group hidden from the viewer (cancelled or expired, and not a member), a missing group, or a malformed id: `404 not_found`.
+- Sending `startsAt`, `endsAt`, `locationId`, or `roomSpot` returns `400 validation_error`, with each field marked "cannot be changed after creation". Unknown fields and an empty body also return `400`.
 - Capacity cannot drop below the current member count, checked under the group row lock: `409 capacity_below_members`.
 - The same field rules as create apply to the edited fields.
 
@@ -210,14 +235,19 @@ Only fields that are sent change. **Editable fields:** `title`, `course`, `descr
 
 ### POST /api/groups/:id/cancel
 
+**Implemented** (2026-12-02), using the `cancel_study_group` database function. No request body is needed. Tests: `npm run test:group-api`.
+
 | Situation | Response |
 |---|---|
+| Missing, hidden from the viewer, or malformed id | `404 not_found` |
 | Not the organizer | `403 forbidden` |
 | Already cancelled | `409 group_cancelled` |
 | Expired (start time has passed) | `409 group_expired` |
 | Success | `200` with the group, status `cancelled` |
 
 Only upcoming meetings can be cancelled. The group then disappears from discovery and the map, and current members, including the organizer, can still open it and see Cancelled.
+
+**Edit and cancel share** the create endpoint's `401`, `403 profile_required`, `503`, and `no-store` behavior. Database rule errors keep their readable message, for example "Capacity cannot be lower than the 3 current members."
 
 ### POST /api/groups/:id/join
 
@@ -258,13 +288,14 @@ Checks happen in one locked transaction (see `ARCHITECTURE.md`, section 4), in t
 | 403 | `profile_required` | Profile not completed yet |
 | 403 | `forbidden` | Signed in but not allowed, such as editing someone else's group |
 | 404 | `not_found` | Route, group, or location does not exist, or the group is hidden from this viewer (route case already implemented) |
-| 404 | `profile_missing` | `GET /api/me/profile` before the profile exists |
+| 404 | `profile_missing` | `GET /api/profile` before the profile exists |
 | 409 | `group_full` | No spots left |
 | 409 | `group_expired` | Join, leave, edit, or cancel at or after the start time |
 | 409 | `group_cancelled` | Any change to a cancelled group |
 | 409 | `organizer_cannot_leave` | Organizer tries to leave |
 | 409 | `capacity_below_members` | Edit capacity below the member count |
 | 500 | `internal_error` | Unexpected server error (already implemented) |
+| 503 | `database_unavailable` | The database is not configured or a query failed (implemented for profiles and locations) |
 
 **Why 409:** the request is valid, but the group's current state does not allow it. The frontend should reload the group and show the message.
 

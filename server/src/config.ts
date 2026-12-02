@@ -1,6 +1,10 @@
 export interface ServerConfig {
   port: number
   clientOrigin: string
+  supabaseUrl?: string
+  supabasePublicKey?: string
+  databaseUrl?: string
+  databaseCaFile?: string
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
@@ -11,5 +15,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): ServerConfig {
   return {
     port,
     clientOrigin: env.CLIENT_ORIGIN ?? 'http://localhost:5173',
+    supabaseUrl: env.SUPABASE_URL?.trim() || undefined,
+    supabasePublicKey: env.SUPABASE_ANON_KEY?.trim() || undefined,
+    databaseUrl: env.DATABASE_URL?.trim() || undefined,
+    databaseCaFile: env.DATABASE_SSL_CA_FILE?.trim() || undefined,
   }
 }
