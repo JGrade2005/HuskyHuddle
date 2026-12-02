@@ -11,3 +11,7 @@ dist/
 # Machine-specific files
 .DS_Store
 Thumbs.db
+
+# Cloudflare Wrangler local state and local Worker secrets
+.wrangler/
+.dev.vars*

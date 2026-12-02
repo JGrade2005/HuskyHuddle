@@ -14,6 +14,7 @@
     "dev:server": "npm run dev -w server",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "preview:worker": "npm run build && wrangler dev",
     "typecheck:server": "npm run typecheck -w server",
     "test:groups": "node --test tests/group-discovery-membership.test.mjs",
     "test:auth": "node --test tests/authentication.test.mjs tests/authentication-ux.test.mjs",
@@ -46,6 +47,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "supabase": "^3.5.0",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "wrangler": "4.170.0"
   }
 }

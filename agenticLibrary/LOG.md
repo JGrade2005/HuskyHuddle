@@ -2,6 +2,14 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-02: Express API on Cloudflare Workers
+
+**By:** JGrade, branch `feature/cloudflare-api`
+
+- One Cloudflare Worker now serves the React build and the Express API (`/api/*`). Express runs unchanged through Cloudflare's `httpServerHandler`.
+- The database connects through Hyperdrive. The connection, dashboard build settings, and Supabase redirect URLs are still to set up: `docs/deployment/CLOUDFLARE.md`.
+- `npm run preview:worker` runs the Worker locally against the local Supabase stack.
+
 ## 2026-12-02: Creating, editing, and cancelling groups through the API (Task 3, PR 3)
 
 **By:** zhaoh-li, branch `feature/group-write-endpoints`
