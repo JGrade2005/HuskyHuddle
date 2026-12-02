@@ -228,3 +228,30 @@ Member C's Cloudflare UI port also edits `DiscoverGroupsPage`, `CreateGroupForm`
 
 - `npm run check`, `npm run build`, `npm run typecheck:server`, every `npm run test:*` suite, and `npm run db:test` pass.
 - Browser check of both `local` and `api` modes is listed in the PR checklist before opening the pull request.
+
+## 2026-12-01: Allow the local Supabase stack in development sign-in
+
+**Branch:** `feature/group-endpoints`  
+**Changed:** `src/auth/supabaseClient.ts` (Xin Sun), `tests/authentication.test.mjs` (Xin Sun), `.env.example`
+
+### Problem
+
+`getSupabaseClient()` only accepted `https://<ref>.supabase.co`, the shared hosted project. With the local Supabase stack that `README.md` documents for development (`npm run db:start`, `http://127.0.0.1:55321`), the browser stopped with "VITE_SUPABASE_URL must point to the shared hosted Supabase project."
+
+Pointing sign-in at the hosted project while the API uses the local database does not work either. Hosted account ids do not exist in the local `auth.users` table, so profile saves fail on the `profiles` foreign key. It would also mean developing against production accounts.
+
+### Change
+
+- New `isAllowedSupabaseUrl(url, development)`:
+  - `https://<ref>.supabase.co` is always allowed.
+  - `http://127.0.0.1:<port>` or `http://localhost:<port>` is allowed **only in development** (`import.meta.env.DEV`, which is true for `npm run dev` and false for every production build).
+  - Anything else is rejected, including other hosts, paths, and plain `http` for `supabase.co`.
+- The development error message now mentions both accepted forms.
+- `.env.example` explains the local option and that the frontend, server, and database must use the same stack.
+- One new test in `tests/authentication.test.mjs` covers allowed and rejected URLs in both modes.
+
+**Production behavior is unchanged:** production builds still require the hosted project.
+
+### For Xin to confirm
+
+The original rule may have been intentional. If the team prefers everyone to develop against the hosted project, the server's `DATABASE_URL` and `SUPABASE_URL` must point there too, and the local stack in `README.md` would no longer be the development setup. One of the two should be documented as the standard.

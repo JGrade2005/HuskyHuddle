@@ -3,6 +3,13 @@ import { readRoute } from '../routing/routes.ts'
 
 let client: SupabaseClient | undefined
 
+// Production builds must use the shared hosted project. Development (`npm run dev`) may also
+// use the local Supabase stack from `npm run db:start`, which runs on a loopback address.
+export function isAllowedSupabaseUrl(url: string, development: boolean): boolean {
+  if (/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url)) return true
+  return development && /^http:\/\/(127\.0\.0\.1|localhost):\d{1,5}\/?$/.test(url)
+}
+
 export function getSupabaseClient(): SupabaseClient {
   if (client) return client
   const url = import.meta.env.VITE_SUPABASE_URL?.trim()
@@ -12,8 +19,12 @@ export function getSupabaseClient(): SupabaseClient {
       'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local, then restart Vite.',
     )
   }
-  if (!/^https:\/\/[^/]+\.supabase\.co\/?$/.test(url)) {
-    throw new Error('VITE_SUPABASE_URL must point to the shared hosted Supabase project.')
+  if (!isAllowedSupabaseUrl(url, import.meta.env.DEV)) {
+    throw new Error(
+      import.meta.env.DEV
+        ? 'VITE_SUPABASE_URL must be the shared hosted project or the local Supabase stack (http://127.0.0.1:<port>).'
+        : 'VITE_SUPABASE_URL must point to the shared hosted Supabase project.',
+    )
   }
   client = createClient(url, key, {
     auth: {
