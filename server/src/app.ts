@@ -107,6 +107,27 @@ export function createApp(
     }
   })
 
+  app.get('/api/groups/:id', async (req, res) => {
+    try {
+      const groups = options.groups
+      if (!groups) throw new Error('Group repository unavailable.')
+      const viewerId: string = res.locals.auth.userId
+      if (!(await groups.hasProfile(viewerId))) {
+        sendError(res, 403, 'profile_required', 'Complete your profile first.')
+        return
+      }
+      const group = await groups.get(viewerId, req.params.id)
+      if (!group) {
+        // Same answer for missing and hidden groups, so hidden groups are not confirmed to exist.
+        sendError(res, 404, 'not_found', 'This group does not exist.')
+        return
+      }
+      res.json(group)
+    } catch {
+      groupsUnavailable(res)
+    }
+  })
+
   app.use('/api/profile', (_req, res, next) => {
     res.set('Cache-Control', 'no-store')
     if (!options.profiles) {

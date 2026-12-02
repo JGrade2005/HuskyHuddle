@@ -291,3 +291,174 @@ test('repository lists groups by the MVP visibility rules and filters (local dat
     await pool.end()
   }
 })
+
+// GET /api/groups/:id route tests (no database) ------------------------------------
+
+const GROUP_PATH = `/api/groups/${sampleGroup.id}`
+
+test('GET /api/groups/:id requires a valid token and a profile', async () => {
+  await withApi({ hasProfile: mustNotRun, get: mustNotRun }, async (request) => {
+    assert.equal((await request(GROUP_PATH, '')).status, 401)
+    assert.equal((await request(GROUP_PATH, 'invalid')).status, 401)
+  })
+  await withApi({ hasProfile: async () => false, get: mustNotRun }, async (request) => {
+    const response = await request(GROUP_PATH)
+    assert.equal(response.status, 403)
+    assert.equal((await response.json()).error.code, 'profile_required')
+  })
+})
+
+test('GET /api/groups/:id returns the group for the verified viewer, uncached', async () => {
+  const calls = []
+  const withRoster = {
+    ...sampleGroup,
+    members: [
+      { displayName: 'Alex', isOrganizer: true },
+      { displayName: 'Sam', isOrganizer: false },
+    ],
+  }
+  await withApi(
+    {
+      hasProfile: async () => true,
+      get: async (viewer, id) => {
+        calls.push([viewer, id])
+        return withRoster
+      },
+    },
+    async (request) => {
+      const response = await request(GROUP_PATH)
+      assert.equal(response.status, 200)
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await response.json(), withRoster)
+    },
+  )
+  assert.deepEqual(calls, [['a', sampleGroup.id]])
+})
+
+test('GET /api/groups/:id answers missing and hidden groups with the same 404', async () => {
+  await withApi({ hasProfile: async () => true, get: async () => null }, async (request) => {
+    for (const path of [GROUP_PATH, '/api/groups/not-a-uuid']) {
+      const response = await request(path)
+      assert.equal(response.status, 404)
+      assert.deepEqual(await response.json(), {
+        error: { code: 'not_found', message: 'This group does not exist.' },
+      })
+    }
+  })
+})
+
+test('GET /api/groups/:id returns database_unavailable without details', async () => {
+  await withApi(
+    {
+      hasProfile: async () => true,
+      get: async () => {
+        throw new Error('password=hunter2')
+      },
+    },
+    async (request) => {
+      const response = await request(GROUP_PATH)
+      assert.equal(response.status, 503)
+      assert.equal((await response.text()).includes('hunter2'), false)
+    },
+  )
+})
+
+test('repository get rejects malformed ids without querying the database', async () => {
+  const groups = createGroupRepository({ query: mustNotRun })
+  for (const id of ['not-a-uuid', '', "a0000000-0000-4000-8000-00000000000'; drop"])
+    assert.equal(await groups.get(USERS.member, id), null)
+})
+
+test('repository get applies visibility and member-only rosters (local database)', {
+  skip: !process.env.DATABASE_URL && 'set DATABASE_URL (server/.env) to run',
+}, async () => {
+  const pool = createDatabasePool(process.env.DATABASE_URL)
+  const client = await pool.connect()
+  try {
+    await client.query('begin')
+    await seedFixtures(client)
+    const groups = createGroupRepository(client)
+
+    // Upcoming: any student sees it; only members get the roster.
+    const asOutsider = await groups.get(USERS.outsider, GROUPS.evening)
+    assert.equal(asOutsider.status, 'upcoming')
+    assert.deepEqual(asOutsider.viewer, { isMember: false, isOrganizer: false })
+    assert.equal('members' in asOutsider, false)
+
+    const asOrganizer = await groups.get(USERS.organizer, GROUPS.evening)
+    assert.deepEqual(asOrganizer.viewer, { isMember: true, isOrganizer: true })
+    assert.deepEqual(asOrganizer.members, [
+      { displayName: 'ZZ Organizer', isOrganizer: true },
+      { displayName: 'ZZ Member', isOrganizer: false },
+    ])
+
+    // Cancelled and expired: current members only. Others get null (404).
+    for (const [id, status] of [
+      [GROUPS.cancelled, 'cancelled'],
+      [GROUPS.expired, 'expired'],
+    ]) {
+      const asMember = await groups.get(USERS.member, id)
+      assert.equal(asMember.status, status)
+      assert.equal(asMember.members.length, 2)
+      assert.equal(await groups.get(USERS.outsider, id), null)
+    }
+
+    // A former member is treated like any non-member.
+    await client.query('delete from public.memberships where group_id = $1 and profile_id = $2', [
+      GROUPS.cancelled,
+      USERS.member,
+    ])
+    assert.equal(await groups.get(USERS.member, GROUPS.cancelled), null)
+
+    // Unknown group.
+    assert.equal(await groups.get(USERS.member, 'dddddddd-0000-4000-8000-000000000000'), null)
+
+    // No emails or account ids, including in the roster.
+    const text = JSON.stringify(asOrganizer)
+    for (const secret of [...Object.values(USERS), '@uconn.edu'])
+      assert.equal(text.includes(secret), false, `response must not contain ${secret}`)
+  } finally {
+    await client.query('rollback')
+    client.release()
+    await pool.end()
+  }
+})
+
+test('repository get falls back to the non-member view if the viewer just left', async () => {
+  const row = (status) => ({
+    id: sampleGroup.id,
+    marker_type: 'exam',
+    title: 'Review',
+    course: 'CSE 2050',
+    description: '',
+    location_id: 'student-union',
+    location_name: 'Student Union',
+    room_spot: null,
+    starts_at: new Date('2026-12-03T23:00:00Z'),
+    ends_at: new Date('2026-12-04T01:00:00Z'),
+    capacity: 4,
+    member_count: 2,
+    open_spots: 2,
+    api_status: status,
+    organizer_name: 'Alex',
+    is_organizer: false,
+    is_member: true,
+  })
+  const leftDuringRequest = (status) => ({
+    query: async (sql) => {
+      if (sql.includes('group_roster'))
+        throw Object.assign(new Error('not_found'), { code: 'P0001' })
+      return { rows: [row(status)] }
+    },
+  })
+  const upcoming = await createGroupRepository(leftDuringRequest('upcoming')).get(
+    USERS.member,
+    sampleGroup.id,
+  )
+  assert.deepEqual(upcoming.viewer, { isMember: false, isOrganizer: false })
+  assert.equal('members' in upcoming, false)
+  assert.equal(
+    await createGroupRepository(leftDuringRequest('cancelled')).get(USERS.member, sampleGroup.id),
+    null,
+  )
+})

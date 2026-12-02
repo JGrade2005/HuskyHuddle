@@ -33,12 +33,18 @@ export interface GroupResponse {
   status: 'upcoming' | 'cancelled' | 'expired'
   organizer: { displayName: string }
   viewer: { isMember: boolean; isOrganizer: boolean }
+  // Only on GET /api/groups/:id, and only when the viewer is a current member.
+  members?: { displayName: string; isOrganizer: boolean }[]
 }
 
 export interface GroupRepository {
   hasProfile: (viewerId: string) => Promise<boolean>
   list: (viewerId: string, filters: GroupFilters) => Promise<GroupResponse[]>
+  // Returns null when the group does not exist or is hidden from this viewer.
+  get: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export class GroupValidationError extends Error {
   fields: Record<string, string>
@@ -220,5 +226,49 @@ export function createGroupRepository(db: Queryable): GroupRepository {
       )
       return result.rows.map(fromRow)
     },
+
+    async get(viewerId, groupId) {
+      // A malformed id cannot match a group. Checking first avoids a database cast error.
+      if (!UUID.test(groupId)) return null
+      const result = await db.query<GroupRow>(`${SELECT_GROUPS} where s.id = $2`, [
+        viewerId,
+        groupId,
+      ])
+      const row = result.rows[0]
+      if (!row) return null
+      // Cancelled and expired groups are visible to current members only (mvp.md, Visibility).
+      // Everyone else, including former members, gets the same answer as a missing group.
+      if (row.api_status !== 'upcoming' && !row.is_member) return null
+      const group = fromRow(row)
+      if (!row.is_member) return group
+
+      try {
+        // group_roster checks membership again and returns display names only.
+        const roster = await db.query<{ display_name: string; is_organizer: boolean }>(
+          'select display_name, is_organizer from public.group_roster($1, $2)',
+          [viewerId, groupId],
+        )
+        group.members = roster.rows.map((member) => ({
+          displayName: member.display_name,
+          isOrganizer: member.is_organizer,
+        }))
+        return group
+      } catch (error) {
+        // The viewer left between the two queries: answer as a non-member would see it.
+        if (isNotFound(error)) {
+          if (group.status !== 'upcoming') return null
+          group.viewer = { ...group.viewer, isMember: false }
+          return group
+        }
+        throw error
+      }
+    },
   }
+}
+
+// Database functions raise SQLSTATE P0001 with the API error code as the message.
+function isNotFound(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const { code, message } = error as { code?: unknown; message?: unknown }
+  return code === 'P0001' && message === 'not_found'
 }
