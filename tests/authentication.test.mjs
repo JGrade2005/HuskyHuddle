@@ -4,6 +4,7 @@ import test from 'node:test'
 import { createApp } from '../server/src/app.ts'
 import { createTokenVerifier } from '../server/src/auth.ts'
 import { createAuthAdapter, eligibleSession, profileDraft } from '../src/auth/authAdapter.ts'
+import { isAllowedSupabaseUrl } from '../src/auth/supabaseClient.ts'
 import { readRoute } from '../src/routing/routes.ts'
 
 const user = {
@@ -351,5 +352,25 @@ test('server verifier uses Auth getUser and rejects upstream invalid-token respo
     assert.equal(requests[0].authorization, 'Bearer invalid-token')
   } finally {
     globalThis.fetch = previousFetch
+  }
+})
+
+test('Supabase URL: hosted project always allowed, local stack only in development', () => {
+  for (const development of [true, false]) {
+    assert.equal(isAllowedSupabaseUrl('https://abcd1234.supabase.co', development), true)
+    assert.equal(isAllowedSupabaseUrl('https://abcd1234.supabase.co/', development), true)
+  }
+  for (const local of ['http://127.0.0.1:55321', 'http://localhost:55321/']) {
+    assert.equal(isAllowedSupabaseUrl(local, true), true)
+    assert.equal(isAllowedSupabaseUrl(local, false), false)
+  }
+  for (const rejected of [
+    'http://abcd1234.supabase.co',
+    'https://supabase.co.evil.example',
+    'http://192.168.1.5:55321',
+    'http://127.0.0.1:55321/rest/v1',
+    'https://127.0.0.1:55321',
+  ]) {
+    assert.equal(isAllowedSupabaseUrl(rejected, true), false)
   }
 })

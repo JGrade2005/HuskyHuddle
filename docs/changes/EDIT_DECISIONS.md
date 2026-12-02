@@ -181,3 +181,77 @@ Phase 2 added 24 tests in `tests/group-discovery-membership.test.mjs`, run with 
 ### Note for test authors
 
 When new test files are added, either add them to the `test:groups` script or add a general `test` script (for example `node --test tests/`) and switch CI to it.
+
+## 2026-12-01: Campus locations from the API (Task 3, PR 1)
+
+**Branch:** `feature/group-endpoints`  
+**Trello card:** Task 3, "Group endpoints" (Locations Endpoint)  
+**Status:** In progress on the branch, not yet pushed or reviewed
+
+### Why
+
+The frontend hard-coded six buildings in `STUDY_LOCATIONS` and `LOCATION_COORDINATES`. The database supports two, Homer Babbidge Library and the Student Union (decided 2026-12-01 in `docs/design/LOCATIONS.md`). Once groups go through the API, choosing any of the other four would fail. The location list now comes from one place, `GET /api/locations`.
+
+### The `VITE_GROUPS_SOURCE` switch
+
+Groups still live in browser storage until the group endpoints land (Task 3 PR 4, plus join and leave from Task 4). Saved demo groups use buildings the database does not have, so switching every screen to two buildings now would break local demo data.
+
+- `VITE_GROUPS_SOURCE=local` (default): the built-in six-building list, exactly as before.
+- `VITE_GROUPS_SOURCE=api`: locations from `GET /api/locations`.
+- Groups move behind the same switch in PR 4. The team then changes the default to `api`.
+
+**Nothing changes for anyone who does not set the switch.**
+
+### Edits to teammates' files
+
+All four files were written by Xin Sun. My earlier commits only touched `CampusMap` and `CreateGroupForm` for Biome formatting and `type="button"` fixes. The changes below only replace where the location list comes from; layout, styling, and other behavior are unchanged.
+
+| File | Change |
+|---|---|
+| `src/components/groups/GroupLocation.tsx` | Coordinates come from `useLocations()` instead of `LOCATION_COORDINATES`. A building missing from the current list shows its name without a map link instead of crashing. The `location` prop type widened from `StudyLocation` to `string`. |
+| `src/components/CampusMap.tsx` | Map pins and the location buttons come from `useLocations()`. Panning to the selected building uses the loaded coordinates. Adds a loading hint and an error notice with Retry. |
+| `src/components/CreateGroupForm.tsx` | The building dropdown and its validation use `useLocations()`. A new group defaults to the first listed building. While locations load, the dropdown shows "Loading locations…" and submit is disabled. On an error, a notice with Retry appears and submit stays disabled. When editing, the group's own building stays valid even if it is not in the list, because the building cannot change after creation. |
+| `src/pages/DiscoverGroupsPage.tsx` | Both location filter dropdowns use `useLocations()`. |
+
+### Left unchanged on purpose
+
+- `src/services/groupDiscovery.ts`: the browser-local group store keeps the full built-in list until PR 4.
+- `src/services/studyGroups.ts` and `src/pages/HomePage.tsx`: the earlier prototype, no longer mounted by the app.
+- `locationLabel()`: still shows "Susan V. Herbst Hall (formerly Oak Hall)".
+- `STUDY_LOCATIONS` and `LOCATION_COORDINATES` stay exported for the local store and the old prototype.
+
+### Coordination
+
+Member C's Cloudflare UI port also edits `DiscoverGroupsPage`, `CreateGroupForm`, and the map. As of the 2026-12-01 23:18 fetch, none of that work was on GitHub, and Member C said they were done. This change went ahead first. If their UI work is pushed later, whoever merges second resolves the overlap. The location changes above are small and limited to where the list comes from, so a rebase should be straightforward.
+
+### Verification
+
+- `npm run check`, `npm run build`, `npm run typecheck:server`, every `npm run test:*` suite, and `npm run db:test` pass.
+- Browser check of both `local` and `api` modes is listed in the PR checklist before opening the pull request.
+
+## 2026-12-01: Allow the local Supabase stack in development sign-in
+
+**Branch:** `feature/group-endpoints`  
+**Changed:** `src/auth/supabaseClient.ts` (Xin Sun), `tests/authentication.test.mjs` (Xin Sun), `.env.example`
+
+### Problem
+
+`getSupabaseClient()` only accepted `https://<ref>.supabase.co`, the shared hosted project. With the local Supabase stack that `README.md` documents for development (`npm run db:start`, `http://127.0.0.1:55321`), the browser stopped with "VITE_SUPABASE_URL must point to the shared hosted Supabase project."
+
+Pointing sign-in at the hosted project while the API uses the local database does not work either. Hosted account ids do not exist in the local `auth.users` table, so profile saves fail on the `profiles` foreign key. It would also mean developing against production accounts.
+
+### Change
+
+- New `isAllowedSupabaseUrl(url, development)`:
+  - `https://<ref>.supabase.co` is always allowed.
+  - `http://127.0.0.1:<port>` or `http://localhost:<port>` is allowed **only in development** (`import.meta.env.DEV`, which is true for `npm run dev` and false for every production build).
+  - Anything else is rejected, including other hosts, paths, and plain `http` for `supabase.co`.
+- The development error message now mentions both accepted forms.
+- `.env.example` explains the local option and that the frontend, server, and database must use the same stack.
+- One new test in `tests/authentication.test.mjs` covers allowed and rejected URLs in both modes.
+
+**Production behavior is unchanged:** production builds still require the hosted project.
+
+### For Xin to confirm
+
+The original rule may have been intentional. If the team prefers everyone to develop against the hosted project, the server's `DATABASE_URL` and `SUPABASE_URL` must point there too, and the local stack in `README.md` would no longer be the development setup. One of the two should be documented as the standard.

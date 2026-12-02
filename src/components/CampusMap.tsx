@@ -1,12 +1,11 @@
 import L from 'leaflet'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
-import { LOCATION_COORDINATES } from '../services/locations'
+import { useLocations } from '../hooks/useLocations'
 import { markerMarkup } from '../services/markerPresentation'
 import type { GroupView } from '../types/groupDiscovery'
 import { MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
-import type { StudyGroup, StudyLocation } from '../types/studyGroup'
-import { STUDY_LOCATIONS } from '../types/studyGroup'
+import type { StudyGroup } from '../types/studyGroup'
 import { locationLabel } from './groups/GroupLocation'
 import MapPinIcon from './MapPinIcon'
 
@@ -28,10 +27,11 @@ export default function CampusMap({
   const container = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const [tileError, setTileError] = useState(false)
+  const places = useLocations()
 
   const spots = useMemo(
     () =>
-      STUDY_LOCATIONS.map((name) => {
+      places.locations.map(({ name, latitude, longitude }) => {
         const meetings = groups.filter(
           (group) =>
             group.location === name &&
@@ -52,6 +52,7 @@ export default function CampusMap({
         return {
           type: markerTypeOrDefault(nextMeeting?.markerType),
           name,
+          position: [latitude, longitude] as [number, number],
           seats,
           count: meetings.length,
           own: meetings.some((group) => 'viewer' in group && group.viewer.isOrganizer),
@@ -65,7 +66,7 @@ export default function CampusMap({
               : '',
         }
       }),
-    [groups, now],
+    [places.locations, groups, now],
   )
 
   useEffect(() => {
@@ -108,7 +109,7 @@ export default function CampusMap({
       })
       const tooltip = document.createElement('span')
       tooltip.textContent = label
-      const marker = L.marker(LOCATION_COORDINATES[spot.name], {
+      const marker = L.marker(spot.position, {
         icon,
         title: label,
         alt: label,
@@ -129,11 +130,10 @@ export default function CampusMap({
     }
   }, [spots, selectedLocation, onSelectLocation])
 
+  const selectedPlace = places.byName(selectedLocation)
   useEffect(() => {
-    if (selectedLocation && selectedLocation in LOCATION_COORDINATES) {
-      map.current?.panTo(LOCATION_COORDINATES[selectedLocation as StudyLocation])
-    }
-  }, [selectedLocation])
+    if (selectedPlace) map.current?.panTo([selectedPlace.latitude, selectedPlace.longitude])
+  }, [selectedPlace])
 
   function resetMap() {
     onSelectLocation('')
@@ -152,6 +152,19 @@ export default function CampusMap({
       {tileError && (
         <p className="hh-notice hh-map-tile-error" role="status">
           Map tiles could not load. You can still choose locations below and browse groups.
+        </p>
+      )}
+      {places.error && (
+        <p className="hh-notice hh-map-tile-error" role="alert">
+          {places.error}{' '}
+          <button type="button" className="hh-text-button" onClick={() => void places.retry()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {places.loading && (
+        <p className="hh-hint" role="status">
+          Loading campus locations…
         </p>
       )}
       <div

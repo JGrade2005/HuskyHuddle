@@ -1,13 +1,23 @@
-import { LOCATION_COORDINATES } from '../../services/locations'
-import type { StudyLocation } from '../../types/studyGroup'
+import { useLocations } from '../../hooks/useLocations'
 import MapPinIcon from '../MapPinIcon'
 
 export function locationLabel(location: string) {
   return location === 'Oak Hall' ? 'Susan V. Herbst Hall (formerly Oak Hall)' : location
 }
 
-export default function GroupLocation({ location }: { location: StudyLocation }) {
-  const [latitude, longitude] = LOCATION_COORDINATES[location]
+export default function GroupLocation({ location }: { location: string }) {
+  const place = useLocations().byName(location)
+  // A building missing from the current list (for example a browser-local group while
+  // locations come from the API) shows its name without a map link instead of failing.
+  if (!place) {
+    return (
+      <span className="hh-group-location">
+        <MapPinIcon />
+        {locationLabel(location)}
+      </span>
+    )
+  }
+  const { latitude, longitude } = place
   return (
     <a
       className="hh-group-location"
