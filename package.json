@@ -19,6 +19,7 @@
     "test:auth": "node --test tests/authentication.test.mjs tests/authentication-ux.test.mjs",
     "test:database": "node --test tests/database-configuration.test.mjs",
     "test:profiles": "node --test tests/profiles.test.mjs",
+    "test:locations": "node --env-file-if-exists=server/.env --test tests/locations.test.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:status": "supabase status",

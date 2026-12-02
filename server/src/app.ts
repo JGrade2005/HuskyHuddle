@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express'
 import express from 'express'
 import { createTokenVerifier, requireAuth, type TokenVerifier } from './auth.ts'
 import { sendError } from './errors.ts'
+import type { LocationRepository } from './locations.ts'
 import { type ProfileRepository, ProfileValidationError, validateProfilePatch } from './profiles.ts'
 
 export function createApp(
@@ -9,6 +10,7 @@ export function createApp(
     verifyToken?: TokenVerifier
     clientOrigin?: string
     profiles?: ProfileRepository
+    locations?: LocationRepository
   } = {},
 ) {
   const app = express()
@@ -37,6 +39,25 @@ export function createApp(
 
   app.get('/api/auth/session', (_req, res) => {
     res.json({ authenticated: true })
+  })
+
+  app.get('/api/locations', async (_req, res) => {
+    try {
+      const locations = options.locations
+      if (!locations) throw new Error('Location repository unavailable.')
+      const list = await locations.list()
+      // Locations rarely change. Private because the response needs a signed-in student.
+      res.set('Cache-Control', 'private, max-age=300')
+      res.json(list)
+    } catch {
+      // Never forward database error text, which can include connection details.
+      sendError(
+        res,
+        503,
+        'database_unavailable',
+        'Campus locations are temporarily unavailable. Please try again.',
+      )
+    }
   })
 
   app.use('/api/profile', (_req, res, next) => {
