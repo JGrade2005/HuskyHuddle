@@ -2,6 +2,17 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-01: Campus locations from the API (Task 3, PR 1)
+
+**By:** zhaoh-li, branch `feature/group-endpoints`
+
+- **`GET /api/locations`** returns active study locations from the database, sorted by name (`server/src/locations.ts`). It requires sign-in, returns `503 database_unavailable` without database details on failure, and is cached privately for five minutes.
+- **Frontend:** a `CampusLocation` type, a location service that validates API responses, and a `useLocations` hook that loads the list once per session.
+- **`VITE_GROUPS_SOURCE` switch:** `local` (default) keeps the built-in six-building list while groups live in browser storage; `api` loads the two database locations. Groups move behind the same switch in Task 3 PR 4.
+- **Components** (`GroupLocation`, `CampusMap`, `CreateGroupForm`, `DiscoverGroupsPage`) read locations from the hook, with loading and Retry states. An unknown building shows its name without a map link instead of crashing. Details in `docs/changes/EDIT_DECISIONS.md`.
+- **Tests:** 13 in `tests/locations.test.mjs` (route, repository, local database, service, loader), now run in CI. The database test is skipped when `DATABASE_URL` is not set.
+- **Docs:** `API.md` Locations section and the `database_unavailable` error code.
+
 ## 2026-12-01: Supabase schema, permissions, and seed data
 
 **By:** Paul Tran, branch `feature-supabase-schema`

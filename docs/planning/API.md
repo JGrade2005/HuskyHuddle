@@ -90,6 +90,8 @@ These limits match `src/services/accountValidation.ts`.
 
 ### GET /api/locations
 
+**Implemented** in `server/src/locations.ts` and `server/src/app.ts` (2026-12-01). Tests: `npm run test:locations`.
+
 `200`:
 
 ```json
@@ -103,7 +105,12 @@ These limits match `src/services/accountValidation.ts`.
 }]
 ```
 
-Only active locations, as listed in `docs/design/LOCATIONS.md`. The map pins and the create form both use this list. `hoursUrl` may be `null`.
+- **Only active locations,** sorted by name. The MVP has two: Homer Babbidge Library and the Student Union (`docs/design/LOCATIONS.md`).
+- **The map pins, the location filters, and the create form all use this list.** `hoursUrl` may be `null`.
+- **Caching:** `Cache-Control: private, max-age=300`, since locations rarely change.
+- **Errors:** `401 unauthenticated` without a valid token. `503 database_unavailable` when the database is not configured or the query fails. Database error text is never returned.
+
+**Frontend switch, `VITE_GROUPS_SOURCE`:** while groups still live in browser storage, the frontend keeps its built-in six-building list by default (`local`). Setting `VITE_GROUPS_SOURCE=api` makes the frontend load locations from this endpoint (`src/services/locationService.ts`, `src/hooks/useLocations.ts`). Groups move behind the same switch once the group endpoints are connected, and the default then becomes `api`.
 
 ## 5. Groups
 
@@ -265,6 +272,7 @@ Checks happen in one locked transaction (see `ARCHITECTURE.md`, section 4), in t
 | 409 | `organizer_cannot_leave` | Organizer tries to leave |
 | 409 | `capacity_below_members` | Edit capacity below the member count |
 | 500 | `internal_error` | Unexpected server error (already implemented) |
+| 503 | `database_unavailable` | The database is not configured or a query failed (implemented for profiles and locations) |
 
 **Why 409:** the request is valid, but the group's current state does not allow it. The frontend should reload the group and show the message.
 
