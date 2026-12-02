@@ -194,6 +194,8 @@ Returning `404` instead of `403` avoids confirming that a hidden group exists (`
 
 ### POST /api/groups
 
+**Implemented** in `server/src/groups.ts` and `server/src/app.ts` (2026-12-02), using the `create_study_group` database function. Tests: `npm run test:group-api`.
+
 Body:
 
 | Field | Rule |
@@ -211,15 +213,21 @@ Body:
 The API creates the group and the organizer's membership in one transaction. If either insert fails, neither is saved. `201` with the group.
 
 - **The organizer comes from the verified token,** never from the request body.
+- **Unknown fields are rejected** with `400 validation_error`, for example `organizerId` or `status`. Field messages match the frontend form (`validateGroupInput` in `src/services/localGroupStore.ts`).
+- **The database checks again:** an inactive or unknown location returns `400` with `fields.locationId`, and a past start time returns `400` with `fields.startsAt`, even if the API checks were skipped.
+- **Errors:** `401 unauthenticated`, `403 profile_required`, `503 database_unavailable` without details. Not cached (`no-store`).
 - **Not in the MVP:** the room booking status (`roomStatus` in `docs/ideas/room-locations.md`) stays a stretch goal.
 
 ### PATCH /api/groups/:id
 
-Only fields that are sent change. **Editable fields:** `title`, `course`, `description`, `capacity`, `markerType`. **Meeting time and building are fixed** after creation (`docs/features/group-organizer-management.md`). To change them, the organizer cancels and creates a new group.
+**Implemented** (2026-12-02), using the `update_study_group` database function. Tests: `npm run test:group-api`.
+
+Only fields that are sent change. **Editable fields:** `title`, `course`, `description`, `capacity`, `markerType`. **Meeting time, building, and room spot are fixed** after creation (`docs/features/group-organizer-management.md`). To change them, the organizer cancels and creates a new group.
 
 - Organizer only, otherwise `403 forbidden`.
 - Cancelled: `409 group_cancelled`. Expired: `409 group_expired`.
-- Sending `startsAt`, `endsAt`, or `locationId` returns `400 validation_error`, with each field marked "cannot be changed after creation".
+- A group hidden from the viewer (cancelled or expired, and not a member), a missing group, or a malformed id: `404 not_found`.
+- Sending `startsAt`, `endsAt`, `locationId`, or `roomSpot` returns `400 validation_error`, with each field marked "cannot be changed after creation". Unknown fields and an empty body also return `400`.
 - Capacity cannot drop below the current member count, checked under the group row lock: `409 capacity_below_members`.
 - The same field rules as create apply to the edited fields.
 
@@ -227,14 +235,19 @@ Only fields that are sent change. **Editable fields:** `title`, `course`, `descr
 
 ### POST /api/groups/:id/cancel
 
+**Implemented** (2026-12-02), using the `cancel_study_group` database function. No request body is needed. Tests: `npm run test:group-api`.
+
 | Situation | Response |
 |---|---|
+| Missing, hidden from the viewer, or malformed id | `404 not_found` |
 | Not the organizer | `403 forbidden` |
 | Already cancelled | `409 group_cancelled` |
 | Expired (start time has passed) | `409 group_expired` |
 | Success | `200` with the group, status `cancelled` |
 
 Only upcoming meetings can be cancelled. The group then disappears from discovery and the map, and current members, including the organizer, can still open it and see Cancelled.
+
+**Edit and cancel share** the create endpoint's `401`, `403 profile_required`, `503`, and `no-store` behavior. Database rule errors keep their readable message, for example "Capacity cannot be lower than the 3 current members."
 
 ### POST /api/groups/:id/join
 

@@ -42,6 +42,19 @@ export interface GroupRepository {
   list: (viewerId: string, filters: GroupFilters) => Promise<GroupResponse[]>
   // Returns null when the group does not exist or is hidden from this viewer.
   get: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
+  create: (viewerId: string, input: NewGroupInput) => Promise<GroupResponse>
+  // update and cancel return null for a malformed id. Missing or hidden groups raise not_found.
+  update: (viewerId: string, groupId: string, edits: GroupEdits) => Promise<GroupResponse | null>
+  cancel: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
+}
+
+// Fields an organizer can change. Meeting time, building, and spot are fixed after creation.
+export interface GroupEdits {
+  title?: string
+  course?: string
+  description?: string
+  capacity?: number
+  markerType?: MarkerType
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -49,10 +62,25 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export class GroupValidationError extends Error {
   fields: Record<string, string>
 
-  constructor(fields: Record<string, string>) {
-    super('Some filters are invalid.')
+  constructor(fields: Record<string, string>, message = 'Some filters are invalid.') {
+    super(message)
     this.fields = fields
   }
+}
+
+export const MARKER_TYPES = ['quiet', 'talk', 'exam', 'help'] as const
+export type MarkerType = (typeof MARKER_TYPES)[number]
+
+export interface NewGroupInput {
+  markerType: MarkerType
+  title: string
+  course: string
+  description: string
+  locationId: string
+  roomSpot: string | null
+  startsAt: string
+  endsAt: string
+  capacity: number
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -112,6 +140,214 @@ export function parseGroupFilters(query: Record<string, unknown>): GroupFilters 
 
   if (Object.keys(fields).length) throw new GroupValidationError(fields)
   return filters
+}
+
+// Field messages match the frontend's validateGroupInput (src/services/localGroupStore.ts).
+const MESSAGES = {
+  title: 'Enter a group title between 1 and 80 characters.',
+  course: 'Enter a course or subject between 1 and 40 characters.',
+  description: 'Keep the description to 500 characters.',
+  locationId: 'Choose a listed campus location.',
+  roomSpot: 'Keep the spot inside the building to 80 characters.',
+  startsAt: 'Enter a valid meeting start date and time.',
+  startsInPast: 'Choose a start time in the future.',
+  endsAt: 'Enter a valid meeting end date and time.',
+  endsBeforeStart: 'The end time must be after the start time.',
+  capacity: 'Choose a whole-number capacity from 2 to 50, including you.',
+  markerType: 'Choose a listed marker type.',
+}
+
+const CREATE_FIELDS = new Set([
+  'markerType',
+  'title',
+  'course',
+  'description',
+  'locationId',
+  'roomSpot',
+  'startsAt',
+  'endsAt',
+  'capacity',
+])
+
+function requireObject(body: unknown): Record<string, unknown> {
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    throw new GroupValidationError(
+      { body: 'Send a JSON object with the group fields.' },
+      'Some fields are invalid.',
+    )
+  return body as Record<string, unknown>
+}
+
+// Trimmed text between min and max characters, or undefined when invalid.
+function boundedText(value: unknown, min: number, max: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim()
+  return text.length >= min && text.length <= max ? text : undefined
+}
+
+function validCapacity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 2 && value <= 50
+}
+
+function isoTime(value: unknown): number | undefined {
+  if (typeof value !== 'string' || !ISO_TIME.test(value)) return undefined
+  const time = Date.parse(value)
+  return Number.isFinite(time) ? time : undefined
+}
+
+// Validates a POST /api/groups body. The organizer is never taken from the body.
+export function parseCreateGroup(body: unknown, now = Date.now()): NewGroupInput {
+  const input = requireObject(body)
+  const fields: Record<string, string> = {}
+  for (const key of Object.keys(input))
+    if (!CREATE_FIELDS.has(key)) fields[key] = 'This field is not accepted.'
+
+  const title = boundedText(input.title, 1, 80)
+  if (title === undefined) fields.title = MESSAGES.title
+  const course = boundedText(input.course, 1, 40)
+  if (course === undefined) fields.course = MESSAGES.course
+
+  let description = ''
+  if (input.description !== undefined && input.description !== null) {
+    const text = boundedText(input.description, 0, 500)
+    if (text === undefined) fields.description = MESSAGES.description
+    else description = text
+  }
+
+  const locationId =
+    typeof input.locationId === 'string' && SLUG.test(input.locationId)
+      ? input.locationId
+      : undefined
+  if (locationId === undefined) fields.locationId = MESSAGES.locationId
+
+  let roomSpot: string | null = null
+  if (input.roomSpot !== undefined && input.roomSpot !== null && input.roomSpot !== '') {
+    const text = boundedText(input.roomSpot, 0, 80)
+    if (text === undefined) fields.roomSpot = MESSAGES.roomSpot
+    else roomSpot = text || null
+  }
+
+  const starts = isoTime(input.startsAt)
+  if (starts === undefined) fields.startsAt = MESSAGES.startsAt
+  else if (starts <= now) fields.startsAt = MESSAGES.startsInPast
+  const ends = isoTime(input.endsAt)
+  if (ends === undefined) fields.endsAt = MESSAGES.endsAt
+  else if (starts !== undefined && ends <= starts) fields.endsAt = MESSAGES.endsBeforeStart
+
+  if (!validCapacity(input.capacity)) fields.capacity = MESSAGES.capacity
+
+  let markerType: MarkerType = 'quiet'
+  if (input.markerType !== undefined) {
+    if (!MARKER_TYPES.includes(input.markerType as MarkerType))
+      fields.markerType = MESSAGES.markerType
+    else markerType = input.markerType as MarkerType
+  }
+
+  if (Object.keys(fields).length) throw new GroupValidationError(fields, 'Some fields are invalid.')
+  return {
+    markerType,
+    title: title as string,
+    course: course as string,
+    description,
+    locationId: locationId as string,
+    roomSpot,
+    startsAt: new Date(starts as number).toISOString(),
+    endsAt: new Date(ends as number).toISOString(),
+    capacity: input.capacity as number,
+  }
+}
+
+const EDITABLE_FIELDS = new Set(['title', 'course', 'description', 'capacity', 'markerType'])
+const FIXED_FIELDS = new Set(['startsAt', 'endsAt', 'locationId', 'roomSpot'])
+
+// Validates a PATCH /api/groups/:id body. Only the fields that are sent change.
+export function parseGroupEdits(body: unknown): GroupEdits {
+  const input = requireObject(body)
+  const fields: Record<string, string> = {}
+  const edits: GroupEdits = {}
+  for (const key of Object.keys(input)) {
+    if (FIXED_FIELDS.has(key))
+      fields[key] = 'This cannot be changed after creation. Cancel the group and create a new one.'
+    else if (!EDITABLE_FIELDS.has(key)) fields[key] = 'This field is not accepted.'
+  }
+
+  if (input.title !== undefined) {
+    const title = boundedText(input.title, 1, 80)
+    if (title === undefined) fields.title = MESSAGES.title
+    else edits.title = title
+  }
+  if (input.course !== undefined) {
+    const course = boundedText(input.course, 1, 40)
+    if (course === undefined) fields.course = MESSAGES.course
+    else edits.course = course
+  }
+  if (input.description !== undefined) {
+    const description = input.description === null ? '' : boundedText(input.description, 0, 500)
+    if (description === undefined) fields.description = MESSAGES.description
+    else edits.description = description
+  }
+  if (input.capacity !== undefined) {
+    if (!validCapacity(input.capacity)) fields.capacity = MESSAGES.capacity
+    else edits.capacity = input.capacity
+  }
+  if (input.markerType !== undefined) {
+    if (!MARKER_TYPES.includes(input.markerType as MarkerType))
+      fields.markerType = MESSAGES.markerType
+    else edits.markerType = input.markerType as MarkerType
+  }
+
+  if (!Object.keys(fields).length && !Object.keys(edits).length)
+    fields.body = 'Change at least one of title, course, description, capacity, or marker type.'
+  if (Object.keys(fields).length) throw new GroupValidationError(fields, 'Some fields are invalid.')
+  return edits
+}
+
+export interface GroupApiError {
+  status: number
+  code: string
+  message: string
+  fields?: Record<string, string>
+}
+
+// HTTP status for each error code the database functions raise (group_functions migration).
+const DATABASE_ERROR_STATUS: Record<string, number> = {
+  unauthenticated: 401,
+  profile_required: 403,
+  forbidden: 403,
+  not_found: 404,
+  validation_error: 400,
+  group_cancelled: 409,
+  group_expired: 409,
+  group_full: 409,
+  capacity_below_members: 409,
+  organizer_cannot_leave: 409,
+}
+
+// Database validation messages that belong to a specific request field.
+const DATABASE_FIELD_MESSAGES: Record<string, string> = {
+  'Choose a supported campus location.': 'locationId',
+  'The start time must be in the future.': 'startsAt',
+}
+
+// Translates a database error into an API error. Returns null for anything unexpected, which the
+// route reports as 503 without details.
+export function groupErrorResponse(error: unknown): GroupApiError | null {
+  if (!error || typeof error !== 'object') return null
+  const { code, message, detail } = error as { code?: unknown; message?: unknown; detail?: unknown }
+  if (code === 'P0001' && typeof message === 'string' && message in DATABASE_ERROR_STATUS) {
+    const text = typeof detail === 'string' && detail ? detail : 'This request is not allowed.'
+    const field = DATABASE_FIELD_MESSAGES[text]
+    return {
+      status: DATABASE_ERROR_STATUS[message],
+      code: message,
+      message: text,
+      ...(field ? { fields: { [field]: text } } : {}),
+    }
+  }
+  // Check and foreign key violations mean the request broke a table rule.
+  if (code === '23514' || code === '23503')
+    return { status: 400, code: 'validation_error', message: 'Some fields are invalid.' }
+  return null
 }
 
 // Escapes LIKE wildcards so a search for "%" or "_" matches those characters literally.
@@ -175,7 +411,7 @@ function fromRow(row: GroupRow): GroupResponse {
 }
 
 export function createGroupRepository(db: Queryable): GroupRepository {
-  return {
+  const repository: GroupRepository = {
     async hasProfile(viewerId) {
       const result = await db.query('select 1 from public.profiles where id = $1', [viewerId])
       return result.rowCount === 1
@@ -263,7 +499,55 @@ export function createGroupRepository(db: Queryable): GroupRepository {
         throw error
       }
     },
+
+    async create(viewerId, input) {
+      // One function call creates the group and the organizer's membership together.
+      const result = await db.query<{ id: string }>(
+        `select id from public.create_study_group(
+           $1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10)`,
+        [
+          viewerId,
+          input.title,
+          input.course,
+          input.description,
+          input.locationId,
+          input.roomSpot,
+          input.startsAt,
+          input.endsAt,
+          input.capacity,
+          input.markerType,
+        ],
+      )
+      const group = await repository.get(viewerId, result.rows[0].id)
+      // The organizer is always a member, so their new group is always visible to them.
+      if (!group) throw new Error('Created group could not be read back.')
+      return group
+    },
+
+    async update(viewerId, groupId, edits) {
+      if (!UUID.test(groupId)) return null
+      // The function locks the group row, checks organizer, status, and member count, and
+      // leaves fields passed as null unchanged.
+      await db.query('select id from public.update_study_group($1, $2, $3, $4, $5, $6, $7)', [
+        viewerId,
+        groupId,
+        edits.title ?? null,
+        edits.course ?? null,
+        edits.description ?? null,
+        edits.capacity ?? null,
+        edits.markerType ?? null,
+      ])
+      return repository.get(viewerId, groupId)
+    },
+
+    async cancel(viewerId, groupId) {
+      if (!UUID.test(groupId)) return null
+      // The group row is kept with status cancelled, so members still see it.
+      await db.query('select id from public.cancel_study_group($1, $2)', [viewerId, groupId])
+      return repository.get(viewerId, groupId)
+    },
   }
+  return repository
 }
 
 // Database functions raise SQLSTATE P0001 with the API error code as the message.
