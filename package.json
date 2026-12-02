@@ -20,6 +20,7 @@
     "db:stop": "supabase stop",
     "db:status": "supabase status",
     "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
     "db:migration": "supabase migration new",
     "check": "biome check .",
     "format": "biome check --write ."
