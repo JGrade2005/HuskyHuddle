@@ -2,6 +2,18 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-02: Creating, editing, and cancelling groups through the API (Task 3, PR 3)
+
+**By:** zhaoh-li, branch `feature/group-write-endpoints`
+
+- **`POST /api/groups`** creates a group with `create_study_group`, which adds the organizer's membership in the same step. Returns `201` with the group.
+- **`PATCH /api/groups/:id`** edits title, course, description, capacity, or marker type with `update_study_group`. Meeting time, building, and room spot are fixed after creation.
+- **`POST /api/groups/:id/cancel`** cancels an upcoming group with `cancel_study_group`. The group leaves discovery; members still see it as cancelled.
+- **Validation** uses the same rules and messages as the frontend form. Unknown fields, such as `organizerId`, are rejected. The organizer always comes from the verified token.
+- **Errors:** `groupErrorResponse` in `server/src/groups.ts` maps the database functions' codes to `400`, `403`, `404`, and `409` with readable messages; anything unexpected is `503` without details. Task 4 can reuse it for `group_full` and `organizer_cannot_leave`.
+- **Server only.** The frontend still uses browser storage until Task 3 PR 4.
+- **Tests:** `tests/group-api.test.mjs` now has 28 tests, already run in CI. Database tests use savepoints inside a rolled-back transaction so expected failures do not abort the test.
+
 ## 2026-12-01: Reading groups from the API (Task 3, PR 2)
 
 **By:** zhaoh-li, branch `feature/group-read-endpoints`
