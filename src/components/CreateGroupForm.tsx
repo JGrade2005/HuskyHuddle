@@ -1,9 +1,9 @@
 import { type SubmitEvent, useRef, useState } from 'react'
+import { useLocations } from '../hooks/useLocations'
 import { formatUConnInput, parseUConnInput } from '../services/groupFormTime'
 import { GroupError, validateGroupInput } from '../services/localGroupStore'
 import { DEFAULT_MARKER_TYPE, MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
 import type { GroupFieldErrors, NewStudyGroup, StudyLocation } from '../types/studyGroup'
-import { STUDY_LOCATIONS } from '../types/studyGroup'
 import CapacityIndicator from './groups/CapacityIndicator'
 import { locationLabel } from './groups/GroupLocation'
 import { MarkerBadge, MarkerGlyph } from './groups/GroupMarker'
@@ -49,9 +49,22 @@ export default function CreateGroupForm({
   const [saved, setSaved] = useState(false)
   const [pending, setPending] = useState(false)
   const submitting = useRef(false)
+  const places = useLocations()
   const minimum = Math.max(2, minCapacity)
+  // The building is fixed when editing, so the group's own location stays valid even if it is
+  // not in the current list. New groups default to the first listed location.
+  const locationNames = places.locations.map((place) => place.name)
+  if (editing && !locationNames.includes(initialValue.location))
+    locationNames.push(initialValue.location)
+  const location = (
+    editing || locationNames.includes(draft.location)
+      ? draft.location
+      : (locationNames[0] ?? draft.location)
+  ) as StudyLocation
+  const locationsBlocked = !editing && (places.loading || Boolean(places.error))
   const input: NewStudyGroup = {
     ...draft,
+    location,
     startsAt: editing ? initialValue.startsAt : parseUConnInput(draft.startsAt),
     endsAt: editing ? initialValue.endsAt : parseUConnInput(draft.endsAt),
   }
@@ -65,9 +78,9 @@ export default function CreateGroupForm({
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting.current) return
+    if (submitting.current || locationsBlocked) return
     const form = event.currentTarget
-    const validation = validateGroupInput(input, STUDY_LOCATIONS)
+    const validation = validateGroupInput(input, locationNames)
     if (editing && input.capacity < minimum)
       validation.capacity = `At least ${minimum} places are needed for current members.`
     setErrors(validation)
@@ -159,22 +172,38 @@ export default function CreateGroupForm({
               id="group-meeting-location"
               name="location"
               required
-              value={draft.location}
-              disabled={pending || editing}
+              value={location}
+              disabled={pending || editing || locationsBlocked}
               aria-invalid={Boolean(errors.location)}
               aria-describedby={errors.location ? 'group-meeting-location-error' : undefined}
               onChange={(event) => edit('location', event.target.value as StudyLocation)}
             >
-              {STUDY_LOCATIONS.map((location) => (
-                <option key={location} value={location}>
-                  {locationLabel(location)}
-                </option>
-              ))}
+              {places.loading && !editing ? (
+                <option value="">Loading locations…</option>
+              ) : (
+                locationNames.map((name) => (
+                  <option key={name} value={name}>
+                    {locationLabel(name)}
+                  </option>
+                ))
+              )}
             </select>
             {errors.location && (
               <p className="hh-field-error" id="group-meeting-location-error">
                 {errors.location}
               </p>
+            )}
+            {places.error && !editing && (
+              <Notice kind="error">
+                {places.error}{' '}
+                <button
+                  type="button"
+                  className="hh-text-button"
+                  onClick={() => void places.retry()}
+                >
+                  Retry
+                </button>
+              </Notice>
             )}
           </div>
         </fieldset>
@@ -275,7 +304,7 @@ export default function CreateGroupForm({
           </div>
         </fieldset>
         <div className="hh-actions hh-editor-submit">
-          <button type="submit" className="hh-button" disabled={pending}>
+          <button type="submit" className="hh-button" disabled={pending || locationsBlocked}>
             {pending ? 'Saving group…' : editing ? 'Save changes' : 'Create group'}
           </button>
           {!pending && <a href="#/my-groups">Back to my groups</a>}
@@ -288,9 +317,9 @@ export default function CreateGroupForm({
         <div
           className="hh-marker-preview-map"
           role="img"
-          aria-label={`${MARKER_DESIGNS[draft.markerType].label} marker preview at ${locationLabel(draft.location)}`}
+          aria-label={`${MARKER_DESIGNS[draft.markerType].label} marker preview at ${locationLabel(location)}`}
         >
-          <div className="hh-preview-building">{locationLabel(draft.location)}</div>
+          <div className="hh-preview-building">{locationLabel(location)}</div>
           <MarkerGlyph type={draft.markerType} />
           <span className="hh-preview-tag">
             {Math.max(0, (draft.capacity || 0) - (editing ? minCapacity : 1))}
@@ -313,7 +342,7 @@ export default function CreateGroupForm({
             </div>
             <div>
               <dt>Where</dt>
-              <dd>{locationLabel(draft.location)}</dd>
+              <dd>{locationLabel(location)}</dd>
             </div>
             <div>
               <dt>Host</dt>
