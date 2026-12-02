@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express'
 import express from 'express'
 import { createTokenVerifier, requireAuth, type TokenVerifier } from './auth.ts'
 import { sendError } from './errors.ts'
+import { type GroupRepository, GroupValidationError, parseGroupFilters } from './groups.ts'
 import type { LocationRepository } from './locations.ts'
 import { type ProfileRepository, ProfileValidationError, validateProfilePatch } from './profiles.ts'
 
@@ -11,6 +12,7 @@ export function createApp(
     clientOrigin?: string
     profiles?: ProfileRepository
     locations?: LocationRepository
+    groups?: GroupRepository
   } = {},
 ) {
   const app = express()
@@ -57,6 +59,72 @@ export function createApp(
         'database_unavailable',
         'Campus locations are temporarily unavailable. Please try again.',
       )
+    }
+  })
+
+  const groupsUnavailable = (res: Response) =>
+    sendError(
+      res,
+      503,
+      'database_unavailable',
+      'Study groups are temporarily unavailable. Please try again.',
+    )
+
+  // Group responses depend on who is asking (membership, roster), so never cache them.
+  app.use('/api/groups', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store')
+    if (!options.groups) {
+      groupsUnavailable(res)
+      return
+    }
+    next()
+  })
+
+  app.get('/api/groups', async (req, res) => {
+    let filters: ReturnType<typeof parseGroupFilters>
+    try {
+      filters = parseGroupFilters(req.query)
+    } catch (error) {
+      if (error instanceof GroupValidationError) {
+        res.status(400).json({
+          error: { code: 'validation_error', message: error.message, fields: error.fields },
+        })
+        return
+      }
+      throw error
+    }
+    try {
+      const groups = options.groups
+      if (!groups) throw new Error('Group repository unavailable.')
+      const viewerId: string = res.locals.auth.userId
+      if (!(await groups.hasProfile(viewerId))) {
+        sendError(res, 403, 'profile_required', 'Complete your profile first.')
+        return
+      }
+      res.json(await groups.list(viewerId, filters))
+    } catch {
+      groupsUnavailable(res)
+    }
+  })
+
+  app.get('/api/groups/:id', async (req, res) => {
+    try {
+      const groups = options.groups
+      if (!groups) throw new Error('Group repository unavailable.')
+      const viewerId: string = res.locals.auth.userId
+      if (!(await groups.hasProfile(viewerId))) {
+        sendError(res, 403, 'profile_required', 'Complete your profile first.')
+        return
+      }
+      const group = await groups.get(viewerId, req.params.id)
+      if (!group) {
+        // Same answer for missing and hidden groups, so hidden groups are not confirmed to exist.
+        sendError(res, 404, 'not_found', 'This group does not exist.')
+        return
+      }
+      res.json(group)
+    } catch {
+      groupsUnavailable(res)
     }
   })
 
