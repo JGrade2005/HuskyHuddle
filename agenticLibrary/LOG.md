@@ -69,6 +69,40 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - **Seed:** `supabase/seed.sql` adds four local sample accounts (password `password123`) and five sample groups covering open, full, cancelled, and expired states. Never loaded in production.
 - **Design change for review:** `SCHEMA.md` placed the join transaction in the Express API. It now lives in database functions that the API calls, so the rules are enforced in one place. The backend owner should confirm this before building the endpoints.
 
+## 2026-11-19: Floor plan markers and the spot picker
+
+*Moved from `feature/cloudflare-demo-hosting`. Rebuilt on `dev`'s frontend on 2026-12-02, see "Demo UI rebuilt on the current frontend".*
+
+**By:** JGrade
+
+- **Floor plans show every group left on the chosen day** and open on a day and floor that has pins, so the plan is not empty.
+- **Create Group** shows the floor plan for the Library and the Student Union. Click a spot or choose a study space from the list. New groups there need a spot.
+- **"Load sample groups"** gives older sample copies their floor pins.
+- Reasoning is in `docs/changes/EDIT_DECISIONS.md`.
+
+## 2026-11-19: Settings page, pixel campus map
+
+*Moved from `feature/cloudflare-demo-hosting`. Rebuilt on `dev`'s frontend on 2026-12-02, see "Demo UI rebuilt on the current frontend".*
+
+**By:** JGrade
+
+- **Settings** (`#/settings`, in the account menu) holds the theme picker and the campus map style. The theme buttons left My profile and the account menu.
+- **Pixel campus map**, now the default map style, drawn from OpenStreetMap data in the pixel style. It is not traced from UConn's map. `scripts/build-pixel-map.mjs` regenerates it. OpenStreetMap tiles are the other option.
+- Reasoning and the file list are in `docs/changes/EDIT_DECISIONS.md`.
+
+## 2026-11-19: Demo design port: themes, map time bar, floor plans
+
+*Moved from `feature/cloudflare-demo-hosting`. Rebuilt on `dev`'s frontend on 2026-12-02, see "Demo UI rebuilt on the current frontend".*
+
+**By:** JGrade
+
+- **Site icon:** the pixel husky head, as the browser tab icon and the phone home screen icon.
+- **Themes:** Classic, Warm, Dark, Ultralight, and Pastel, chosen on My profile or in the account menu and saved in the browser. The stylesheets now use colour variables, and map tiles are tinted to match each theme.
+- **Map time bar:** pick a day and drag the time slider. The map shows groups meeting then or starting within two hours, and the list shows the whole day.
+- **Floor plans** (`#/indoor`) for Homer Babbidge Library and the Student Union: floor buttons, group pins, and click-to-place pins that open Create Group with the floor and spot filled in. Union pins only go in public study spaces.
+- **New optional group fields:** room spot, floor, and pin position. Sample groups now run at different times, and some have floor pins.
+- Reasoning and the full file list are in `docs/changes/EDIT_DECISIONS.md`.
+
 ## 2026-11-19: Demo-ready sample data for the redesign
 
 **By:** Paul Tran, branch `feature-web-redesign`

@@ -182,6 +182,93 @@ Phase 2 added 24 tests in `tests/group-discovery-membership.test.mjs`, run with 
 
 When new test files are added, either add them to the `test:groups` script or add a general `test` script (for example `node --test tests/`) and switch CI to it.
 
+## 2026-11-19: Demo design port: themes, map time bar, floor plans, site icon
+
+*Moved from `feature/cloudflare-demo-hosting`. Rebuilt on `dev`'s frontend on 2026-12-02, see "Demo UI rebuilt on the current frontend".*
+
+**Branch:** `feature/cloudflare-demo-hosting`  
+**Changed:** `index.html`, `src/App.tsx`, `src/main.tsx`, `src/routing/routes.ts`, `src/components/CampusMap.tsx`, `src/components/CreateGroupForm.tsx`, `src/components/groups/DiscoveryGroupCard.tsx`, `src/components/groups/GroupLocation.tsx`, `src/components/layout/AppShell.tsx`, `src/pages/DiscoverGroupsPage.tsx`, `src/pages/GroupDetailsPage.tsx`, `src/pages/GroupEditorPage.tsx`, `src/pages/StudentProfilePage.tsx`, `src/services/groupDiscovery.ts`, `src/services/localGroupStore.ts`, `src/services/studyGroups.ts`, `src/types/groupDiscovery.ts`, `src/types/studyGroup.ts`, and the four loaded stylesheets (Xin Sun's files)  
+**Removed:** `src/components/groups/GroupTimeline.tsx` and its `.hh-timeline` styles (replaced by the map time bar)  
+**Added:** `public/` site icons, `src/theme/theme.ts`, `src/components/ui/ThemePicker.tsx`, `src/components/groups/MapTimeBar.tsx`, `src/hooks/useTimeBar.ts`, `src/pages/FloorPlanPage.tsx`, `src/services/floorPlans.ts`, `src/services/floorPlanData.ts`, `src/styles/themes.css`, `src/styles/floorplans.css`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+The hosted demo had no site icon, and the React app was missing parts of the approved design canvas: the style variants, the map's day and time bar, and the indoor floor plans for Homer Babbidge Library and the Student Union.
+
+### Change
+
+- **Site icon.** The pixel husky head as an SVG icon, a 32 px PNG, and an Apple touch icon, linked from `index.html`.
+- **Themes.** Classic (default), Warm, Dark, Ultralight, and a new Pastel. The loaded stylesheets now use colour, border, and shadow variables (`--hh-*` in `application.css`) instead of literal colours, so each theme in `themes.css` only overrides variables. Marker colours stay fixed, so the marker tests are unchanged. The picker is on My profile and in the account menu. The choice is a per-browser preference in `localStorage` (`husky-huddle-theme`), applied by a short script in `index.html` before the page paints. All text colours pass WCAG AA in every theme. Map tiles get a CSS filter per theme so OpenStreetMap matches the blue and white look; the traced campus artwork from the canvas is not used, because it is copied from UConn's map.
+- **Map time bar.** On the campus map, the day chips (with group counts) and the old schedule preview are replaced by the canvas time bar: a 7:00 AM to 11:45 PM slider in 15-minute steps, a now line, a cursor, and "Back to now". The map shows groups meeting at the chosen time or starting within two hours; the list shows the whole day. `CampusMap` now keeps a group on the map until it ends (it used to drop it at start time), and "soon" only applies before the start. The map page hides the date filter, since the bar picks the day. Because groups still expire at their start time (MVP rule), a group that has started is not listed at the current time; moving the bar forward shows groups running later.
+- **Floor plans** at `#/indoor` for the Library (7 levels) and the Student Union (4 floors), ported from `resources/ui-demo/source/Library.dc.html`. The page has a building switch, the time bar, floor buttons with counts, pins, the selected group card, and a list of groups with no pin. Clicking the plan drops a draft pin. Stairs, stacks, staff areas, classrooms, and open-to-below space are blocked, and Student Union pins must be in a lounge, lobby, the Food Court, or a meeting room. "Set details" opens Create Group with the building, floor, spot, pin, and time filled in. Keyboard users get a link to create a group on that floor and describe the spot in words. The map sheet has "Open floor plans" for these two buildings, and group cards and the details page link to the plan.
+- **Group fields.** Optional `roomSpot` (any building, up to 80 characters), plus `floor`, `pinX`, and `pinY` (percent of the plan) for buildings with a floor plan. `validateGroupInput` checks the floor and the pin against the plan, `createGroup` copies them, and stored groups are type-checked. Like the building and time, they stay fixed after creation, so `updateGroup` is unchanged.
+- **Sample groups** now run tomorrow and the day after at different times (UConn time), with five indoor samples pinned on the plans, so the time bar has something to show.
+
+### Verification
+
+- `npm run check` (three existing warnings), `npm run build`, `npm run typecheck:server`, `npm run test:groups` (24 tests) pass.
+- 48 browser checks on `npm run build:demo` through `wrangler dev`: the icon link, the time bar and its markers at several times, the map-to-floor-plan link, the plans for both buildings, blocked and allowed pins, the prefilled form, creating a pinned group and finding it on the plan, and all five themes.
+- Screenshots at 1280 px and 390 px in Classic, Dark, Warm, and Pastel.
+
+### For the planning docs
+
+`SCHEMA.md` and `API.md` already list the optional `room_spot`. If the team keeps floor pins, they need `floor`, `pin_x`, and `pin_y` too, with the same rules: only for buildings with a floor plan, and fixed after creation.
+
+## 2026-11-19: Settings page with map style and theme
+
+*Moved from `feature/cloudflare-demo-hosting`. Rebuilt on `dev`'s frontend on 2026-12-02, see "Demo UI rebuilt on the current frontend".*
+
+**Branch:** `feature/cloudflare-demo-hosting`  
+**Changed:** `src/App.tsx`, `src/main.tsx`, `src/routing/routes.ts`, `src/components/CampusMap.tsx`, `src/components/layout/AppShell.tsx`, `src/pages/StudentProfilePage.tsx` (Xin Sun's files), `src/components/ui/ThemePicker.tsx`, `src/styles/application.css`, `src/styles/themes.css`, `index.html`, `docs/design/MAP.md`  
+**Moved:** `src/theme/theme.ts` to `src/settings/preferences.ts`  
+**Added:** `src/pages/SettingsPage.tsx`, `src/services/pixelMap.ts`, `src/services/pixelMapData.ts` (generated), `src/services/pixelMapProjection.ts`, `scripts/build-pixel-map.mjs`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+The team wanted the campus map in the canvas's pixel style as an option next to OpenStreetMap, and one place for display settings instead of a theme picker on the profile page and in the account menu.
+
+### Change
+
+- **Settings page** at `#/settings`, linked from the account menu (replacing the theme buttons there) and from My profile (replacing the theme section). It has the theme picker and a campus map choice with a small preview of each style. Both settings are per browser, in `localStorage`.
+- **Pixel campus map**, the default map style. It is generated from OpenStreetMap data, not traced from UConn's campus map, following `docs/design/MAP.md`. Buildings, water, and lawns are 4 px cells with the canvas's drop shadow; roads and paths are lines. It is an inline SVG on a flat Leaflet map, so markers, stacking, keyboard use, the map sheet, and the time bar work the same as on the street map. Colours come from theme variables (`--hh-map-building`, `--hh-water`, `--hh-green`). It loads as a separate 55 KB (gzipped) file only when a map is on screen. Lakes and the six study locations are labelled.
+- **OpenStreetMap** stays available as the other style, unchanged.
+- `CampusMap` builds a new Leaflet map when the style changes, and the marker and pan effects follow it. If the pixel map file fails to load, the existing "could not load" notice appears and points to Settings.
+
+### Verification
+
+- `npm run check` (three existing warnings), `npm run build`, `npm run typecheck:server`, `npm run test:groups` (24 tests) pass.
+- 58 browser checks on the demo build, including: pixel map by default with labels and OSM attribution, the Settings page, all five themes, switching to OpenStreetMap tiles and back, the Home mini-map following the setting, and no theme picker left on the profile page or in the account menu.
+- Screenshots of the pixel map in Classic, Dark, and Pastel at 1280 px and 390 px.
+
+## 2026-11-19: Floor plan markers and the spot picker
+
+*Moved from `feature/cloudflare-demo-hosting`. Rebuilt on `dev`'s frontend on 2026-12-02, see "Demo UI rebuilt on the current frontend".*
+
+**Branch:** `feature/cloudflare-demo-hosting`  
+**Changed:** `src/components/CreateGroupForm.tsx`, `src/services/localGroupStore.ts` (Xin Sun's files), `src/pages/FloorPlanPage.tsx`, `src/components/groups/MapTimeBar.tsx`, `src/services/floorPlans.ts`, `src/styles/floorplans.css`  
+**Added:** `src/components/floorplans/FloorPlanDrawing.tsx` (plan drawing and pins, moved out of the floor plan page), `src/components/floorplans/FloorSpotPicker.tsx`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+The floor plans showed no markers. Pins only appeared for groups meeting at the chosen time or starting within two hours, the page opened on "now", and every sample group was tomorrow or later. Sample copies saved before samples had pins also had no spot, because loading samples again skipped them. Organizers could only place a pin by going to the floor plan page first.
+
+### Change
+
+- **Floor plan pins show the whole day.** The plan shows every group left on the chosen day: solid pins for groups meeting at the chosen time, dashed pins with a start time for later ones. Floor counts and the building switch count the same groups.
+- **The plan opens where the groups are.** If nothing is left on the chosen day, the page moves to the next day with groups and to a floor that has pins. In the demo, a building with no pins offers "Load sample groups" on the page.
+- **Older sample copies get their spots.** "Load sample groups" now copies the sample's floor, pin, and spot onto saved copies of the same sample that have none. Only sample organizers' groups are changed, and the 24 group tests still pass.
+- **Spot picker in Create Group.** For the Library and the Student Union, the form shows the floor plan. Organizers click a spot, or choose a study space from a list (which also works from the keyboard). Blocked areas are refused with the reason. The spot description fills in from the pin and can be edited. The form opens on the building's main floor.
+- **New groups in those buildings need a spot.** The form requires one. The store still treats the pin as optional, so older groups stay valid and editable, and the tests that create Student Union groups without a pin still pass. A real backend should decide whether to require it.
+- `checkPin` now names multi-part Student Union rooms (for example the Food Court), and "Mtg" reads as "Small meeting room" in text.
+
+### Verification
+
+- `npm run check` (three existing warnings), `npm run build`, `npm run typecheck:server`, `npm run test:groups` (24 tests) pass.
+- 75 browser checks on the demo build, including: old-style samples regain their pins without duplicates, both floor plans open with pins, the Plaza count includes the 9:15 PM group, the form refuses a group without a spot, the study space list and a click both place the pin, a click on stairs is refused, and the new group appears on the plan with its YOU tag.
+
 ## 2026-12-01: Campus locations from the API (Task 3, PR 1)
 
 **Branch:** `feature/group-endpoints`  
@@ -296,7 +383,7 @@ The design work on `feature/cloudflare-demo-hosting` was built on `main` from No
 
 ### Change
 
-- **Brought over unchanged:** the site icon, five themes (Classic, Warm, Dark, Ultralight, Pastel) with colour variables in the loaded stylesheets, the Settings page (theme and map style), the pixel campus map generated from OpenStreetMap data, the map time bar, the Library and Student Union floor plans at `#/indoor`, and the Create Group spot picker. Reasoning for each is in the 2026-11-19 sections of the old branch.
+- **Brought over unchanged:** the site icon, five themes (Classic, Warm, Dark, Ultralight, Pastel) with colour variables in the loaded stylesheets, the Settings page (theme and map style), the pixel campus map generated from OpenStreetMap data, the map time bar, the Library and Student Union floor plans at `#/indoor`, and the Create Group spot picker. Reasoning for each is in the three 2026-11-19 sections above, moved from that branch.
 - **Adapted to `dev`:**
   - The map places markers from `useLocations()` coordinates, so it works with the built-in list and with `GET /api/locations`. On the pixel map, building labels follow the same list.
   - The create form keeps `dev`'s location list and loading states, and adds the spot picker for buildings with a floor plan.
