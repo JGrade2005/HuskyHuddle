@@ -43,6 +43,18 @@ export interface GroupRepository {
   // Returns null when the group does not exist or is hidden from this viewer.
   get: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
   create: (viewerId: string, input: NewGroupInput) => Promise<GroupResponse>
+  // update and cancel return null for a malformed id. Missing or hidden groups raise not_found.
+  update: (viewerId: string, groupId: string, edits: GroupEdits) => Promise<GroupResponse | null>
+  cancel: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
+}
+
+// Fields an organizer can change. Meeting time, building, and spot are fixed after creation.
+export interface GroupEdits {
+  title?: string
+  course?: string
+  description?: string
+  capacity?: number
+  markerType?: MarkerType
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -243,6 +255,51 @@ export function parseCreateGroup(body: unknown, now = Date.now()): NewGroupInput
     endsAt: new Date(ends as number).toISOString(),
     capacity: input.capacity as number,
   }
+}
+
+const EDITABLE_FIELDS = new Set(['title', 'course', 'description', 'capacity', 'markerType'])
+const FIXED_FIELDS = new Set(['startsAt', 'endsAt', 'locationId', 'roomSpot'])
+
+// Validates a PATCH /api/groups/:id body. Only the fields that are sent change.
+export function parseGroupEdits(body: unknown): GroupEdits {
+  const input = requireObject(body)
+  const fields: Record<string, string> = {}
+  const edits: GroupEdits = {}
+  for (const key of Object.keys(input)) {
+    if (FIXED_FIELDS.has(key))
+      fields[key] = 'This cannot be changed after creation. Cancel the group and create a new one.'
+    else if (!EDITABLE_FIELDS.has(key)) fields[key] = 'This field is not accepted.'
+  }
+
+  if (input.title !== undefined) {
+    const title = boundedText(input.title, 1, 80)
+    if (title === undefined) fields.title = MESSAGES.title
+    else edits.title = title
+  }
+  if (input.course !== undefined) {
+    const course = boundedText(input.course, 1, 40)
+    if (course === undefined) fields.course = MESSAGES.course
+    else edits.course = course
+  }
+  if (input.description !== undefined) {
+    const description = input.description === null ? '' : boundedText(input.description, 0, 500)
+    if (description === undefined) fields.description = MESSAGES.description
+    else edits.description = description
+  }
+  if (input.capacity !== undefined) {
+    if (!validCapacity(input.capacity)) fields.capacity = MESSAGES.capacity
+    else edits.capacity = input.capacity
+  }
+  if (input.markerType !== undefined) {
+    if (!MARKER_TYPES.includes(input.markerType as MarkerType))
+      fields.markerType = MESSAGES.markerType
+    else edits.markerType = input.markerType as MarkerType
+  }
+
+  if (!Object.keys(fields).length && !Object.keys(edits).length)
+    fields.body = 'Change at least one of title, course, description, capacity, or marker type.'
+  if (Object.keys(fields).length) throw new GroupValidationError(fields, 'Some fields are invalid.')
+  return edits
 }
 
 export interface GroupApiError {
@@ -465,6 +522,29 @@ export function createGroupRepository(db: Queryable): GroupRepository {
       // The organizer is always a member, so their new group is always visible to them.
       if (!group) throw new Error('Created group could not be read back.')
       return group
+    },
+
+    async update(viewerId, groupId, edits) {
+      if (!UUID.test(groupId)) return null
+      // The function locks the group row, checks organizer, status, and member count, and
+      // leaves fields passed as null unchanged.
+      await db.query('select id from public.update_study_group($1, $2, $3, $4, $5, $6, $7)', [
+        viewerId,
+        groupId,
+        edits.title ?? null,
+        edits.course ?? null,
+        edits.description ?? null,
+        edits.capacity ?? null,
+        edits.markerType ?? null,
+      ])
+      return repository.get(viewerId, groupId)
+    },
+
+    async cancel(viewerId, groupId) {
+      if (!UUID.test(groupId)) return null
+      // The group row is kept with status cancelled, so members still see it.
+      await db.query('select id from public.cancel_study_group($1, $2)', [viewerId, groupId])
+      return repository.get(viewerId, groupId)
     },
   }
   return repository

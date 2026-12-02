@@ -7,6 +7,7 @@ import {
   createGroupRepository,
   groupErrorResponse,
   parseCreateGroup,
+  parseGroupEdits,
   parseGroupFilters,
 } from '../server/src/groups.ts'
 
@@ -707,6 +708,212 @@ test('repository create adds the group and organizer membership together (local 
     assert.deepEqual([unknownPlace.status, Object.keys(unknownPlace.fields)], [400, ['locationId']])
     const noProfile = await expectDatabaseError(client, () => groups.create(USERS.noProfile, input))
     assert.deepEqual([noProfile.status, noProfile.code], [403, 'profile_required'])
+  } finally {
+    await client.query('rollback')
+    client.release()
+    await pool.end()
+  }
+})
+
+// PATCH /api/groups/:id and POST /api/groups/:id/cancel ----------------------------
+
+const patch = (body, path = GROUP_PATH) => [path, 'a', { method: 'PATCH', body }]
+const cancelRequest = (path = GROUP_PATH, token = 'a') => [
+  `${path}/cancel`,
+  token,
+  { method: 'POST' },
+]
+
+test('parseGroupEdits keeps only sent fields, trimmed', () => {
+  assert.deepEqual(parseGroupEdits({ title: '  New title ' }), { title: 'New title' })
+  assert.deepEqual(parseGroupEdits({ description: null, capacity: 8, markerType: 'help' }), {
+    description: '',
+    capacity: 8,
+    markerType: 'help',
+  })
+})
+
+test('PATCH /api/groups/:id rejects fixed, unknown, empty, and invalid fields', async () => {
+  const cases = [
+    [{ startsAt: '2026-12-10T15:00:00Z' }, 'startsAt', 'cannot be changed'],
+    [{ endsAt: '2026-12-10T16:00:00Z' }, 'endsAt', 'cannot be changed'],
+    [{ locationId: 'student-union' }, 'locationId', 'cannot be changed'],
+    [{ roomSpot: 'Level 2' }, 'roomSpot', 'cannot be changed'],
+    [{ organizerId: 'x' }, 'organizerId', 'not accepted'],
+    [{}, 'body', 'at least one'],
+    [{ title: ' ' }, 'title', 'between 1 and 80'],
+    [{ capacity: 51 }, 'capacity', 'from 2 to 50'],
+    [{ markerType: 'party' }, 'markerType', 'marker type'],
+  ]
+  await withApi({ hasProfile: mustNotRun, update: mustNotRun }, async (request) => {
+    for (const [body, field, text] of cases) {
+      const response = await request(...patch(body))
+      assert.equal(response.status, 400, JSON.stringify(body))
+      const fields = (await response.json()).error.fields
+      assert.match(fields[field], new RegExp(text), JSON.stringify(body))
+    }
+  })
+})
+
+test('PATCH /api/groups/:id updates as the verified viewer', async () => {
+  const calls = []
+  await withApi(
+    {
+      hasProfile: async () => true,
+      update: async (viewer, id, edits) => {
+        calls.push([viewer, id, edits])
+        return { ...sampleGroup, title: 'Renamed' }
+      },
+    },
+    async (request) => {
+      const response = await request(...patch({ title: ' Renamed ', capacity: 8 }))
+      assert.equal(response.status, 200)
+      assert.equal((await response.json()).title, 'Renamed')
+    },
+  )
+  assert.deepEqual(calls, [['a', sampleGroup.id, { title: 'Renamed', capacity: 8 }]])
+})
+
+test('POST /api/groups/:id/cancel cancels as the verified viewer', async () => {
+  const calls = []
+  await withApi(
+    {
+      hasProfile: async () => true,
+      cancel: async (viewer, id) => {
+        calls.push([viewer, id])
+        return { ...sampleGroup, status: 'cancelled' }
+      },
+    },
+    async (request) => {
+      const response = await request(...cancelRequest())
+      assert.equal(response.status, 200)
+      assert.equal((await response.json()).status, 'cancelled')
+    },
+  )
+  assert.deepEqual(calls, [['a', sampleGroup.id]])
+})
+
+test('edit and cancel require a token and a profile, and 404 on malformed ids', async () => {
+  await withApi(
+    { hasProfile: mustNotRun, update: mustNotRun, cancel: mustNotRun },
+    async (request) => {
+      assert.equal(
+        (await request(GROUP_PATH, '', { method: 'PATCH', body: { title: 'x' } })).status,
+        401,
+      )
+      assert.equal((await request(...cancelRequest(GROUP_PATH, ''))).status, 401)
+    },
+  )
+  await withApi(
+    { hasProfile: async () => false, update: mustNotRun, cancel: mustNotRun },
+    async (request) => {
+      assert.equal((await request(...patch({ title: 'x' }))).status, 403)
+      assert.equal((await request(...cancelRequest())).status, 403)
+    },
+  )
+  await withApi(
+    { hasProfile: async () => true, update: async () => null, cancel: async () => null },
+    async (request) => {
+      assert.equal((await request(...patch({ title: 'x' }, '/api/groups/nope'))).status, 404)
+      assert.equal((await request(...cancelRequest('/api/groups/nope'))).status, 404)
+    },
+  )
+})
+
+test('edit and cancel map organizer, state, and capacity errors to 403, 404, and 409', async () => {
+  const cases = [
+    ['forbidden', 'Only the organizer can edit this group.', 403],
+    ['not_found', 'This group does not exist.', 404],
+    ['group_cancelled', 'This group has been cancelled.', 409],
+    ['group_expired', 'This group has already started.', 409],
+    ['capacity_below_members', 'Capacity cannot be lower than the 3 current members.', 409],
+  ]
+  for (const [code, detail, status] of cases) {
+    const fail = async () => {
+      throw databaseError(code, detail)
+    }
+    await withApi({ hasProfile: async () => true, update: fail, cancel: fail }, async (request) => {
+      for (const args of [patch({ capacity: 2 }), cancelRequest()]) {
+        const response = await request(...args)
+        assert.equal(response.status, status, `${code} ${args[2].method}`)
+        assert.deepEqual((await response.json()).error, { code, message: detail })
+      }
+    })
+  }
+})
+
+test('repository update and cancel enforce organizer and state rules (local database)', {
+  skip: !process.env.DATABASE_URL && 'set DATABASE_URL (server/.env) to run',
+}, async () => {
+  const pool = createDatabasePool(process.env.DATABASE_URL)
+  const client = await pool.connect()
+  const failure = (run) => expectDatabaseError(client, run)
+  try {
+    await client.query('begin')
+    await seedFixtures(client)
+    const groups = createGroupRepository(client)
+
+    // Organizer edits only the sent fields.
+    const edited = await groups.update(USERS.organizer, GROUPS.evening, {
+      title: 'ZZ renamed review',
+      capacity: 8,
+    })
+    assert.equal(edited.title, 'ZZ renamed review')
+    assert.equal(edited.capacity, 8)
+    assert.equal(edited.availableSpots, 6)
+    assert.equal(edited.course, 'ZZT 9001')
+    assert.equal(edited.markerType, 'exam')
+
+    // A member who is not the organizer cannot edit or cancel.
+    const notOrganizer = await failure(() =>
+      groups.update(USERS.member, GROUPS.evening, { title: 'Hijacked' }),
+    )
+    assert.deepEqual([notOrganizer.status, notOrganizer.code], [403, 'forbidden'])
+    assert.equal((await failure(() => groups.cancel(USERS.member, GROUPS.evening))).status, 403)
+
+    // Capacity cannot drop below the current member count.
+    await client.query('insert into public.memberships (group_id, profile_id) values ($1, $2)', [
+      GROUPS.evening,
+      USERS.outsider,
+    ])
+    const tooSmall = await failure(() =>
+      groups.update(USERS.organizer, GROUPS.evening, { capacity: 2 }),
+    )
+    assert.deepEqual([tooSmall.status, tooSmall.code], [409, 'capacity_below_members'])
+    assert.match(tooSmall.message, /3 current members/)
+
+    // Cancelled and expired groups cannot change.
+    const editCancelled = await failure(() =>
+      groups.update(USERS.organizer, GROUPS.cancelled, { title: 'x' }),
+    )
+    assert.deepEqual([editCancelled.status, editCancelled.code], [409, 'group_cancelled'])
+    const editExpired = await failure(() =>
+      groups.update(USERS.organizer, GROUPS.expired, { title: 'x' }),
+    )
+    assert.deepEqual([editExpired.status, editExpired.code], [409, 'group_expired'])
+    assert.equal(
+      (await failure(() => groups.cancel(USERS.organizer, GROUPS.expired))).code,
+      'group_expired',
+    )
+
+    // Students who cannot see a cancelled group get not_found, not forbidden.
+    assert.equal((await failure(() => groups.cancel(USERS.outsider, GROUPS.cancelled))).status, 404)
+
+    // Organizer cancels: hidden from discovery, still visible to members, cannot cancel twice.
+    const cancelled = await groups.cancel(USERS.organizer, GROUPS.evening)
+    assert.equal(cancelled.status, 'cancelled')
+    const discovery = await groups.list(USERS.outsider, { hasSpots: false, mine: false })
+    assert.equal(
+      discovery.some((group) => group.id === GROUPS.evening),
+      false,
+    )
+    assert.equal((await groups.get(USERS.member, GROUPS.evening)).status, 'cancelled')
+    const twice = await failure(() => groups.cancel(USERS.organizer, GROUPS.evening))
+    assert.deepEqual([twice.status, twice.code], [409, 'group_cancelled'])
+
+    // Malformed ids never reach the database.
+    assert.equal(await groups.update(USERS.organizer, 'nope', { title: 'x' }), null)
+    assert.equal(await groups.cancel(USERS.organizer, 'nope'), null)
   } finally {
     await client.query('rollback')
     client.release()

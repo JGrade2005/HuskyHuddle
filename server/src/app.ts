@@ -5,9 +5,11 @@ import { sendError } from './errors.ts'
 import {
   type GroupApiError,
   type GroupRepository,
+  type GroupResponse,
   GroupValidationError,
   groupErrorResponse,
   parseCreateGroup,
+  parseGroupEdits,
   parseGroupFilters,
 } from './groups.ts'
 import type { LocationRepository } from './locations.ts'
@@ -150,9 +152,12 @@ export function createApp(
     }
   })
 
-  app.post('/api/groups', async (req, res) => {
-    const input = parseOr400(res, () => parseCreateGroup(req.body))
-    if (!input) return
+  // Shared by create, edit, and cancel: profile check, then the write, then error mapping.
+  async function writeGroup(
+    res: Response,
+    status: number,
+    write: (groups: GroupRepository, viewerId: string) => Promise<GroupResponse | null>,
+  ) {
     try {
       const groups = options.groups
       if (!groups) throw new Error('Group repository unavailable.')
@@ -161,12 +166,33 @@ export function createApp(
         sendError(res, 403, 'profile_required', 'Complete your profile first.')
         return
       }
-      res.status(201).json(await groups.create(viewerId, input))
+      const group = await write(groups, viewerId)
+      if (!group) {
+        sendError(res, 404, 'not_found', 'This group does not exist.')
+        return
+      }
+      res.status(status).json(group)
     } catch (error) {
       const mapped = groupErrorResponse(error)
       if (mapped) sendGroupError(res, mapped)
       else groupsUnavailable(res)
     }
+  }
+
+  app.post('/api/groups', async (req, res) => {
+    const input = parseOr400(res, () => parseCreateGroup(req.body))
+    if (!input) return
+    await writeGroup(res, 201, (groups, viewerId) => groups.create(viewerId, input))
+  })
+
+  app.patch('/api/groups/:id', async (req, res) => {
+    const edits = parseOr400(res, () => parseGroupEdits(req.body))
+    if (!edits) return
+    await writeGroup(res, 200, (groups, viewerId) => groups.update(viewerId, req.params.id, edits))
+  })
+
+  app.post('/api/groups/:id/cancel', async (req, res) => {
+    await writeGroup(res, 200, (groups, viewerId) => groups.cancel(viewerId, req.params.id))
   })
 
   app.use('/api/profile', (_req, res, next) => {
