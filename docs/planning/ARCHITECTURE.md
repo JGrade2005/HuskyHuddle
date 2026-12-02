@@ -68,16 +68,16 @@ sequenceDiagram
   U->>FE: Sign in after confirming
   FE->>SA: signInWithPassword
   SA-->>FE: Session (access token)
-  FE->>API: GET /api/me/profile<br/>Authorization: Bearer token
+  FE->>API: GET /api/profile<br/>Authorization: Bearer token
   API->>API: Verify token signature, expiry, email domain
   API->>DB: Load profile by user id
   API-->>FE: 404 profile_missing (first visit)
-  FE->>API: PUT /api/me/profile (display name, major, graduation year)
+  FE->>API: PATCH /api/profile (display name, major, graduation year)
   API-->>FE: 200 profile
 ```
 
 - **Domain restriction:** enforced twice. Supabase blocks sign-up for non-`@uconn.edu` emails (a "before user created" auth hook or equivalent setting), and the API rejects tokens whose email does not end in `@uconn.edu`.
-- **First sign-in:** no profile exists yet. The registration form already collects display name, major, and graduation year, so the frontend sends them with `PUT /api/me/profile` after the first sign-in.
+- **First sign-in:** no profile exists yet. The registration form already collects display name, major, and graduation year, so the frontend sends them with `PATCH /api/profile` after the first sign-in.
 - **Protected pages:** a signed-out student who opens a protected page sees the sign-in prompt, then returns to that page after signing in (`mvp.md`, Sign in). The frontend already does this with hash routes (`#/groups/:id`), so hosting needs no rewrite rules.
 - **Replace the demo verification.** The frontend's "any six digits" step simulates email confirmation. Supabase's real confirmation link or code replaces it.
 - **Sign-out:** handled by Supabase in the browser, from the account menu. The API keeps no sessions, so later requests need a new sign-in.

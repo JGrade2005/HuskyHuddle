@@ -6,14 +6,24 @@ import Field from '../components/ui/Field'
 import Notice from '../components/ui/Notice'
 import { navigate } from '../routing/routes'
 import { hasErrors, validateProfileEdits } from '../services/accountValidation'
+import { ProfileApiError } from '../services/profiles'
 import type { ProfileEdits } from '../types/user'
 
 export default function EditProfilePage() {
-  const { user, updateProfile } = useAuth()
+  const {
+    user,
+    profile,
+    profileDraft,
+    profileStatus,
+    profileError,
+    refreshProfile,
+    updateProfile,
+  } = useAuth()
+  const details = profile ?? profileDraft
   const [draft, setDraft] = useState<ProfileEdits>({
-    displayName: user?.displayName ?? '',
-    major: user?.major ?? '',
-    graduationYear: user?.graduationYear ?? 2027,
+    displayName: details?.displayName ?? '',
+    major: details?.major ?? '',
+    graduationYear: details?.graduationYear || new Date().getFullYear(),
   })
   const [errors, setErrors] = useState<Partial<Record<keyof ProfileEdits, string>>>({})
   const [feedback, setFeedback] = useState('')
@@ -56,6 +66,7 @@ export default function EditProfilePage() {
       setSaved(true)
       setFeedback('Profile saved. Your updated details are ready to use across the app.')
     } catch (error) {
+      if (error instanceof ProfileApiError) setErrors(error.fields)
       setFeedback(
         error instanceof Error
           ? error.message
@@ -75,6 +86,25 @@ export default function EditProfilePage() {
       </div>
       <div className="hh-profile-columns">
         <form className="hh-card hh-form" onSubmit={submit} noValidate aria-busy={pending}>
+          {profileStatus === 'missing' && (
+            <Notice>
+              Save these details to complete your profile. Your account is already signed in.
+            </Notice>
+          )}
+          {profileStatus === 'unavailable' && (
+            <>
+              <Notice kind="error">{profileError}</Notice>
+              <button
+                type="button"
+                className="hh-button"
+                onClick={() => {
+                  void refreshProfile()
+                }}
+              >
+                Retry loading profile
+              </button>
+            </>
+          )}
           {feedback && <Notice kind={saved ? 'success' : 'error'}>{feedback}</Notice>}
           <Field
             id="profile-display-name"
@@ -125,7 +155,11 @@ export default function EditProfilePage() {
             </p>
           </div>
           <div className="hh-actions">
-            <button className="hh-button" type="submit" disabled={pending}>
+            <button
+              className="hh-button"
+              type="submit"
+              disabled={pending || profileStatus === 'unavailable'}
+            >
               {pending ? 'Saving profile…' : 'Save profile'}
             </button>
             <button
