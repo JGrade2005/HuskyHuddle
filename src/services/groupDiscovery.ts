@@ -6,12 +6,14 @@ import type { GroupEdits, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import type { UserProfile } from '../types/user'
 import { createSampleGroups, SAMPLE_ACCOUNTS } from './demoFixtures'
+import { createGroupApiService } from './groupApi'
 import {
   createLocalGroupStore,
   GroupError,
   groupStatus,
   matchesGroupFilters,
 } from './localGroupStore'
+import { groupsSource } from './locationService'
 
 export const GROUP_STORAGE_KEY = 'husky-huddle.groups.v1'
 
@@ -91,7 +93,8 @@ async function context() {
 
 const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 200))
 
-export const groupService = {
+// Browser-local groups for development (VITE_GROUPS_SOURCE=local, the default).
+const localGroupService = {
   async createGroup(input: NewStudyGroup) {
     const { adapter, store, viewer, accounts } = await context()
     await pause()
@@ -150,6 +153,11 @@ export const groupService = {
     return changeMembership(id, 'leave')
   },
 }
+
+// Pages and hooks use groupService. VITE_GROUPS_SOURCE=api switches it to the Express API
+// (docs/planning/API.md); both implementations share the same methods and GroupView results.
+export const groupService: typeof localGroupService =
+  groupsSource() === 'api' ? createGroupApiService() : localGroupService
 
 async function changeMembership(id: string, action: 'join' | 'leave') {
   const { adapter, store, viewer, accounts } = await context()

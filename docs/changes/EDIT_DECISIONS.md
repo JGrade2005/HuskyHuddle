@@ -255,3 +255,39 @@ Pointing sign-in at the hosted project while the API uses the local database doe
 ### For Xin to confirm
 
 The original rule may have been intentional. If the team prefers everyone to develop against the hosted project, the server's `DATABASE_URL` and `SUPABASE_URL` must point there too, and the local stack in `README.md` would no longer be the development setup. One of the two should be documented as the standard.
+
+## 2026-12-02: Groups from the API behind `VITE_GROUPS_SOURCE` (Task 3, PR 4)
+
+**Branch:** `feature/groups-frontend-api`  
+**Status:** In progress on the branch, not yet pushed or reviewed
+
+### Why
+
+The group endpoints from Task 3 PRs 1 to 3 (`GET /api/groups`, `GET /api/groups/:id`, `POST /api/groups`, `PATCH /api/groups/:id`, `POST /api/groups/:id/cancel`) are merged. The frontend still read and wrote groups in browser storage, so students could not see each other's groups.
+
+### Change
+
+- **New `src/services/groupApi.ts`** (my file): an API client with the same methods and `GroupView` results as the existing `groupService`. It converts location names and ids, the UConn date filter, and API errors (to `GroupError` with form fields).
+- **`VITE_GROUPS_SOURCE`** now covers groups as well as locations:
+  - `local` (default): unchanged browser-local groups and demo data.
+  - `api`: groups come from the Express API and the database.
+
+**Nothing changes for anyone who does not set the switch.**
+
+### Edits to teammates' files
+
+Both files were written by Xin Sun. Paul Tran's redesign also touched `groupDiscovery.ts` (sample data), and my PR 1 changed the location dropdowns in `DiscoverGroupsPage.tsx`.
+
+| File | Change |
+|---|---|
+| `src/services/groupDiscovery.ts` | The existing object is renamed `localGroupService` (contents unchanged). `groupService` is now `createGroupApiService()` when `VITE_GROUPS_SOURCE=api`, otherwise `localGroupService`. It is typed as `typeof localGroupService`, so TypeScript checks that both versions have the same methods and results. Pages and hooks keep importing `groupService` unchanged. |
+| `src/pages/DiscoverGroupsPage.tsx` | "Load sample groups" is shown only in development **and** local mode. In API mode sample data comes from `supabase/seed.sql` (`npm run db:reset`). |
+
+### Known gap: join and leave (Task 4)
+
+Join and leave call `POST /api/groups/:id/join` and `/leave` from `API.md`. Those endpoints are Task 4 and were not on any branch as of 2026-12-02 00:19. Until they exist, the server's route-missing 404 is shown as "This action is not available on the shared server yet." When Task 4 adds the endpoints following `API.md` (returning the updated group), they work without frontend changes.
+
+### Not changed
+
+- Pages, components, `useGroupResults` (including the 30-second refresh), and the local store.
+- The browser-local store still has room spot, course name, and topic data the API does not return; the UI already treats those as optional.
