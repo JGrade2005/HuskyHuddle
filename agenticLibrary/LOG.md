@@ -2,6 +2,20 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-01: Supabase schema, permissions, and seed data
+
+**By:** Paul Tran, branch `feature-supabase-schema`
+
+- **Local Supabase** runs on ports 55320–55329 so it can run beside other local Supabase projects. `npm run db:test` runs the new database tests.
+- **Three migrations** in `supabase/migrations/`:
+  - `create_core_tables`: `profiles`, `study_locations`, `study_groups`, and `memberships` from `SCHEMA.md`, with keys, checks (capacity 2 to 50, end after start), indexes, and the `study_group_summaries` view for member counts, open spots, and upcoming, cancelled, or expired status.
+  - `seed_study_locations`: the two MVP locations the team chose, Homer Babbidge Library and the Student Union, with details from `LOCATIONS.md`.
+  - `group_functions`: `upsert_profile`, `create_study_group`, `update_study_group`, `cancel_study_group`, `join_study_group`, `leave_study_group`, and `group_roster`. The API calls them with the student's id from the verified token. They lock the group row and raise the `API.md` error codes.
+- **Access:** RLS is on for every table with no policies, and the browser roles have no privileges on tables, the view, or functions, as `ARCHITECTURE.md` requires. Checked through the local REST API: the anon key and a signed-in token both get permission denied.
+- **Tests:** 39 pgTAP tests with several students cover browser access, hidden emails, own-profile edits, organizer-only edits and cancels, join once, full groups, the organizer not leaving, rosters for members only, and cancelled groups. A manual check with two connections confirmed only one student gets the last spot.
+- **Seed:** `supabase/seed.sql` adds four local sample accounts (password `password123`) and five sample groups covering open, full, cancelled, and expired states. Never loaded in production.
+- **Design change for review:** `SCHEMA.md` placed the join transaction in the Express API. It now lives in database functions that the API calls, so the rules are enforced in one place. The backend owner should confirm this before building the endpoints.
+
 ## 2026-11-19: Demo-ready sample data for the redesign
 
 **By:** Paul Tran, branch `feature-web-redesign`

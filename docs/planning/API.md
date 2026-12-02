@@ -296,7 +296,7 @@ Checks happen in the API on every request. The frontend hides buttons for action
 ## 9. Open questions
 
 - **Room spot editing:** should `roomSpot` be editable after creation? It is part of the place, which is fixed, but changing the spot inside the same building is low risk. The frontend does not build `roomSpot` yet.
-- **Locations:** ITE as a seventh location, and the Herbst Hall slug (`LOCATIONS.md`, open questions).
+- **Locations:** decided 2026-12-01: Homer Babbidge Library and the Student Union only (`LOCATIONS.md`).
 - **Course name and topic:** accept them on create, or keep them as sample-only search metadata?
 - **Cancellation notice:** `mvp.md` asks whether cancellation needs a notification beyond the status in My groups. Not in this API yet.
 - Use Zod for validation? It adds one dependency but keeps rules short and readable.

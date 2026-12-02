@@ -1,12 +1,12 @@
 # Husky Huddle: Database Schema
 
-**Status:** Draft for team review  
+**Status:** Implemented in `supabase/migrations/` (2026-12-01); open questions below still need team review  
 **Database:** Supabase PostgreSQL  
 **Related:** `ARCHITECTURE.md`, `API.md`, `docs/mvp-requirements/mvp.md` (membership and meeting rules), `docs/design/LOCATIONS.md` (locations), `docs/features/` (Phase 2 frontend behavior)
 
 Field names and limits match the Phase 2 frontend types in `src/types/` so the API can replace the local data layer without reshaping data.
 
-This is the relational model for the MVP. The SQL below is a draft for review, not a migration. Migrations will live in `supabase/migrations/` once the Supabase project exists.
+This is the relational model for the MVP. The migrations in `supabase/migrations/` implement it. The SQL below shows the design; the migrations are the source of truth if they differ.
 
 ## 1. Overview
 
@@ -95,12 +95,10 @@ create table study_locations (
 );
 ```
 
-- **Seeded from `docs/design/LOCATIONS.md`** (card 3): the six buildings, their slugs, coordinates, and details text.
-  - **Susan V. Herbst Hall** replaces "Oak Hall" in the display name, with "(formerly Oak Hall)" shown in the picker. Its pin uses the OpenStreetMap centre, `41.8074283, -72.2513290`.
-  - The other five keep the prototype coordinates.
+- **Seeded from `docs/design/LOCATIONS.md`** (card 3). The team decided on 2026-12-01 to support two locations for the MVP: `homer-babbidge-library` and `student-union`, with the prototype coordinates.
 - **`hours_url` instead of hours text.** Hours change by semester, so the app links to the official page rather than storing times that go stale (`LOCATIONS.md`, Decision 3).
 - **`is_active`** hides a location from new groups without breaking existing groups that reference it.
-- **Open:** whether to add ITE as a seventh location, and whether Herbst Hall's slug is `herbst-hall` or `oak-hall`. The prototype's saved groups store the name `Oak Hall`, so importing them needs a small mapping either way.
+- **Other buildings** (Herbst Hall, McHugh Hall, School of Business, Gentry Building, ITE) are not in the MVP. Adding one later is a new migration.
 
 ### study_groups
 
@@ -171,7 +169,7 @@ Not stored, so they cannot get out of sync:
 
 ## 4. Capacity and concurrency
 
-The database cannot express "member count is at most capacity" as a simple check, so the API enforces it inside a transaction:
+The database cannot express "member count is at most capacity" as a simple check. The `join_study_group` database function, which the API calls, does this in one transaction:
 
 ```sql
 begin;
@@ -184,6 +182,8 @@ select count(*) from memberships where group_id = $1;
 insert into memberships (group_id, profile_id) values ($1, $2);
 commit;
 ```
+
+`update_study_group`, `cancel_study_group`, and `leave_study_group` take the same lock. Each function takes the student's id from the verified token and raises an error whose message is the API error code (`group_full`, `forbidden`, and so on), so the API can pass it straight through.
 
 `for update` locks the group row, so two students trying to take the last spot are handled one after the other and exactly one succeeds. The member check comes before the capacity check, so repeating a join on a group that has since filled still returns the existing membership. Editing capacity uses the same lock and rejects a capacity below the current member count.
 
@@ -202,20 +202,19 @@ Text search uses `ilike` on title, course, and description. That is fine at MVP 
 
 ## 6. Security
 
-- **Enable Row Level Security on all four tables with no policies.** This blocks access through Supabase's public anon key. The API connects with server credentials that are not limited by these policies.
+- **Enable Row Level Security on all four tables with no policies,** and revoke the browser roles' privileges on the tables, the `study_group_summaries` view, and the functions. This blocks access through Supabase's public anon key. The API connects with server credentials that are not limited by these policies.
+- **Ownership rules live in database functions** (`supabase/migrations/*_group_functions.sql`): only the organizer can edit or cancel, students can only write their own profile, the organizer cannot leave, and rosters are returned only to members, as display names without ids or emails.
+- **Tests:** `supabase/tests/database/permissions_and_rules.test.sql` checks these rules with several students. Run it with `npm run db:test`.
 - **Service role key and `DATABASE_URL` stay on the server only.** Never in `VITE_` variables.
 - **Cascade deletes** remove a student's profile, organized groups, and memberships when their account is deleted.
 
 ## 7. Seed data
 
-`supabase/seed.sql` will contain:
-
-- The six study locations from `docs/design/LOCATIONS.md`, with coordinates, details, and hours links.
-- Development-only sample profiles and groups, clearly labeled as samples, like the prototype's "(sample)" names. Never loaded in production.
+- **Study locations are a migration** (`*_seed_study_locations.sql`), not seed data, so production receives them. It holds the two MVP locations the team chose: Homer Babbidge Library and the Student Union.
+- **`supabase/seed.sql`** holds development-only sample accounts, profiles, and groups, labeled "(sample)". It runs on `npm run db:reset` and is never loaded in production.
 
 ## 8. Open questions
 
-- **Locations:** add ITE as a seventh location? Use `herbst-hall` or `oak-hall` as the slug?
 - **Course name and topic:** the frontend has optional `courseName` and `topic` fields for sample data and search. Store them, or derive course names from a course list later?
 - **Organizer account deletion:** the group and its memberships are currently deleted with the account. Should it be cancelled instead, so members see Cancelled?
 - Should `course` be free text, as now, or validated against a course list?

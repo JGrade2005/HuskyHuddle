@@ -1,6 +1,6 @@
 # Initial Campus Study Locations
 
-**Status:** Proposal for team review (Trello card 3, "screens and locations")  
+**Status:** Decided 2026-12-01 (Trello card 3, "screens and locations"): the MVP supports **Homer Babbidge Library** and the **Student Union** only. The research below covers all six buildings, kept for future additions.  
 **Feeds:** `src/services/locations.ts`, the `study_locations` table in `docs/planning/SCHEMA.md`, and `GET /api/locations` in `docs/planning/API.md`
 
 ## Summary
@@ -53,9 +53,7 @@ These are short, student-facing notes for the `details` column. Each one cites i
 
 ## Open questions
 
-- Add ITE as a seventh location for the MVP?
-- Should the slug stay `oak-hall` for continuity with saved prototype data, or change to `herbst-hall`? The prototype's `localStorage` groups store the display name, so the rename needs a small migration either way.
-- Should Babbidge's 24-hour Plaza rooms appear as their own pin, since they stay open when the rest of the library closes?
+Resolved 2026-12-01: the MVP uses only Homer Babbidge Library and the Student Union, so ITE, the Herbst Hall slug, and a separate Plaza pin are not needed for launch. Revisit them if more buildings are added later.
 
 ## What could not be verified
 
