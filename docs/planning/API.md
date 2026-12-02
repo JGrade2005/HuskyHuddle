@@ -47,8 +47,8 @@ Validation errors add the failing fields:
 | Method | Path | Purpose | Who |
 |---|---|---|---|
 | GET | `/api/health` | Server is running (already implemented) | Anyone |
-| GET | `/api/me/profile` | Get my profile | Signed in |
-| PUT | `/api/me/profile` | Create or update my profile | Signed in |
+| GET | `/api/profile` | Get my profile | Signed in |
+| PATCH | `/api/profile` | Create or update my profile | Signed in |
 | GET | `/api/locations` | List active study locations | Signed in |
 | GET | `/api/groups` | List groups with filters | Signed in, with profile |
 | GET | `/api/groups/:id` | Get one group | Signed in, with profile |
@@ -62,7 +62,7 @@ Validation errors add the failing fields:
 
 ## 3. Profile
 
-### GET /api/me/profile
+### GET /api/profile
 
 `200`:
 
@@ -74,9 +74,9 @@ Validation errors add the failing fields:
 - `email` comes from the access token, not the profiles table. It is only ever returned to its owner, in this endpoint.
 - `404 profile_missing` on first sign-in, so the frontend can ask for the profile fields.
 
-### PUT /api/me/profile
+### PATCH /api/profile
 
-Body: `displayName`, `major`, `graduationYear`. Creates the profile if missing. Returns `200` with the profile. Only the signed-in student's own profile can be changed.
+Body: any of `displayName`, `major`, `graduationYear`. Creates the profile if missing (all three fields required); otherwise merges partial edits while preserving omitted fields. Unknown fields, including account IDs and emails, are rejected. Returns `200` with the profile. Only the signed-in student's own profile can be changed.
 
 | Field | Rule |
 |---|---|
@@ -258,7 +258,7 @@ Checks happen in one locked transaction (see `ARCHITECTURE.md`, section 4), in t
 | 403 | `profile_required` | Profile not completed yet |
 | 403 | `forbidden` | Signed in but not allowed, such as editing someone else's group |
 | 404 | `not_found` | Route, group, or location does not exist, or the group is hidden from this viewer (route case already implemented) |
-| 404 | `profile_missing` | `GET /api/me/profile` before the profile exists |
+| 404 | `profile_missing` | `GET /api/profile` before the profile exists |
 | 409 | `group_full` | No spots left |
 | 409 | `group_expired` | Join, leave, edit, or cancel at or after the start time |
 | 409 | `group_cancelled` | Any change to a cancelled group |

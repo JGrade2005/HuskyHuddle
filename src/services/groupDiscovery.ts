@@ -4,8 +4,8 @@ import { EMPTY_GROUP_FILTERS } from '../types/groupDiscovery'
 import { markerTypeOrDefault } from '../types/markerTypes'
 import type { GroupEdits, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
-import type { DemoAccountSummary } from '../types/user'
-import { createSampleGroups } from './demoFixtures'
+import type { UserProfile } from '../types/user'
+import { createSampleGroups, SAMPLE_ACCOUNTS } from './demoFixtures'
 import {
   createLocalGroupStore,
   GroupError,
@@ -28,7 +28,11 @@ function seedGroups() {
   return createSampleGroups()
 }
 
-function toView(group: StudyGroup, viewerId: string, accounts: DemoAccountSummary[]): GroupView {
+function toView(
+  group: StudyGroup,
+  viewerId: string,
+  accounts: Pick<UserProfile, 'id' | 'displayName'>[],
+): GroupView {
   const isMember = group.memberIds.includes(viewerId)
   const nameFor = (id: string) =>
     accounts.find((account) => account.id === id)?.displayName ??
@@ -65,13 +69,14 @@ async function context() {
   if (!import.meta.env.DEV)
     throw new GroupError(
       'demo_disabled',
-      'Local study groups are available only in development. Real authentication is not connected yet.',
+      'Local study groups are available only in development. Shared group APIs are not connected yet.',
     )
   const adapter = await getAuthAdapter()
   const viewer = await adapter.restoreSession()
   if (!viewer)
-    throw new GroupError('unauthenticated', 'Sign in to a registered local demo account first.')
-  const accounts = await adapter.listAccounts()
+    throw new GroupError('unauthenticated', 'Sign in with your verified UConn account first.')
+  // Fixture names are presentation only; all acting identities come from Supabase.
+  const accounts = [...SAMPLE_ACCOUNTS, viewer]
   const store = createLocalGroupStore({
     storage: {
       getItem: (key) => localStorage.getItem(key),

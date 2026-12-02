@@ -1,156 +1,208 @@
-# Application Layout and Local Demo Accounts
+# Application authentication and profiles
 
-The React app follows the Classic wireframes under `docs/design/`, including
-shared navigation, mobile tabs, account forms, and profile previews. Accounts in
-this prototype exist only in the current browser. No Supabase, API, migration,
-real email, or genuine authentication is involved.
+The existing account screens use the team's shared hosted Supabase project in
+development and production. Demo sign-in and simulated six-digit verification
+are no longer active. No shared database or deployment changes are included.
 
-## Run and create your own account
+## Configuration
 
-Use Node 24.11+ within version 24:
+Use Node 24.11+ within version 24 and run `npm ci`. Copy the existing environment
+templates only if local files do not exist; preserve existing configuration.
 
-```sh
-npm ci
-npm run dev
-```
+| Frontend `.env.local` | Server `server/.env` |
+| --- | --- |
+| `VITE_SUPABASE_URL` | `SUPABASE_URL` |
+| `VITE_SUPABASE_ANON_KEY` | `SUPABASE_ANON_KEY` |
 
-Open the Vite URL. PowerShell users can substitute `npm.cmd` for `npm`.
+Both use the same hosted project. The key accepts a public publishable key or
+legacy anon key. Never put a secret or service-role key in frontend variables.
+Authentication does not read `DATABASE_URL` or `SUPABASE_SERVICE_ROLE_KEY`.
+Profiles require `DATABASE_URL` in the server environment. Hosted PostgreSQL
+connections verify TLS with `server/certs/prod-ca-2021.crt` by default. Set
+`DATABASE_SSL_CA_FILE` to a different path if needed (relative to `server/` or
+absolute). Download the public CA through Database Settings > SSL Configuration;
+no database password belongs in frontend variables.
 
-1. Choose **Create account**. Enter a UConn email, made-up password and matching
-   confirmation, display name, major, and expected graduation year.
-2. Select **Create account**. A pending account is saved and the demo
-   verification page opens. No email is sent.
-3. Enter any six ASCII digits, such as `000000`, and complete demo verification.
-   This changes the local account's status to registered. It does not establish
-   email ownership or automatically sign you in.
-4. Verification automatically returns to Sign In with your email prefilled, an
-   empty password field, and "Account created! You can now sign in." You are not
-   automatically signed in. Select **Sign In** to continue.
-5. Open My profile / Edit profile, save changes, and refresh to confirm they persist.
-6. Sign out from the account menu. Repeat registration with a second email to
-   develop with separate profiles. There is no predefined account or shortcut login.
+`npm run db:check` inspects migration history, tables, RLS, function definitions,
+and privileges in a read-only transaction. It never applies migrations or reads
+student records. Shared migrations require separate approval.
 
-Email matching trims whitespace and ignores case. Registration requires a valid
-exact `@uconn.edu` domain; subdomains and lookalike domains are rejected. Duplicate
-emails are blocked, including pending registrations. If you leave verification,
-enter that email on Sign In, submit it, and use **Resume demo verification**.
-Registration password fields are UI-only: they require 10+ characters and matching
-confirmation, but never leave the form or reach the storage adapter. Sign In has
-an optional password field for the future authentication UI; its value is ignored
-in demo mode and cleared after submission. Do not use real passwords.
-Display names allow 1–40 characters, majors 1–60, and graduation years run from the
-current year through ten years ahead. Whitespace-only required text is rejected.
+Leave `VITE_API_BASE_URL` empty locally to use Vite's `/api` proxy. Run
+`npm run dev:server` and `npm run dev` in separate terminals. The API defaults to
+port 3000 and `CLIENT_ORIGIN=http://localhost:5173`. Restart after env changes.
+Missing server auth configuration fails closed while keeping `/api/health` public.
 
-## Routes and layout
+## Accounts and sessions
 
-All routes use hash URLs, support refresh and Back/Forward, and need no hosting
-rewrites or additional router dependency.
+1. Sign up with an exact `@uconn.edu` address and a password of at least ten
+   characters. Passwords go only to Supabase Auth. Profile fields become a
+   whitelisted metadata draft, not a completed database profile.
+2. If confirmation is needed, follow the real link delivered by Supabase. The verification
+   screen can resend confirmation; there is no local code-verification shortcut.
+3. PKCE uses the browser's stored verifier. Open the link in the browser where
+   signup started. If another browser confirmed the email, sign in normally.
+4. The callback `/?auth_callback=1` receives a code query parameter. The client
+   removes callback material from history, exchanges the code once, and resumes
+   the hash router. Invalid or expired links show a safe error.
+5. Supabase handles session persistence, refresh, and cross-tab auth events.
+   Sign-out targets this browser session; other devices are unaffected.
 
-| Route | Access | Purpose |
+Protected routes and internal-only `returnTo` validation remain. Confirmation in
+the same tab preserves the requested destination; another tab can fall back to
+Discover. Browser guards are UI behavior; the backend authorizes each request.
+Local demo storage is never promoted into real identities.
+
+## Duplicate signup and confirmation resend
+
+Supabase can return an obfuscated success response for an existing confirmed
+email, or an explicit duplicate error depending on project settings. The app
+normalizes both to the same result as a new signup. It never inspects identities
+or queries whether an account exists. Empty identities do not trigger a
+duplicate-specific message. The post-signup page says "New accounts require
+email confirmation before sign-in" and puts clickable Sign in and Reset password
+buttons before the resend form. It does not claim account creation or email delivery.
+
+The normal sign-in page shows Forgot password?, not a permanent resend link.
+Confirmation resend is available only after a signup submission or a Supabase
+`email_not_confirmed` sign-in error, and only for that context's email. Directly
+opening `#/verify` without context asks the user to sign up or try signing in.
+Refreshing clears this temporary context; an unconfirmed user can sign in again
+to recover the confirmation option.
+
+Signup and resend share a 60-second cooldown per normalized email in memory.
+Recovery requests have their own cooldown. Reservation happens before the SDK
+call to prevent concurrent submissions. Navigating between screens does not
+reset it; a full reload resets the UI timer, but Supabase's server rate limits
+still apply. Provider failures and rate limits remain visible without exposing
+missing-account or already-confirmed details.
+
+## Forgot password and recovery
+
+- `#/forgot-password` requests a link with `resetPasswordForEmail`. Successful
+  and missing-account results use the same conditional inbox message.
+- The new callback is `/?auth_callback=recovery`, separate from signup's
+  `/?auth_callback=1`. Neither callback uses a hash fragment for tokens.
+- Before cleaning the callback URL, the app captures the PKCE code and optional
+  SDK `sb_flow_id`; it passes the flow ID to `exchangeCodeForSession` if present.
+- A successful SDK `PASSWORD_RECOVERY` event establishes recovery UI state.
+  A query parameter or an ordinary signed-in session alone does not activate it.
+- Recovery routing takes priority over normal signed-in redirects, so the user
+  reaches `#/reset-password` instead of being redirected to Discover.
+- The reset form validates ten-character minimum/nonblank passwords and matching
+  confirmation, then calls `updateUser({ password })` for the expected account.
+  Provider password-policy errors allow retry; invalid/expired sessions require
+  a new link. No passwords enter profile metadata, URLs, logs, or app storage.
+- A short-lived sessionStorage marker stores only the user ID and deadline for
+  refresh continuity. It is UI state, not an authentication credential. Supabase
+  still authorizes the password change. It expires no later than one hour or the
+  original access token expiry, and clears on sign-out, account change, failure,
+  or completion. Successful reset leaves the user signed in with a Continue link.
+- Open recovery links in the browser and site origin where the request started.
+  Used, invalid, expired, or missing-verifier links offer a new recovery request.
+
+## Profiles and group compatibility
+
+`useAuth()` exposes `user` and `session` separately from `profile`, `profileStatus`,
+and `profileDraft`. Profiles load through Express after sign-in. States distinguish
+loading, missing, ready, unavailable, and signed out. An API outage never becomes
+a missing-profile result. Signup metadata is a draft, not proof of completeness.
+
+The existing view/edit screens load saved details, create a missing profile on
+explicit Save, and persist edits through `PATCH /api/profile`. Failed saves keep
+the draft. Validation errors identify fields. Account changes invalidate pending
+responses, and requests check their expected identity before sending a token.
+Header names and local group presentation use the saved profile when available.
+
+The local group store, membership/organizer rules, and sample presentation remain
+available in development. The acting ID now comes from the Supabase session.
+Fictional fixture names are display data, never authentication. Existing local
+groups and memberships remain intact; real accounts do not inherit demo ownership.
+Production group APIs remain a separate feature.
+
+## Backend authorization
+
+All `/api` routes except `GET /api/health` require a bearer access token.
+Supabase `auth.getUser(token)` verifies it and retrieves current email confirmation
+state. Future routes must use `res.locals.auth.userId`, never a body-supplied actor.
+`GET /api/auth/session` returns `{ "authenticated": true }` without requiring a
+database profile. It does not expose account identifiers.
+
+| Status | Error code | Meaning |
 | --- | --- | --- |
-| `#/sign-in` | Public | Enter a locally registered email; no account picker/list |
-| `#/sign-up` | Public | Create a pending local demo account |
-| `#/verify?accountId=...` | Public | Simulated six-digit confirmation |
-| `#/profile` | Demo session | View the selected account |
-| `#/profile/edit` | Demo session | Edit display name, major, graduation year |
-| `#/discover` | Demo session | Existing Discover placeholder |
-| `#/map` | Demo session | Existing Map placeholder |
-| `#/my-groups` | Demo session | Existing My Groups placeholder |
-| `#/groups/new` | Demo session | Existing Create Group placeholder |
+| 401 | `unauthenticated` | Missing, malformed, invalid, expired, or anonymous identity |
+| 403 | `email_domain_not_allowed` | Email is not exactly `@uconn.edu` |
+| 403 | `email_not_verified` | Email is not confirmed |
+| 503 | `auth_unavailable` | Missing server config, Auth outage, or rate limit |
 
-Protected links redirect to Sign In with an approved `returnTo` destination.
-Registration and verification preserve that destination until explicit sign-in.
-External return URLs are ignored. Empty hashes open Discover; unknown routes show
-a not-found page. The prior group/map source and current placeholders are preserved.
+Profiles use `GET /api/profile` and `PATCH /api/profile`. GET returns only the
+owner's email and editable details, without account IDs; a missing row returns
+`404 profile_missing`. PATCH accepts only `displayName`, `major`, and
+`graduationYear`, requires all fields for initial creation, and merges partial
+updates under a row lock before calling the existing `public.upsert_profile`.
+The actor comes only from server token verification. Invalid input returns
+`400 validation_error` with fields; database failures return `503 database_unavailable`.
+Profile responses disable caching. Browser access to app tables remains denied.
 
-The verification-to-sign-in email handoff uses one-use React context state, not
-URL parameters, history state, or browser storage. The password is always empty
-on arrival. The success message disappears when editing the form or leaving it.
-Refreshing before sign-in clears this temporary email prefill and message; enter
-your email again. A session already signed in still survives refresh normally.
-Signing out returns to a blank form without listing other local accounts. The
-form retains the Classic styling, labeled email/password fields, account-creation
-link, and one short simulation notice.
+Errors use `{ "error": { "code": "...", "message": "..." } }`.
+Bearer-token CORS allows the configured `CLIENT_ORIGIN`. `src/services/api.ts`
+provides authenticated fetches for later API integration, gets the current token
+per request, and refuses redirects. App tables remain behind Express and RLS.
 
-## Persistence and limitations
+## Manual dashboard configuration
 
-- `localStorage['husky-huddle.local-demo-accounts.v1']` contains an array of
-  non-sensitive demo records: generated UUID, email, display name, major,
-  graduation year, and status (`pending-verification` or `registered`).
-- `sessionStorage['husky-huddle.local-demo-session.v1']` contains the explicitly
-  selected registered account ID. It survives refresh in the same tab; Sign out
-  removes it without removing accounts. Old fixed-account keys are ignored.
-- Each profile update targets the selected ID and preserves the other accounts.
-  A changed-session check prevents accidentally applying an in-flight save to a
-  different account. This is an app consistency check, not secure authorization.
-- When no accounts are saved yet, the list starts with eight fictional registered
-  sample accounts from `src/services/demoFixtures.ts` (`<name>.demo@uconn.edu`).
-  The Sign In page lists them in development so presenters can fill in an email.
-- Passwords, hashes, verification codes, tokens, and real authentication secrets
-  are not stored. Account serialization explicitly whitelists the fields above.
-- Storage failures show errors. Failed profile saves retain the draft and prior
-  saved profile. Unreadable account data is reported and never silently replaced.
-- Anyone with access to the same browser can enter a known account email or edit storage.
-  Browser data provides neither secure ownership nor verified identity. Use
-  fictional details, especially when sharing a computer.
-- Data stays on this site origin/device and is not synchronized between tabs.
-  Refresh to see changes made in another tab. Concurrent tab writes have no
-  transaction guarantees; use one tab for this prototype.
+No hosted settings were changed by this feature.
 
-To reset, use browser DevTools to remove just the two keys above, then refresh.
-Resetting removes all local demo accounts and their saved profiles. Preserve or
-inspect unreadable data before removing it if you need it for debugging.
+- Keep Email auth, signup, and Confirm email enabled. Align the password minimum
+  with the UI's ten-character minimum.
+- Set Site URL to the intended production frontend origin when ready.
+- Allow exact callbacks: `http://localhost:5173/?auth_callback=1`,
+  `http://127.0.0.1:5173/?auth_callback=1` if used, and the production origin plus
+  `/?auth_callback=1`. Also allow `http://localhost:5173/?auth_callback=recovery`,
+  `http://127.0.0.1:5173/?auth_callback=recovery` if used, and the production
+  origin plus `/?auth_callback=recovery`. Register any different development
+  port explicitly. These are query URLs, not `#/reset-password` hash routes.
+- Keep the signup and password-recovery templates' Supabase confirmation links
+  intact for the PKCE flow (normally `{{ .ConfirmationURL }}`). Do not replace
+  them with direct hash links to the reset page. Hosted password policies can be
+  stricter than the UI; their errors remain visible. No setting is changed here.
+- Configure production SMTP and a verified sender for delivery beyond project
+  team addresses. Verify inbox and spam delivery with a UConn address.
+- Ask the database owner to implement and enable a Before User Created hook
+  allowing only the exact `uconn.edu` domain. Frontend validation and API rejection
+  do not stop direct calls to Supabase signup. No hook migration is included
+  because shared database changes are outside this feature's scope.
 
-## Context and replaceable data layer
-
-- `src/services/localDemoAccounts.ts`: storage, field validation, duplicate-email
-  checks, account state transitions, session selection, and per-account updates.
-- `src/auth/localDemoAuth.ts`: asynchronous demo adapter, with short UI-only delays
-  to expose pending states. `authAdapter.ts` defines the replacement boundary.
-- `AuthProvider` retains the existing context. Feature owners use `useAuth().user`
-  for the selected profile/ID and `useAuth().sessionKind === 'local-demo'` to
-  identify a demo session. No backend access token is provided.
-- `VerificationForm` accepts an asynchronous verification handler and completion
-  callback. The demo adapter, not the reusable form, decides to accept any code.
-- Existing shared UI, Classic styles, protected routing, and profile editing
-  feedback remain in use. Group business logic is unchanged.
-
-## Production guard
-
-The demo adapter is dynamically imported only when Vite's `import.meta.env.DEV`
-is true, and the data layer also checks that flag. Production assets omit the
-local account implementation and storage keys. Production session restoration
-always returns null, even with forged local account/session records.
-
-`npm run build` and `npm run preview` intentionally cannot sign in or register.
-The verification route explains that demo verification is disabled there.
-Neither local IDs nor demo sessions may authorize protected backend operations.
-Do not deploy the Vite dev server as a production authentication system.
-
-## Supabase transition
-
-Replace the development adapter with Supabase Auth sign-up, genuine confirmation,
-password sign-in/recovery, session restoration/subscriptions, and sign-out.
-The real credential flow must go through the supported auth SDK, never a custom
-local password check. Replace simulated verification with the provider's actual
-link or code flow; do not retain the any-six-digits behavior.
-
-Enforce email eligibility/confirmation and ownership server-side, using verified
-Supabase identities and appropriate database RLS policies. Reconcile policies
-with the team's Express API plan in `docs/planning/ARCHITECTURE.md`; profile data
-should follow that approved API boundary. Add real profile persistence and
-first-login setup once the schema is agreed. Local demo IDs/data are not trusted
-identity evidence and must not be silently promoted into real accounts.
+Cloudflare is unchanged. Future deployment needs public Vite variables at build
+time and matching server auth variables on the backend host.
 
 ## Verification
 
-Run `npm run format`, `npm run check`, `npm run build`, and
-`npm run typecheck:server`. There is no application test runner configured.
-The static prototype scripts under `resources/ui-demo/` do not test this React app.
+Run `npm run test:auth`, `npm run test:groups`, `npm run check`, `npm run build`,
+and `npm run typecheck:server`. Also run `npm run test:profiles` and
+`npm run test:database`. Tests mock writes and exercise Express
+over HTTP without creating hosted accounts or modifying the database.
 
-Browser checks cover the complete two-account registration/verification/sign-in/
-profile/save/refresh/sign-out cycle, duplicate and pending-account rejection,
-input validation, automatic verification redirect, one-use email prefill, blank
-passwords, no account listing, password-free storage, failed saves, corrupt-data preservation,
-keyboard controls, 320px/390px layouts, and forged-session rejection in production.
-Formal screen-reader, cross-browser, and real Supabase integration tests remain open.
+Manual checks need a real UConn inbox: signup, confirmation delivery/link,
+wrong password, resend/expired link, sign-in, refresh, two-tab sign-out, protected
+return navigation, API token rejection, and explicit profile save/reload. Automated
+checks against the shared database are read-only; a live write walkthrough is
+left to the account owner.
+
+Additional manual checks for the auth UX changes (use test UConn accounts):
+
+1. Submit signup with a new address and an existing verified address. Both must
+   show neutral guidance; no account-existence lookup or guaranteed delivery claim.
+2. Confirm normal Sign in has Forgot password? and no resend link. Attempt an
+   unconfirmed sign-in, then verify contextual resend, countdown, expiry of the
+   countdown, server rate-limit feedback, and successful confirmation.
+3. Request recovery for an existing and a nonexistent eligible address. Verify
+   the same conditional response; check real inbox/spam delivery for the former.
+4. Follow a fresh recovery link in the requesting browser. Verify reset appears
+   even though the SDK establishes a session; refresh the reset page, validate
+   short/mismatched/same-password failures, save, and sign in using the new password.
+5. Test reused/expired links, missing verifier (another browser or cleared site
+   data), direct `#/reset-password` without recovery, cancellation, and sign-out
+   or account switching during recovery. No stale session should enable a reset.
+
+Automated tests mock these Auth operations and render UI without sending email
+or updating real users. No automated test changes hosted passwords or settings.

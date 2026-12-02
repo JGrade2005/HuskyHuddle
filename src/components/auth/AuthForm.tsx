@@ -1,7 +1,12 @@
-import { type SubmitEvent, useEffect, useState } from 'react'
+import { type SubmitEvent, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
 import { navigate, type RoutePath } from '../../routing/routes'
-import { hasErrors, validateEmail, validateProfileEdits } from '../../services/accountValidation'
+import {
+  hasErrors,
+  validateEmail,
+  validatePasswordFields,
+  validateProfileEdits,
+} from '../../services/accountValidation'
 import Field from '../ui/Field'
 import Notice from '../ui/Notice'
 
@@ -12,11 +17,9 @@ interface AuthFormProps {
 }
 
 export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormProps) {
-  const { signIn, signUp, demoAccounts, initializationError, signInHandoff, clearSignInHandoff } =
-    useAuth()
+  const { signIn, signUp, initializationError, pendingEmail, confirmationContext } = useAuth()
   const registering = mode === 'sign-up'
-  const [email, setEmail] = useState(() => (registering ? '' : (signInHandoff?.email ?? '')))
-  const [accountCreated, setAccountCreated] = useState(() => !registering && Boolean(signInHandoff))
+  const [email, setEmail] = useState(() => (registering ? '' : pendingEmail))
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -26,24 +29,10 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
   const [feedback, setFeedback] = useState('')
   const [pending, setPending] = useState(false)
   const returnQuery = showReturnNote ? `?returnTo=${encodeURIComponent(returnTo)}` : ''
-  const sampleAccounts = import.meta.env.DEV
-    ? demoAccounts.filter(
-        (account) => account.id.startsWith('sample-') && account.status === 'registered',
-      )
-    : []
-  const pendingAccount = demoAccounts.find(
-    (account) =>
-      account.email === email.trim().toLowerCase() && account.status === 'pending-verification',
-  )
-
-  useEffect(() => {
-    if (!registering) clearSignInHandoff()
-  }, [registering, clearSignInHandoff])
 
   function clearFieldError(field: string) {
     setErrors((current) => ({ ...current, [field]: undefined }))
     setFeedback('')
-    setAccountCreated(false)
   }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -53,19 +42,11 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
     const profile = { displayName, major, graduationYear: Number(graduationYear) }
     const validation: Record<string, string | undefined> = {
       email: validateEmail(email),
+      password: !password ? 'Enter your password.' : undefined,
       ...(registering
         ? {
             ...validateProfileEdits(profile),
-            password: !password.trim()
-              ? 'Enter a demonstration password.'
-              : password.length < 10
-                ? 'Use at least 10 characters.'
-                : undefined,
-            confirmPassword: !confirmPassword
-              ? 'Confirm your demonstration password.'
-              : password !== confirmPassword
-                ? 'The passwords do not match.'
-                : undefined,
+            ...validatePasswordFields(password, confirmPassword),
           }
         : {}),
     }
@@ -82,13 +63,10 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
     try {
       const normalizedEmail = email.trim().toLowerCase()
       if (registering) {
-        // Passwords never leave this form or enter the account adapter.
-        const result = await signUp({ email: normalizedEmail, ...profile })
-        navigate(
-          `/verify?accountId=${encodeURIComponent(result.accountId)}&returnTo=${encodeURIComponent(returnTo)}`,
-        )
+        await signUp({ email: normalizedEmail, password, ...profile })
+        navigate(`/verify?returnTo=${encodeURIComponent(returnTo)}`)
       } else {
-        await signIn({ email: normalizedEmail })
+        await signIn({ email: normalizedEmail, password })
       }
     } catch (error) {
       setFeedback(
@@ -113,7 +91,6 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
           </a>
         </nav>
         <h1 id="auth-heading">{registering ? 'Create your account' : 'Welcome back'}</h1>
-        {accountCreated && <Notice kind="success">Account created! You can now sign in.</Notice>}
         {initializationError && <Notice kind="error">{initializationError}</Notice>}
         {feedback && <Notice kind="error">{feedback}</Notice>}
         <form onSubmit={submit} noValidate aria-busy={pending} className="hh-form">
@@ -140,11 +117,11 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
             type="password"
             label="Password"
             autoComplete={registering ? 'new-password' : 'current-password'}
-            required={registering}
+            required
             value={password}
             disabled={pending}
             error={errors.password}
-            hint={registering ? 'Use a sample password with at least 10 characters.' : undefined}
+            hint={registering ? 'Use at least 10 characters.' : undefined}
             onChange={(event) => {
               setPassword(event.target.value)
               clearFieldError('password')
@@ -220,49 +197,25 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
           <button className="hh-button" type="submit" disabled={pending}>
             {pending
               ? registering
-                ? 'Creating local account…'
-                : 'Opening demo session…'
+                ? 'Submitting signup…'
+                : 'Signing in…'
               : registering
                 ? 'Create account'
                 : 'Sign In'}
           </button>
         </form>
-        {pendingAccount && feedback && (
-          <p className="hh-hint">
-            This email has an unfinished registration.{' '}
-            <a
-              href={`#/verify?accountId=${encodeURIComponent(pendingAccount.id)}&returnTo=${encodeURIComponent(returnTo)}`}
-            >
-              Resume demo verification
-            </a>
+        {!registering && (
+          <p>
+            <a href={`#/forgot-password${returnQuery}`}>Forgot password?</a>
           </p>
         )}
-        {!registering && sampleAccounts.length > 0 && (
-          <div className="hh-sample-accounts">
-            <p className="hh-hint">Fictional sample accounts. Choose one to fill in its email:</p>
-            <ul>
-              {sampleAccounts.map((account) => (
-                <li key={account.id}>
-                  <button
-                    type="button"
-                    className="hh-text-button"
-                    disabled={pending}
-                    onClick={() => {
-                      setEmail(account.email)
-                      clearFieldError('email')
-                    }}
-                  >
-                    {account.displayName}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+        {!registering && confirmationContext && email.trim().toLowerCase() === pendingEmail && (
+          <p>
+            <a href={`#/verify${returnQuery}`}>Resend confirmation email</a>
+          </p>
         )}
         <p className="hh-hint">
-          {import.meta.env.DEV
-            ? 'Simulated authentication: passwords are not checked and email ownership is not verified.'
-            : 'Local demo authentication is unavailable in production.'}
+          Sign in with your verified @uconn.edu email. Passwords are sent securely to Supabase Auth.
         </p>
       </section>
     </div>

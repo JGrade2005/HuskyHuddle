@@ -10,9 +10,10 @@ export type ProfileEdits = Pick<UserProfile, 'displayName' | 'major' | 'graduati
 
 export interface Credentials {
   email: string
+  password: string
 }
 
-// Password fields belong only to the registration form, never to persistence.
+// Credentials go only to Supabase Auth. Passwords never belong in profile metadata or app storage.
 export interface Registration extends Credentials, ProfileEdits {}
 
 export type DemoAccountStatus = 'pending-verification' | 'registered'
@@ -24,6 +25,5 @@ export interface DemoAccount extends UserProfile {
 export type DemoAccountSummary = Pick<DemoAccount, 'id' | 'email' | 'displayName' | 'status'>
 
 export interface RegistrationResult {
-  accountId: string
   email: string
 }

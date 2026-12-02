@@ -5,31 +5,27 @@ import Notice from './components/ui/Notice'
 import { useRoute } from './hooks/useRoute'
 import DiscoverGroupsPage from './pages/DiscoverGroupsPage'
 import EditProfilePage from './pages/EditProfilePage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GroupDetailsPage from './pages/GroupDetailsPage'
 import GroupEditorPage from './pages/GroupEditorPage'
 import MyGroupsPage from './pages/MyGroupsPage'
+import ResetPasswordPage from './pages/ResetPasswordPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 import VerificationPage from './pages/VerificationPage'
-import { navigate, PAGE_TITLES, PROTECTED_PATHS } from './routing/routes'
+import { authenticationRedirect, navigate, PAGE_TITLES } from './routing/routes'
 
 export default function App() {
   const route = useRoute()
-  const { user, loading } = useAuth()
-  const protectedPage = PROTECTED_PATHS.includes(route.path)
-  const authPage =
-    route.path === '/sign-in' || route.path === '/sign-up' || route.path === '/verify'
-  const redirecting = !loading && ((!user && protectedPage) || (Boolean(user) && authPage))
+  const { user, loading, profileStatus, recoveryActive } = useAuth()
+  const redirect = authenticationRedirect(route, Boolean(user), recoveryActive)
+  const redirecting = !loading && Boolean(redirect)
 
   useEffect(() => {
     if (loading) return
-    if (!user && protectedPage) {
-      navigate(`/sign-in?returnTo=${encodeURIComponent(route.requestedPath)}`, true)
-    } else if (user && authPage) {
-      navigate(route.returnTo, true)
-    }
-  }, [loading, user, protectedPage, authPage, route.requestedPath, route.returnTo])
+    if (redirect) navigate(redirect, true)
+  }, [loading, redirect])
 
   useEffect(() => {
     if (loading || redirecting) return
@@ -51,8 +47,9 @@ export default function App() {
     return <SignInPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
   if (route.path === '/sign-up')
     return <SignUpPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
-  if (route.path === '/verify')
-    return <VerificationPage accountId={route.accountId} returnTo={route.returnTo} />
+  if (route.path === '/verify') return <VerificationPage returnTo={route.returnTo} />
+  if (route.path === '/forgot-password') return <ForgotPasswordPage returnTo={route.returnTo} />
+  if (route.path === '/reset-password') return <ResetPasswordPage />
 
   if (route.path === '/not-found') {
     const content = (
@@ -79,7 +76,11 @@ export default function App() {
       {route.path === '/profile' ? (
         <StudentProfilePage />
       ) : route.path === '/profile/edit' ? (
-        <EditProfilePage />
+        profileStatus === 'loading' ? (
+          <Notice>Loading your profile…</Notice>
+        ) : (
+          <EditProfilePage key={user.id} />
+        )
       ) : route.path === '/discover' ? (
         <DiscoverGroupsPage key="discover" />
       ) : route.path === '/my-groups' ? (

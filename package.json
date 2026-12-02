@@ -16,9 +16,13 @@
     "preview": "vite preview",
     "typecheck:server": "npm run typecheck -w server",
     "test:groups": "node --test tests/group-discovery-membership.test.mjs",
+    "test:auth": "node --test tests/authentication.test.mjs tests/authentication-ux.test.mjs",
+    "test:database": "node --test tests/database-configuration.test.mjs",
+    "test:profiles": "node --test tests/profiles.test.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:status": "supabase status",
+    "db:check": "npm run db:check -w server",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:migration": "supabase migration new",
@@ -26,6 +30,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "leaflet": "^1.9.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
