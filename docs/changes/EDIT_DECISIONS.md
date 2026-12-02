@@ -281,3 +281,34 @@ The assignment needs the app hosted on Cloudflare with the Express API connected
 - `wrangler deploy --dry-run` bundles the Worker (about 490 KB gzipped).
 - `wrangler dev`: `/api/health` returns 200, `/api/locations` without a token returns 401, and app routes return `index.html`.
 - Not yet tested: queries through Hyperdrive and real Supabase tokens, which need the Hyperdrive connection.
+
+## 2026-12-02: Demo UI rebuilt on the current frontend
+
+**Branch:** `feature/cloudflare-api` (from `dev`)  
+**Changed:** `index.html`, `src/App.tsx`, `src/main.tsx`, `src/routing/routes.ts`, `src/components/CampusMap.tsx`, `src/components/CreateGroupForm.tsx`, `src/components/groups/DiscoveryGroupCard.tsx`, `src/components/groups/GroupLocation.tsx`, `src/components/layout/AppShell.tsx`, `src/pages/DiscoverGroupsPage.tsx`, `src/pages/GroupDetailsPage.tsx`, `src/pages/GroupEditorPage.tsx`, `src/pages/StudentProfilePage.tsx`, `src/services/groupDiscovery.ts`, `src/services/localGroupStore.ts`, `src/types/groupDiscovery.ts`, `src/types/studyGroup.ts`, the four loaded stylesheets (Xin Sun's files), `src/services/demoFixtures.ts` (Paul's file), `docs/design/MAP.md`  
+**Removed:** `src/components/groups/GroupTimeline.tsx` (replaced by the map time bar)  
+**Added:** site icons in `public/`, `src/settings/preferences.ts`, `src/pages/SettingsPage.tsx`, `src/components/ui/ThemePicker.tsx`, `src/components/groups/MapTimeBar.tsx`, `src/hooks/useTimeBar.ts`, `src/pages/FloorPlanPage.tsx`, `src/components/floorplans/`, `src/services/floorPlans.ts`, `src/services/floorPlanData.ts`, `src/services/pixelMap.ts`, `src/services/pixelMapData.ts`, `src/services/pixelMapProjection.ts`, `scripts/build-pixel-map.mjs`, `src/styles/themes.css`, `src/styles/floorplans.css`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+The design work on `feature/cloudflare-demo-hosting` was built on `main` from Nov 19, before the frontend moved to Supabase sign-in and API locations. Merging that branch conflicts in 13 files, so the UI parts were applied to this branch instead. The branch's browser-only demo sign-in and dev login were left out, because `dev` now uses Supabase Auth.
+
+### Change
+
+- **Brought over unchanged:** the site icon, five themes (Classic, Warm, Dark, Ultralight, Pastel) with colour variables in the loaded stylesheets, the Settings page (theme and map style), the pixel campus map generated from OpenStreetMap data, the map time bar, the Library and Student Union floor plans at `#/indoor`, and the Create Group spot picker. Reasoning for each is in the 2026-11-19 sections of the old branch.
+- **Adapted to `dev`:**
+  - The map places markers from `useLocations()` coordinates, so it works with the built-in list and with `GET /api/locations`. On the pixel map, building labels follow the same list.
+  - The create form keeps `dev`'s location list and loading states, and adds the spot picker for buildings with a floor plan.
+  - Sample groups come from `demoFixtures.ts`. Five of its Library and Student Union samples now have a floor, spot, and pin. `studyGroups.ts` is unchanged.
+  - The floor plan page's "Load sample groups" button uses `import.meta.env.DEV`, like the rest of `dev`.
+  - The new `.hh-sample-accounts` box uses the theme border width.
+
+### Known gap: floor and pin on the backend
+
+`floor`, `pinX`, and `pinY` (plus the existing `roomSpot`) work in the browser-stored groups. `POST /api/groups` rejects unknown fields, so before Task 3 PR 4 moves groups to the API, the backend needs `floor_code`, `pin_x`, and `pin_y` columns on `study_groups`, a level list for the two buildings, and the same pin checks as `src/services/floorPlans.ts`. Until then the API path would need to drop those fields or fail.
+
+### Verification
+
+- `npm run check` (three existing warnings), `npm run build`, `npm run typecheck:server`, and every test script pass: groups 24, auth 34, profiles 14, database 5, locations 12, group API 24 (database tests skipped without `DATABASE_URL`).
+- 22 browser checks on the Vite dev server, with the real Express app and a local stand-in for Supabase Auth: sign-in, sample groups, pixel map with labels and OSM credit, time bar, map-to-floor-plan link, pins on both plans, the spot picker (required spot, list, refused click on stairs), the created group's pin on the plan, Settings links, the Dark theme, and switching to OpenStreetMap tiles.

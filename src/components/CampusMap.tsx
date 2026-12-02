@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import 'leaflet/dist/leaflet.css'
 import { useLocations } from '../hooks/useLocations'
 import { markerMarkup } from '../services/markerPresentation'
+import { useMapStyle } from '../settings/preferences'
 import type { GroupView } from '../types/groupDiscovery'
 import { MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
 import type { StudyGroup } from '../types/studyGroup'
@@ -25,7 +26,16 @@ export default function CampusMap({
   compact = false,
 }: CampusMapProps) {
   const container = useRef<HTMLDivElement>(null)
-  const map = useRef<L.Map | null>(null)
+  const mapStyle = useMapStyle()
+  // The map, how to place a latitude and longitude on it, how to return to the default view, and
+  // (pixel map only) the building labels. Each map style (Settings) builds its own Leaflet map,
+  // so these change when the style changes.
+  const [view, setView] = useState<{
+    map: L.Map
+    place: (position: [number, number]) => L.LatLngExpression
+    reset: () => void
+    labels?: (places: { name: string; latitude: number; longitude: number }[]) => L.Layer
+  } | null>(null)
   const [tileError, setTileError] = useState(false)
   const places = useLocations()
 
@@ -36,7 +46,7 @@ export default function CampusMap({
           (group) =>
             group.location === name &&
             group.status !== 'cancelled' &&
-            Date.parse(group.startsAt) > now,
+            Date.parse(group.endsAt) > now,
         )
         const seats = meetings.reduce(
           (total, group) =>
@@ -57,7 +67,9 @@ export default function CampusMap({
           count: meetings.length,
           own: meetings.some((group) => 'viewer' in group && group.viewer.isOrganizer),
           soon:
-            meetings.length === 1 && Date.parse(meetings[0].startsAt) - now <= 7200000
+            meetings.length === 1 &&
+            Date.parse(meetings[0].startsAt) > now &&
+            Date.parse(meetings[0].startsAt) - now <= 7200000
               ? new Intl.DateTimeFormat('en-US', {
                   timeZone: 'America/New_York',
                   hour: 'numeric',
@@ -70,32 +82,61 @@ export default function CampusMap({
   )
 
   useEffect(() => {
-    if (!container.current) return
-    const instance = L.map(container.current, { scrollWheelZoom: false }).setView(
-      [41.8071, -72.2531],
-      17,
-    )
-    map.current = instance
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    })
-      .on('tileerror', () => setTileError(true))
-      .addTo(instance)
-    const observer = new ResizeObserver(() => instance.invalidateSize())
-    observer.observe(container.current)
-    return () => {
-      observer.disconnect()
-      instance.remove()
-      map.current = null
+    const element = container.current
+    if (!element) return
+    let cancelled = false
+    let created: L.Map | null = null
+    let observer: ResizeObserver | null = null
+    setTileError(false)
+    const ready = (next: NonNullable<typeof view>) => {
+      created = next.map
+      observer = new ResizeObserver(() => next.map.invalidateSize())
+      observer.observe(element)
+      setView(next)
     }
-  }, [])
+    if (mapStyle === 'osm') {
+      const campus: L.LatLngExpression = [41.8071, -72.2531]
+      const instance = L.map(element, { scrollWheelZoom: false }).setView(campus, 17)
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      })
+        .on('tileerror', () => setTileError(true))
+        .addTo(instance)
+      ready({
+        map: instance,
+        place: (position) => position,
+        reset: () => instance.setView(campus, 17),
+      })
+    } else {
+      // The pixel map data is a separate download, loaded only when this style is on screen.
+      import('../services/pixelMap')
+        .then(({ createPixelMap, pixelLabels, pixelLatLng }) => {
+          if (cancelled) return
+          const { map: instance, reset } = createPixelMap(element)
+          ready({
+            map: instance,
+            place: (position) => pixelLatLng(...position),
+            reset,
+            labels: pixelLabels,
+          })
+        })
+        .catch(() => {
+          if (!cancelled) setTileError(true)
+        })
+    }
+    return () => {
+      cancelled = true
+      observer?.disconnect()
+      created?.remove()
+      setView(null)
+    }
+  }, [mapStyle])
 
   useEffect(() => {
-    const instance = map.current
-    if (!instance) return
-    const markers = L.layerGroup().addTo(instance)
+    if (!view) return
+    const markers = L.layerGroup().addTo(view.map)
     for (const spot of spots) {
       const selected = selectedLocation === spot.name
       const label = `${locationLabel(spot.name)}: ${spot.count ? `${MARKER_DESIGNS[spot.type].label}${spot.count > 1 ? ' (next group)' : ''}, ` : ''} ${spot.seats} open spots, ${spot.count} groups${spot.own ? ', includes your group' : ''}. Show groups at this location.`
@@ -109,7 +150,7 @@ export default function CampusMap({
       })
       const tooltip = document.createElement('span')
       tooltip.textContent = label
-      const marker = L.marker(spot.position, {
+      const marker = L.marker(view.place(spot.position), {
         icon,
         title: label,
         alt: label,
@@ -128,16 +169,27 @@ export default function CampusMap({
     return () => {
       markers.remove()
     }
-  }, [spots, selectedLocation, onSelectLocation])
+  }, [view, spots, selectedLocation, onSelectLocation])
 
   const selectedPlace = places.byName(selectedLocation)
   useEffect(() => {
-    if (selectedPlace) map.current?.panTo([selectedPlace.latitude, selectedPlace.longitude])
-  }, [selectedPlace])
+    if (view && selectedPlace)
+      view.map.panTo(view.place([selectedPlace.latitude, selectedPlace.longitude]))
+  }, [view, selectedPlace])
+
+  // Building names on the pixel map. The street map tiles already name every building.
+  const { locations } = places
+  useEffect(() => {
+    if (!view?.labels) return
+    const layer = view.labels(locations).addTo(view.map)
+    return () => {
+      layer.remove()
+    }
+  }, [view, locations])
 
   function resetMap() {
     onSelectLocation('')
-    map.current?.setView([41.8071, -72.2531], 17)
+    view?.reset()
   }
 
   return (
@@ -151,7 +203,9 @@ export default function CampusMap({
       </button>
       {tileError && (
         <p className="hh-notice hh-map-tile-error" role="status">
-          Map tiles could not load. You can still choose locations below and browse groups.
+          {mapStyle === 'osm' ? 'Map tiles' : 'The pixel map'} could not load. You can still choose
+          locations below and browse groups, or switch the map style in{' '}
+          <a href="#/settings">Settings</a>.
         </p>
       )}
       {places.error && (

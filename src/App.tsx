@@ -5,11 +5,13 @@ import Notice from './components/ui/Notice'
 import { useRoute } from './hooks/useRoute'
 import DiscoverGroupsPage from './pages/DiscoverGroupsPage'
 import EditProfilePage from './pages/EditProfilePage'
+import FloorPlanPage from './pages/FloorPlanPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GroupDetailsPage from './pages/GroupDetailsPage'
 import GroupEditorPage from './pages/GroupEditorPage'
 import MyGroupsPage from './pages/MyGroupsPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
+import SettingsPage from './pages/SettingsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
@@ -81,10 +83,14 @@ export default function App() {
         ) : (
           <EditProfilePage key={user.id} />
         )
+      ) : route.path === '/settings' ? (
+        <SettingsPage />
       ) : route.path === '/discover' ? (
         <DiscoverGroupsPage key="discover" />
       ) : route.path === '/my-groups' ? (
         <MyGroupsPage />
+      ) : route.path === '/indoor' ? (
+        <FloorPlanPage key={window.location.hash} />
       ) : route.path === '/groups/details' ? (
         <GroupDetailsPage key={route.groupId} groupId={route.groupId} notice={route.groupNotice} />
       ) : route.path === '/groups/new' ? (

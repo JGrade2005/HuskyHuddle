@@ -1,9 +1,11 @@
 import { type SubmitEvent, useRef, useState } from 'react'
 import { useLocations } from '../hooks/useLocations'
+import { floorPlanFor, levelName } from '../services/floorPlans'
 import { formatUConnInput, parseUConnInput } from '../services/groupFormTime'
 import { GroupError, validateGroupInput } from '../services/localGroupStore'
 import { DEFAULT_MARKER_TYPE, MARKER_DESIGNS, markerTypeOrDefault } from '../types/markerTypes'
 import type { GroupFieldErrors, NewStudyGroup, StudyLocation } from '../types/studyGroup'
+import FloorSpotPicker, { type SpotChange } from './floorplans/FloorSpotPicker'
 import CapacityIndicator from './groups/CapacityIndicator'
 import { locationLabel } from './groups/GroupLocation'
 import { MarkerBadge, MarkerGlyph } from './groups/GroupMarker'
@@ -14,7 +16,7 @@ import Notice from './ui/Notice'
 
 interface CreateGroupFormProps {
   onCreate: (input: NewStudyGroup) => string | null | Promise<string | null>
-  initialValue?: NewStudyGroup
+  initialValue?: Partial<NewStudyGroup>
   editing?: boolean
   minCapacity?: number
   organizerName?: string
@@ -38,11 +40,14 @@ export default function CreateGroupForm({
   minCapacity = 2,
   organizerName = 'You',
 }: CreateGroupFormProps) {
+  const start: NewStudyGroup = { ...blank, ...initialValue }
   const [draft, setDraft] = useState({
-    ...initialValue,
-    markerType: markerTypeOrDefault(initialValue.markerType),
-    startsAt: formatUConnInput(initialValue.startsAt),
-    endsAt: formatUConnInput(initialValue.endsAt),
+    ...start,
+    // New groups in a building with a floor plan start on its main floor, so the plan shows.
+    floor: start.floor ?? (editing ? undefined : floorPlanFor(start.location)?.defaultLevel),
+    markerType: markerTypeOrDefault(start.markerType),
+    startsAt: formatUConnInput(start.startsAt),
+    endsAt: formatUConnInput(start.endsAt),
   })
   const [errors, setErrors] = useState<GroupFieldErrors>({})
   const [feedback, setFeedback] = useState('')
@@ -50,12 +55,14 @@ export default function CreateGroupForm({
   const [pending, setPending] = useState(false)
   const submitting = useRef(false)
   const places = useLocations()
+  // The spot description last filled in from the pin, so moving the pin can update it without
+  // overwriting text the organizer typed.
+  const autoSpot = useRef('')
   const minimum = Math.max(2, minCapacity)
   // The building is fixed when editing, so the group's own location stays valid even if it is
   // not in the current list. New groups default to the first listed location.
   const locationNames = places.locations.map((place) => place.name)
-  if (editing && !locationNames.includes(initialValue.location))
-    locationNames.push(initialValue.location)
+  if (editing && !locationNames.includes(start.location)) locationNames.push(start.location)
   const location = (
     editing || locationNames.includes(draft.location)
       ? draft.location
@@ -65,9 +72,13 @@ export default function CreateGroupForm({
   const input: NewStudyGroup = {
     ...draft,
     location,
-    startsAt: editing ? initialValue.startsAt : parseUConnInput(draft.startsAt),
-    endsAt: editing ? initialValue.endsAt : parseUConnInput(draft.endsAt),
+    startsAt: editing ? start.startsAt : parseUConnInput(draft.startsAt),
+    endsAt: editing ? start.endsAt : parseUConnInput(draft.endsAt),
   }
+  const plan = floorPlanFor(location)
+  const spotText = [plan && draft.floor ? levelName(plan, draft.floor) : '', draft.roomSpot?.trim()]
+    .filter(Boolean)
+    .join(', ')
 
   function edit(field: keyof NewStudyGroup, value: string) {
     setDraft((current) => ({ ...current, [field]: field === 'capacity' ? Number(value) : value }))
@@ -76,11 +87,34 @@ export default function CreateGroupForm({
     setSaved(false)
   }
 
+  // Building, floor, and pin depend on each other, so changing one clears what no longer fits.
+  function place(changes: Partial<NewStudyGroup>) {
+    setDraft((current) => ({ ...current, ...changes }))
+    setErrors((current) => ({ ...current, location: undefined, floor: undefined }))
+    setFeedback('')
+    setSaved(false)
+  }
+
+  function placeSpot({ area, ...change }: SpotChange) {
+    const typed = draft.roomSpot?.trim() ?? ''
+    const fill = area && (!typed || typed === autoSpot.current)
+    if (fill) autoSpot.current = area
+    place({
+      floor: change.floor,
+      pinX: change.pinX,
+      pinY: change.pinY,
+      ...(fill ? { roomSpot: area } : {}),
+    })
+  }
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting.current || locationsBlocked) return
     const form = event.currentTarget
     const validation = validateGroupInput(input, locationNames)
+    // In buildings with a floor plan, every new group needs a spot so its marker can be placed.
+    if (!editing && plan && !validation.floor && (!draft.floor || draft.pinX === undefined))
+      validation.floor = 'Pick a spot for your group: click the floor plan or choose a study space.'
     if (editing && input.capacity < minimum)
       validation.capacity = `At least ${minimum} places are needed for current members.`
     setErrors(validation)
@@ -101,7 +135,12 @@ export default function CreateGroupForm({
       }
       setSaved(true)
       setFeedback(editing ? 'Group updated.' : 'Group created! You are included as the organizer.')
-      if (!editing) setDraft({ ...blank, markerType: DEFAULT_MARKER_TYPE })
+      if (!editing)
+        setDraft({
+          ...blank,
+          markerType: DEFAULT_MARKER_TYPE,
+          floor: floorPlanFor(blank.location)?.defaultLevel,
+        })
     } catch (error) {
       if (error instanceof GroupError && error.fields) {
         setErrors(error.fields)
@@ -176,7 +215,14 @@ export default function CreateGroupForm({
               disabled={pending || editing || locationsBlocked}
               aria-invalid={Boolean(errors.location)}
               aria-describedby={errors.location ? 'group-meeting-location-error' : undefined}
-              onChange={(event) => edit('location', event.target.value as StudyLocation)}
+              onChange={(event) =>
+                place({
+                  location: event.target.value as StudyLocation,
+                  floor: floorPlanFor(event.target.value)?.defaultLevel,
+                  pinX: undefined,
+                  pinY: undefined,
+                })
+              }
             >
               {places.loading && !editing ? (
                 <option value="">Loading locations…</option>
@@ -206,6 +252,38 @@ export default function CreateGroupForm({
               </Notice>
             )}
           </div>
+          {plan && !editing && (
+            <FloorSpotPicker
+              location={location}
+              floor={draft.floor}
+              pinX={draft.pinX}
+              pinY={draft.pinY}
+              markerType={draft.markerType}
+              disabled={pending}
+              error={errors.floor}
+              onChange={placeSpot}
+            />
+          )}
+          {plan && editing && (
+            <p className="hh-hint">
+              {draft.floor && draft.pinX !== undefined
+                ? `Pinned on the ${levelName(plan, draft.floor)} floor plan.`
+                : 'This group has no pin on the floor plan.'}{' '}
+              The spot stays fixed after creation, like the building and time.
+            </p>
+          )}
+          <Field
+            id="group-room-spot"
+            name="roomSpot"
+            label="Spot description (optional)"
+            maxLength={80}
+            value={draft.roomSpot ?? ''}
+            disabled={pending || editing}
+            error={errors.roomSpot}
+            placeholder="e.g. Study Space 1107, by the windows"
+            hint={plan && !editing ? 'Filled in from the pin. Add details if it helps.' : undefined}
+            onChange={(event) => edit('roomSpot', event.target.value)}
+          />
         </fieldset>
         <fieldset className="hh-editor-section">
           <legend>When</legend>
@@ -342,7 +420,10 @@ export default function CreateGroupForm({
             </div>
             <div>
               <dt>Where</dt>
-              <dd>{locationLabel(location)}</dd>
+              <dd>
+                {locationLabel(location)}
+                {spotText && <span className="hh-group-spot">{spotText}</span>}
+              </dd>
             </div>
             <div>
               <dt>Host</dt>

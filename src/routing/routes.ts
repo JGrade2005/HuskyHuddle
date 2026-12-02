@@ -6,12 +6,14 @@ export const PAGE_TITLES = {
   '/reset-password': 'Reset password',
   '/discover': 'Discover groups',
   '/map': 'Campus map',
+  '/indoor': 'Floor plans',
   '/my-groups': 'My groups',
   '/groups/new': 'Create group',
   '/groups/details': 'Group details',
   '/groups/edit': 'Edit group',
   '/profile': 'My profile',
   '/profile/edit': 'Edit profile',
+  '/settings': 'Settings',
   '/not-found': 'Page not found',
 } as const
 
@@ -19,12 +21,14 @@ export type RoutePath = keyof typeof PAGE_TITLES | `/groups/${string}`
 export const PROTECTED_PATHS: RoutePath[] = [
   '/discover',
   '/map',
+  '/indoor',
   '/my-groups',
   '/groups/new',
   '/groups/details',
   '/groups/edit',
   '/profile',
   '/profile/edit',
+  '/settings',
 ]
 
 export function readRoute() {

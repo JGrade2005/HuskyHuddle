@@ -36,6 +36,8 @@ interface SampleGroup {
   capacity: number
   host: string
   members: string[]
+  // Spot and pin on the floor plan, for buildings that have one (src/services/floorPlans.ts).
+  place?: { floor: string; spot: string; x: number; y: number }
 }
 
 const SAMPLE_GROUPS: SampleGroup[] = [
@@ -52,6 +54,7 @@ const SAMPLE_GROUPS: SampleGroup[] = [
     capacity: 6,
     host: 'maya',
     members: ['alex', 'elena'],
+    place: { floor: '4', spot: 'North side tables', x: 89, y: 52 },
   },
   {
     id: 'example-pointers',
@@ -80,6 +83,7 @@ const SAMPLE_GROUPS: SampleGroup[] = [
     capacity: 5,
     host: 'devon',
     members: ['priya', 'jordan', 'alex'],
+    place: { floor: '1', spot: 'Student Lounges by the terrace', x: 48.5, y: 58 },
   },
   {
     id: 'example-chem-review',
@@ -108,6 +112,7 @@ const SAMPLE_GROUPS: SampleGroup[] = [
     capacity: 4,
     host: 'alex',
     members: [],
+    place: { floor: 'P', spot: '24-hour study P-169', x: 79, y: 37 },
   },
   {
     id: 'example-reading-block',
@@ -150,6 +155,7 @@ const SAMPLE_GROUPS: SampleGroup[] = [
     capacity: 10,
     host: 'noah',
     members: ['maya', 'devon', 'priya', 'elena'],
+    place: { floor: '1', spot: 'Group Study 1105 A·B', x: 24, y: 38.5 },
   },
   {
     id: 'example-essay-review',
@@ -192,6 +198,7 @@ const SAMPLE_GROUPS: SampleGroup[] = [
     capacity: 6,
     host: 'devon',
     members: ['jordan'],
+    place: { floor: '1', spot: 'Student Lounges near the meeting room', x: 59.6, y: 54.9 },
   },
 ]
 
@@ -219,10 +226,11 @@ function startTime(when: SampleGroup['when'], now: Date): Date {
 export function createSampleGroups(now = new Date()): StudyGroup[] {
   const nameOf = (key: string) =>
     SAMPLE_ACCOUNTS.find((account) => account.id === `sample-${key}`)?.displayName ?? key
-  return SAMPLE_GROUPS.map(({ when, minutes, host, members, ...group }) => {
+  return SAMPLE_GROUPS.map(({ when, minutes, host, members, place, ...group }) => {
     const start = startTime(when, now)
     return {
       ...group,
+      ...(place ? { floor: place.floor, roomSpot: place.spot, pinX: place.x, pinY: place.y } : {}),
       topic: group.title,
       startsAt: start.toISOString(),
       endsAt: new Date(start.getTime() + minutes * 60_000).toISOString(),

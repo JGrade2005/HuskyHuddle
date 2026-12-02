@@ -1,0 +1,789 @@
+/* Map time bar and the indoor floor plans, ported from the design canvas
+   (resources/ui-demo/source/Map.dc.html and Library.dc.html). Colours come from the theme tokens. */
+
+/* Time bar */
+.hh-time-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-time-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.hh-time-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.hh-time-days button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+  font-size: 14px;
+  font-weight: 600;
+}
+.hh-time-days button[aria-pressed="true"] {
+  color: var(--hh-on-accent);
+  background: var(--hh-ink);
+}
+.hh-time-count {
+  min-width: 18px;
+  padding: 0 4px;
+  color: var(--hh-ink);
+  background: var(--hh-soft-blue);
+  font: 600 12px / 16px var(--hh-display);
+  text-align: center;
+}
+.hh-time-days button[aria-pressed="true"] .hh-time-count {
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+}
+.hh-time-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.hh-time-current strong {
+  font: 600 22px / 1.1 var(--hh-display);
+}
+.hh-time-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  color: var(--hh-marker-ink);
+  background: var(--hh-orange);
+  font: 600 12px var(--hh-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hh-time-live > span {
+  width: 6px;
+  height: 6px;
+  background: var(--hh-marker-ink);
+  animation: hh-live 1.6s steps(2) infinite;
+}
+@keyframes hh-live {
+  50% {
+    opacity: 0.2;
+  }
+}
+.hh-time-back {
+  min-height: 36px;
+  padding: 4px 10px;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hh-time-track {
+  display: grid;
+  gap: 4px;
+}
+.hh-time-strip {
+  position: relative;
+  margin: 0 8px;
+  background: var(--hh-paper);
+}
+.hh-time-strip > span {
+  position: absolute;
+  height: 6px;
+}
+.hh-time-strip > .hh-time-now-line,
+.hh-time-strip > .hh-time-cursor {
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  height: auto;
+  margin-left: -1px;
+  background: var(--hh-orange);
+}
+.hh-time-strip > .hh-time-cursor {
+  background: var(--hh-ink);
+}
+.hh-time-range {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.hh-time-range::-webkit-slider-runnable-track {
+  height: 8px;
+  background: var(--hh-soft-blue);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-time-range::-moz-range-track {
+  height: 8px;
+  background: var(--hh-soft-blue);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-time-range::-webkit-slider-thumb {
+  width: 16px;
+  height: 24px;
+  margin-top: -10px;
+  background: var(--hh-blue);
+  border: var(--hh-bw) solid var(--hh-edge);
+  border-radius: 0;
+  box-shadow: var(--hh-shadow-2);
+  -webkit-appearance: none;
+}
+.hh-time-range::-moz-range-thumb {
+  width: 16px;
+  height: 24px;
+  background: var(--hh-blue);
+  border: var(--hh-bw) solid var(--hh-edge);
+  border-radius: 0;
+  box-shadow: var(--hh-shadow-2);
+}
+.hh-time-range:focus-visible {
+  outline: 3px solid var(--hh-blue);
+  outline-offset: 2px;
+}
+.hh-time-axis {
+  position: relative;
+  height: 16px;
+  margin: 0 8px;
+  color: var(--hh-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.hh-time-axis > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.hh-time-axis > span:first-child {
+  transform: none;
+}
+.hh-time-bar > .hh-hint {
+  margin: 0;
+}
+
+/* Map sheet link into the floor plans */
+.hh-floor-link {
+  display: flex;
+  justify-content: center;
+  margin: 0 10px 10px;
+}
+
+/* Floor and spot under the building name on cards and the details page */
+.hh-group-spot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 4px;
+  color: var(--hh-ink-2);
+  font-size: 13px;
+}
+.hh-group-spot a {
+  color: var(--hh-blue);
+  font-weight: 600;
+}
+/* Spot picker in Create Group */
+.hh-spot-picker {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.hh-spot-picker .hh-form-row {
+  margin: 0;
+}
+.hh-spot-plan {
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-plan-pin-static {
+  pointer-events: none;
+}
+.hh-spot-status {
+  margin: 0;
+}
+
+/* Floor plan page */
+.hh-indoor-intro > a {
+  justify-self: start;
+}
+.hh-building-switch {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  border: var(--hh-bw) solid var(--hh-edge);
+  width: fit-content;
+  max-width: 100%;
+}
+.hh-building-switch button {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: 0;
+  text-align: left;
+}
+.hh-building-switch > * + * {
+  border-left: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-building-switch strong {
+  font: 600 18px var(--hh-display);
+}
+.hh-switch-count {
+  font-size: 12px;
+  color: var(--hh-muted);
+}
+.hh-building-switch button[aria-pressed="true"] {
+  color: var(--hh-on-accent);
+  background: var(--hh-ink);
+}
+.hh-building-switch [aria-pressed="true"] .hh-switch-count {
+  color: inherit;
+}
+.hh-indoor-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+.hh-indoor-side {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+}
+.hh-level-list {
+  display: grid;
+  gap: 6px;
+}
+.hh-level-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 10px;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+  text-align: left;
+}
+.hh-level-list button[aria-pressed="true"] {
+  color: var(--hh-on-accent);
+  background: var(--hh-ink);
+}
+.hh-level-code {
+  flex: 0 0 26px;
+  font: 600 20px var(--hh-display);
+  text-align: center;
+}
+.hh-level-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.hh-level-count {
+  min-width: 20px;
+  padding: 0 4px;
+  color: var(--hh-ink);
+  background: var(--hh-soft-blue);
+  font: 600 13px / 18px var(--hh-display);
+  text-align: center;
+}
+.hh-level-list button[aria-pressed="true"] .hh-level-count {
+  background: var(--hh-surface);
+}
+.hh-level-list .hh-level-count.has-groups {
+  color: var(--hh-marker-ink);
+  background: var(--hh-orange);
+}
+.hh-indoor-hint {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  background: var(--hh-surface);
+  border: var(--hh-bw) dashed var(--hh-building-shadow);
+}
+.hh-indoor-hint span {
+  font-size: 13px;
+  color: var(--hh-muted);
+}
+.hh-indoor-card .hh-discovery-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 14px;
+  box-shadow: var(--hh-shadow-4);
+}
+.hh-indoor-elsewhere {
+  display: grid;
+  gap: 6px;
+}
+.hh-indoor-elsewhere h2 {
+  margin: 0;
+  font: 600 16px var(--hh-display);
+}
+.hh-indoor-elsewhere button {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 10px;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-line);
+  text-align: left;
+}
+.hh-indoor-elsewhere button[aria-pressed="true"] {
+  border-color: var(--hh-edge);
+  background: var(--hh-soft-blue);
+}
+.hh-indoor-elsewhere span {
+  font-size: 12px;
+  color: var(--hh-muted);
+}
+.hh-plan-card {
+  flex: 999 1 600px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+  box-shadow: var(--hh-shadow-4);
+}
+.hh-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 16px;
+  border-bottom: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-plan-head h2 {
+  margin: 0;
+  font: 600 22px var(--hh-display);
+}
+.hh-plan-head span {
+  color: var(--hh-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.hh-plan {
+  position: relative;
+  width: 100%;
+  background-color: var(--hh-map-bg);
+  background-image:
+    linear-gradient(var(--hh-hatch) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hh-hatch) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+.hh-plan-inner {
+  position: absolute;
+}
+.hh-area {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  overflow: hidden;
+  color: var(--hh-ink-2);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  pointer-events: none;
+}
+.hh-area.is-medium {
+  font-size: 10.5px;
+}
+.hh-area.is-large {
+  font-size: 12px;
+}
+.hh-area-floor {
+  background: var(--hh-floor);
+}
+.hh-area-edge {
+  box-shadow: 0 0 0 3px var(--hh-edge);
+}
+.hh-area-study {
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-area-group {
+  color: var(--hh-ink);
+  background: var(--hh-soft-blue);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-area-booth {
+  color: var(--hh-ink);
+  background: var(--hh-orange-tint);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-area-room {
+  background: var(--hh-room);
+  border: var(--hh-bw) solid var(--hh-muted);
+}
+.hh-area-stacks {
+  background: var(--hh-building);
+  border: var(--hh-bw) solid var(--hh-faint-edge);
+}
+.hh-area-core {
+  color: var(--hh-ink);
+  background: var(--hh-core);
+  border: var(--hh-bw) solid var(--hh-muted);
+}
+.hh-area-staff {
+  color: var(--hh-muted);
+  background: var(--hh-paper);
+  border: var(--hh-bw) dashed var(--hh-faint-edge);
+}
+.hh-area-label {
+  color: var(--hh-muted);
+}
+.hh-area-void {
+  background: repeating-linear-gradient(135deg, var(--hh-paper) 0 6px, var(--hh-hatch) 6px 8px);
+  border: var(--hh-bw) dashed var(--hh-faint-edge);
+}
+
+/* Student Union outlines (SVG) */
+.hh-plan-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hh-plan-svg path {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: square;
+}
+.hh-svg-floor {
+  fill: var(--hh-floor);
+}
+.hh-svg-floor-edge {
+  fill: none;
+  stroke: var(--hh-edge);
+  stroke-width: 3;
+}
+.hh-svg-edge {
+  fill: none;
+  stroke-width: 2;
+}
+.hh-hatch-back {
+  fill: var(--hh-paper);
+}
+.hh-hatch-line {
+  fill: var(--hh-hatch);
+}
+.hh-svg-study .hh-svg-fill {
+  fill: var(--hh-surface);
+}
+.hh-svg-group .hh-svg-fill {
+  fill: var(--hh-soft-blue);
+}
+.hh-svg-booth .hh-svg-fill {
+  fill: var(--hh-orange-tint);
+}
+.hh-svg-room .hh-svg-fill {
+  fill: var(--hh-room);
+}
+.hh-svg-stacks .hh-svg-fill {
+  fill: var(--hh-building);
+}
+.hh-svg-core .hh-svg-fill {
+  fill: var(--hh-core);
+}
+.hh-svg-staff .hh-svg-fill {
+  fill: var(--hh-paper);
+}
+.hh-svg-label .hh-svg-fill {
+  fill: none;
+}
+:where(.hh-svg-study, .hh-svg-group, .hh-svg-booth, .hh-svg-label) .hh-svg-edge {
+  stroke: var(--hh-edge);
+}
+:where(.hh-svg-room, .hh-svg-core) .hh-svg-edge {
+  stroke: var(--hh-muted);
+}
+:where(.hh-svg-stacks, .hh-svg-staff, .hh-svg-void) .hh-svg-edge {
+  stroke: var(--hh-faint-edge);
+  stroke-dasharray: 5 4;
+}
+.hh-svg-stacks .hh-svg-edge {
+  stroke-dasharray: none;
+}
+.hh-svg-label {
+  position: absolute;
+  overflow: hidden;
+  color: var(--hh-ink-2);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.hh-svg-label.is-medium {
+  font-size: 10.5px;
+}
+.hh-svg-label.is-large {
+  font-size: 12px;
+}
+.hh-svg-label.is-vertical {
+  writing-mode: vertical-rl;
+}
+.hh-svg-label:where(.hh-label-study, .hh-label-group, .hh-label-booth, .hh-label-core) {
+  color: var(--hh-ink);
+}
+.hh-svg-label:where(.hh-label-staff) {
+  color: var(--hh-muted);
+}
+
+/* Pins, the drop target, and the new-group draft */
+.hh-plan-drop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: crosshair;
+}
+.hh-plan-drop:focus-visible {
+  outline: 3px solid var(--hh-blue);
+  outline-offset: 4px;
+}
+.hh-plan-pin {
+  position: absolute;
+  min-width: 44px;
+  padding: 0 4px 7px;
+  background: transparent;
+  border: 0;
+  transform: translate(-50%, -100%);
+}
+.hh-plan-pin .hh-pixel-marker {
+  width: 36px;
+  height: 36px;
+  flex-basis: 36px;
+}
+.hh-plan-pin .hh-pixel-marker::after {
+  left: 12px;
+}
+.hh-plan-pin:focus-visible {
+  outline: 3px solid var(--hh-blue);
+  outline-offset: 2px;
+}
+.hh-plan-draft {
+  position: absolute;
+  z-index: 40;
+  transform: translate(-50%, -100%);
+}
+.hh-draft-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--hh-blue);
+  background: var(--hh-surface);
+  border: var(--hh-bw) dashed var(--hh-blue);
+  font: 600 22px / 1 var(--hh-display);
+}
+.hh-plan-draft.is-blocked .hh-draft-pin {
+  color: var(--hh-error);
+  border-color: var(--hh-error);
+}
+.hh-draft-callout {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 8px);
+  display: grid;
+  gap: 6px;
+  width: 210px;
+  padding: 10px 12px;
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+  box-shadow: var(--hh-shadow-3);
+}
+.hh-plan-draft.is-flipped .hh-draft-callout {
+  right: calc(100% + 8px);
+  left: auto;
+}
+.hh-draft-callout strong {
+  font-size: 13px;
+}
+.hh-draft-callout > span {
+  color: var(--hh-muted);
+  font-size: 12px;
+}
+.hh-draft-callout > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.hh-draft-callout .hh-button {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.hh-draft-callout .hh-text-button {
+  min-height: 36px;
+  font-size: 13px;
+}
+.hh-plan-note {
+  margin: 0;
+  padding: 10px 16px;
+  font-size: 13px;
+  border-top: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-plan-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 12px 16px 0;
+  border-top: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-plan-foot > div:first-child {
+  flex: 999 1 420px;
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.hh-plan-foot .hh-hint {
+  margin: 0;
+}
+.hh-plan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--hh-ink-2);
+  font-size: 12px;
+}
+.hh-plan-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hh-legend-swatch {
+  position: static;
+  width: 12px;
+  height: 12px;
+}
+.hh-plan-husky {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-top: 30px;
+}
+.hh-plan-husky img {
+  display: block;
+  width: 144px;
+  height: 80px;
+}
+.hh-plan-husky .hh-sleep-z {
+  left: 22px;
+  top: 16px;
+  font-size: 13px;
+}
+.hh-plan-husky .hh-sleep-z2 {
+  left: 34px;
+  top: 4px;
+  font-size: 16px;
+}
+.hh-plan-husky .hh-sleep-z3 {
+  left: 48px;
+  top: -12px;
+  font-size: 21px;
+}
+
+@media (max-width: 639px) {
+  .hh-map-route .hh-time-bar {
+    margin: 8px 16px 12px;
+    padding: 10px;
+  }
+  .hh-time-days {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  /* Floors become a scrolling row, and the plan comes right after them. */
+  .hh-indoor-side {
+    display: contents;
+  }
+  .hh-level-list {
+    order: 1;
+    flex: 1 1 100%;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(64px, 1fr);
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .hh-level-list button {
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  .hh-level-name {
+    display: none;
+  }
+  .hh-plan-card {
+    order: 2;
+  }
+  .hh-indoor-side > :not(.hh-level-list) {
+    order: 3;
+    flex: 1 1 100%;
+  }
+  .hh-time-days button {
+    flex-shrink: 0;
+  }
+  .hh-time-current strong {
+    font-size: 18px;
+  }
+  .hh-time-bar > .hh-hint {
+    display: none;
+  }
+  .hh-plan-husky {
+    display: none;
+  }
+  .hh-draft-callout {
+    width: 170px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-time-live > span {
+    animation: none;
+  }
+}

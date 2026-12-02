@@ -49,8 +49,9 @@ export default function AppShell({ path, children }: { path: RoutePath; children
     .toUpperCase()
   const active = (target: string) =>
     path === target ||
-    (target === '/profile' && path === '/profile/edit') ||
+    (target === '/profile' && (path === '/profile/edit' || path === '/settings')) ||
     (target === '/discover' && path === '/groups/details') ||
+    (target === '/map' && path === '/indoor') ||
     (target === '/my-groups' && path === '/groups/edit')
 
   async function logout() {
@@ -130,6 +131,9 @@ export default function AppShell({ path, children }: { path: RoutePath; children
                 Edit profile
               </a>
               <a href="#/my-groups">My groups</a>
+              <a href="#/settings" aria-current={path === '/settings' ? 'page' : undefined}>
+                Settings
+              </a>
               <button type="button" onClick={logout} disabled={signingOut}>
                 {signingOut ? 'Signing out…' : 'Sign out'}
               </button>

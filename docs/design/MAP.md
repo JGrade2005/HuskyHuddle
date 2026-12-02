@@ -30,7 +30,8 @@ The service has no uptime guarantee and can block clients without notice. The pr
 ## How the wireframes relate to the real map
 
 - **Markers:** the wireframes' pixel-style markers (square, colour by type, open-spot tag) are built with Leaflet `divIcon`, which `CampusMap.tsx` already uses. No tile changes are needed for the look.
-- **Basemap:** the wireframes draw a simplified campus traced from UConn's official campus map, so reviewers can judge the layout without network access. **That drawing is for design review only.** The official map is UConn's copyrighted artwork, so production uses OSM tiles. If the team wants a pixel-style basemap later, generate it from OSM data (ODbL, with attribution) instead.
+- **Basemap:** the wireframes draw a simplified campus traced from UConn's official campus map, so reviewers can judge the layout without network access. **That drawing is for design review only.** The official map is UConn's copyrighted artwork, so the app does not use it.
+- **Pixel campus map (added 2026-11-19):** the app now has a second map style, chosen in Settings, drawn in the pixel style from OSM data instead of the traced artwork. `scripts/build-pixel-map.mjs` downloads the campus area once from the Overpass API and writes `src/services/pixelMapData.ts`. The browser never downloads OSM data or tiles for this style. The map is a produced work from ODbL data, so it shows `© OpenStreetMap contributors` with the same attribution rules as the tiles. Rerun the script when the campus changes in OSM. It is the default style; the street map with OSM tiles is the other option.
 - **Indoor floor plans** (`resources/homer_babbidge/`, `resources/student_union/`) remain a stretch goal. Ask the library and Student Union for permission before publishing their floor maps or drawings derived from them.
 
 ## Behaviour decisions

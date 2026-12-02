@@ -2,6 +2,14 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-02: Demo UI rebuilt on the current frontend
+
+**By:** JGrade, branch `feature/cloudflare-api`
+
+- The site icon, five themes, the Settings page, the pixel campus map, the map time bar, the Library and Student Union floor plans (`#/indoor`), and the Create Group spot picker now run on `dev`'s frontend, with Supabase sign-in and `useLocations()`.
+- Five sample groups in `demoFixtures.ts` have floor pins.
+- **Backend follow-up:** floor and pin fields exist only in browser-stored groups. The group API needs matching columns and checks before Task 3 PR 4. Details in `docs/changes/EDIT_DECISIONS.md`.
+
 ## 2026-12-02: Express API on Cloudflare Workers
 
 **By:** JGrade, branch `feature/cloudflare-api`

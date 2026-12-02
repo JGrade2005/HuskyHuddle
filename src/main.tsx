@@ -6,6 +6,11 @@ import './styles/application.css'
 import './styles/groups.css'
 import './styles/organizer.css'
 import './styles/classic.css'
+import './styles/floorplans.css'
+import './styles/themes.css'
+import { startPreferences } from './settings/preferences'
+
+startPreferences()
 
 const root = document.getElementById('root')
 

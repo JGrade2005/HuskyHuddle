@@ -3,8 +3,38 @@ import CreateGroupForm from '../components/CreateGroupForm'
 import Notice from '../components/ui/Notice'
 import { useGroupResults } from '../hooks/useGroupResults'
 import { navigate } from '../routing/routes'
+import { checkPin, findLevel, floorPlanFor } from '../services/floorPlans'
 import { groupService } from '../services/groupDiscovery'
-import type { NewStudyGroup } from '../types/studyGroup'
+import { parseUConnInput } from '../services/groupFormTime'
+import { type NewStudyGroup, STUDY_LOCATIONS } from '../types/studyGroup'
+
+// The floor plan page links here with a building, floor, spot, pin, and sometimes a start time.
+// Anything that does not check out is dropped, so a hand-edited link only fills in what is valid.
+function prefillFromLink(): Partial<NewStudyGroup> | undefined {
+  const params = new URLSearchParams(window.location.hash.split('?')[1])
+  const location = STUDY_LOCATIONS.find((entry) => entry === params.get('location'))
+  if (!location) return undefined
+  const value: Partial<NewStudyGroup> = { location }
+  const plan = floorPlanFor(location)
+  const floor = params.get('floor') ?? ''
+  if (plan && findLevel(plan, floor)) {
+    value.floor = floor
+    const x = Number(params.get('x'))
+    const y = Number(params.get('y'))
+    if (params.has('x') && params.has('y') && checkPin(location, floor, x, y).ok) {
+      value.pinX = x
+      value.pinY = y
+    }
+  }
+  const spot = params.get('spot')?.trim().slice(0, 80)
+  if (spot) value.roomSpot = spot
+  const start = parseUConnInput(params.get('start') ?? '')
+  if (start && Date.parse(start) > Date.now()) {
+    value.startsAt = start
+    value.endsAt = new Date(Date.parse(start) + 90 * 60 * 1000).toISOString()
+  }
+  return value
+}
 
 async function saveGroup(input: NewStudyGroup, groupId = '') {
   const sourceRoute = window.location.hash
@@ -76,7 +106,11 @@ export default function GroupEditorPage({ groupId = '' }: { groupId?: string }) 
       {editing ? (
         <EditGroupForm groupId={groupId} />
       ) : (
-        <CreateGroupForm onCreate={(input) => saveGroup(input)} organizerName={user?.displayName} />
+        <CreateGroupForm
+          onCreate={(input) => saveGroup(input)}
+          initialValue={prefillFromLink()}
+          organizerName={user?.displayName}
+        />
       )}
     </>
   )
