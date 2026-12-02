@@ -145,17 +145,19 @@ Returned by every group endpoint:
 - **Matches `GroupView`** in `src/types/groupDiscovery.ts`, with two differences the frontend adapter converts: `location` is an object with the location id, and `roomSpot` is `null` when not set.
 - **`markerType`** is `quiet`, `talk`, `exam`, or `help` (`src/types/markerTypes.ts`).
 - **`status`** is `upcoming`, `cancelled`, or `expired`. A group expires at its **start time** (`mvp.md`, Expiration).
-- **`members` (the roster)** is only included when the viewer is a member, including the organizer. Non-members get the count only (`mvp.md`, Visibility).
+- **`members` (the roster)** is only included by `GET /api/groups/:id`, and only when the viewer is a member, including the organizer. Lists and non-members get the count only (`mvp.md`, Visibility).
 - **No email addresses or account ids** for any student.
 - `availableSpots`, `status`, and the `viewer` flags are computed by the API (see `SCHEMA.md`, Derived values).
 
 ### GET /api/groups
 
+**Implemented** in `server/src/groups.ts` and `server/src/app.ts` (2026-12-01). Tests: `npm run test:group-api`.
+
 Query parameters, all optional:
 
 | Parameter | Meaning |
 |---|---|
-| `q` | Search title, course, course name, topic, and description (case-insensitive). Course codes ignore spaces, so `CSE2050` matches `CSE 2050`. |
+| `q` | Search title, course, and description (case-insensitive, at most 100 characters). Course codes ignore spaces, so `CSE2050` matches `CSE 2050`. `%` and `_` match literally. The database does not store the frontend's sample-only course name and topic, so those are not searched. |
 | `location` | Location id |
 | `from`, `to` | Only groups starting in this time range (ISO 8601) |
 | `timeOfDay` | `morning` (before 12:00), `afternoon` (12:00 to 16:59), or `evening` (17:00 and later), by start time in UConn local time |
@@ -168,19 +170,27 @@ These match `GroupFilters` in `src/types/groupDiscovery.ts` and the rules in `sr
 - **`mine=true`:** my current groups, including `cancelled` and `expired` ones, so members can still see what happened.
 - **Date filter uses `from` and `to`, not a date.** The browser computes the start and end of the UConn local day and sends them as UTC times. This avoids timezone mistakes on the server.
 - **Limit:** at most 100 results. Pagination can be added later.
+- **Invalid values** (a bad location id, a non-ISO time, `to` not after `from`, an unknown `timeOfDay`, `hasSpots` or `mine` other than `true`/`false`, a repeated parameter) return `400 validation_error` with `fields`. Unknown parameters are ignored.
+- **Errors:** `401 unauthenticated`, `403 profile_required` when the student has no profile, `503 database_unavailable` without database details.
+- **Caching:** `Cache-Control: no-store`, because responses depend on the viewer.
 
-`200`: array of group objects.
+`200`: array of group objects, without `members`.
 
 ### GET /api/groups/:id
+
+**Implemented** in `server/src/groups.ts` and `server/src/app.ts` (2026-12-01). Tests: `npm run test:group-api`.
 
 | Situation | Response |
 |---|---|
 | Upcoming group | `200` with the group, for any student with a profile |
 | Cancelled or expired, viewer is a current member | `200` with the group and its status |
 | Cancelled or expired, viewer is not a current member (including former members) | `404 not_found` |
-| Group does not exist | `404 not_found` |
+| Group does not exist, or the id is not a UUID | `404 not_found` |
 
 Returning `404` instead of `403` avoids confirming that a hidden group exists (`mvp.md`, Privacy acceptance check).
+
+- **Roster:** members, including the organizer, get `members` from the `group_roster()` database function: display names and organizer flags only, organizer first. Non-members get no `members` field.
+- **Errors and caching:** the same as `GET /api/groups` (`401`, `403 profile_required`, `503`, `Cache-Control: no-store`).
 
 ### POST /api/groups
 

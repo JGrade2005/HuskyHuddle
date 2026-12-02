@@ -2,6 +2,19 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-01: Reading groups from the API (Task 3, PR 2)
+
+**By:** zhaoh-li, branch `feature/group-read-endpoints`
+
+- **`GET /api/groups`** lists groups from `study_group_summaries`, joined with location names, organizer display names, and the viewer's membership (`server/src/groups.ts`).
+  - Discovery shows upcoming groups only, including full ones. `mine=true` returns the viewer's current groups, including cancelled and expired.
+  - Filters: `q` (title, course, description; course codes ignore spaces; `%` and `_` literal), `location`, `from` and `to`, `timeOfDay` (UConn hours), `hasSpots`. Invalid values return `400 validation_error` with `fields`.
+- **`GET /api/groups/:id`** returns one group. Cancelled and expired groups are visible to current members only; everyone else, including former members, gets `404`. Members get the roster from `group_roster()` as display names only.
+- **Both:** sign-in required, `403 profile_required` without a profile, `Cache-Control: no-store`, `503 database_unavailable` without details. No emails or account ids in any response.
+- **Server only.** The frontend still uses browser storage until Task 3 PR 4, so the app is unchanged.
+- **Tests:** 14 in `tests/group-api.test.mjs`, now run in CI. The two local database tests create their own students and groups in a transaction that is rolled back, and are skipped when `DATABASE_URL` is not set.
+- **Docs:** `API.md` marks both endpoints implemented and notes that search does not cover the frontend's sample-only course name and topic.
+
 ## 2026-12-01: Campus locations from the API (Task 3, PR 1)
 
 **By:** zhaoh-li, branch `feature/group-endpoints`
