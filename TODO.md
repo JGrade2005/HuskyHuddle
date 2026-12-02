@@ -117,16 +117,18 @@ Backend reviewed on 2026-11-19: [server/src/](server/src/) contains only `GET /a
 
 Schema design begins in Phase 1; this phase completes persistence and integration.
 
-- [ ] Create versioned database migrations for profiles, groups, memberships, and study locations.
-- [ ] Add primary keys, foreign keys, required fields, uniqueness constraints, and appropriate indexes.
-- [ ] Ensure a student can join a group only once.
-- [ ] Make membership updates atomic so simultaneous joins cannot exceed capacity.
-- [ ] Derive available spots consistently from capacity and active membership.
-- [ ] Enforce authorization at the backend and database layers as appropriate to the chosen stack.
-- [ ] Seed approved campus locations and clearly labeled development data.
+- [x] Create versioned database migrations for profiles, groups, memberships, and study locations.
+- [x] Add primary keys, foreign keys, required fields, uniqueness constraints, and appropriate indexes.
+- [x] Ensure a student can join a group only once.
+- [x] Make membership updates atomic so simultaneous joins cannot exceed capacity.
+- [x] Derive available spots consistently from capacity and active membership.
+- [ ] Enforce authorization at the backend and database layers as appropriate to the chosen stack. Database layer done; the API still needs to verify tokens and call the functions.
+- [x] Seed approved campus locations and clearly labeled development data. The team chose Homer Babbidge Library and the Student Union on 2026-12-01.
 - [ ] Replace mock data with persistent storage.
 - [ ] Verify that group edits, cancellations, joins, and departures appear correctly in both list and map views.
-- [ ] Document local database setup, migrations, and environment variables.
+- [x] Document local database setup, migrations, and environment variables.
+
+Database reviewed on 2026-12-01: migrations, the `study_group_summaries` view, and the API-facing functions are in [supabase/migrations/](supabase/migrations/), with 39 passing permission and rule tests (`npm run db:test`) and a manual two-connection check that only one student gets the last spot. Nothing has been applied to production yet.
 
 **Phase exit:** Core flows persist across sessions, enforce permissions, and maintain accurate membership counts.
 
