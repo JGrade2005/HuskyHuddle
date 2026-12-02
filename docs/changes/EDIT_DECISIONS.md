@@ -259,7 +259,7 @@ The original rule may have been intentional. If the team prefers everyone to dev
 ## 2026-12-02: Express API on Cloudflare Workers
 
 **Branch:** `feature/cloudflare-api` (from `dev`)  
-**Changed:** `package.json` (Wrangler 4.170.0 dev dependency, `preview:worker` script), `package-lock.json`, `.gitignore` (`.wrangler/`, `.dev.vars*`)  
+**Changed:** `package.json` (Wrangler 4.170.0 dev dependency, `preview:worker` script), `package-lock.json`, `.gitignore` (`.wrangler/`, `.dev.vars*`), `agenticLibrary/AGENTS.md`  
 **Added:** `server/src/worker.ts`, `server/src/cloudflare.d.ts`, `wrangler.jsonc`, `docs/deployment/CLOUDFLARE.md`  
 **Status:** Applied on the branch, awaiting team review
 
@@ -272,7 +272,8 @@ The assignment needs the app hosted on Cloudflare with the Express API connected
 - **One Worker serves the site and the API.** `wrangler.jsonc` sends `/api/*` to Express and serves `dist/` for everything else.
 - **Express is unchanged.** `server/src/worker.ts` builds the same `createApp` and hands it to Cloudflare's `httpServerHandler`. `server/src/index.ts` stays the Node entry, so local development, tests, and CI do not change.
 - **Database through Hyperdrive.** The Worker creates a one-connection `pg` pool per request from the Hyperdrive binding, as Cloudflare recommends, and closes it when the response ends. Hyperdrive pools connections and handles TLS to Supabase, so `database.ts` and the CA file are not used on Workers.
-- **Config.** Only public values are in `wrangler.jsonc`: the Supabase project URL and the publishable key. `CLIENT_ORIGIN` is not needed because the site and API share one origin. The Hyperdrive id is a placeholder until the connection is created (see `docs/deployment/CLOUDFLARE.md`).
+- **Config.** Only public values are in `wrangler.jsonc`: the Supabase project URL and the publishable key. `CLIENT_ORIGIN` is not needed because the site and API share one origin. The Hyperdrive id is a placeholder until the connection is created (see `docs/deployment/CLOUDFLARE.md`). Local `wrangler dev` uses the local Supabase database on port 55322, from `supabase/config.jsonc`.
+- **`AGENTS.md`** gains a Hosting section (two entry points, Hyperdrive in Worker code, no secrets in `wrangler.jsonc`, the Wrangler dry run, the compatibility date rule) and the team's commit message style: one line, no AI attribution trailers.
 
 ### Verification
 

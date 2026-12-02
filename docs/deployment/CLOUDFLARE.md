@@ -47,8 +47,9 @@ Under **Authentication → URL Configuration**, add the Worker address (`https:/
 
 ### 4. Check it
 
-- Locally: `npm run db:start`, then `npm run preview:worker`. Wrangler uses `localConnectionString` (the local Supabase stack) instead of Hyperdrive.
-- Hosted: push the branch, wait for the build, then open `/api/health` on the Worker address. It should return `{"status":"ok"}`. Then sign in and check that campus locations and groups load.
+- Locally: `npm run db:start`, then `npm run preview:worker`. Wrangler uses `localConnectionString` (the local Supabase database on port 55322) instead of Hyperdrive. This checks the Worker and its routes. Test sign-in on the hosted Worker instead: a production frontend build only accepts the hosted Supabase project, while the local preview's API reads the local database.
+- Hosted: push the branch, wait for the build, then open `/api/health` on the Worker address. It should return `{"status":"ok"}`. Then sign in and check that campus locations load.
+- Groups still live in browser storage until Task 3 PR 4 moves them behind `VITE_GROUPS_SOURCE=api`. Until then, `api` only switches campus locations to the API.
 
 ## Notes
 

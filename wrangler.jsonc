@@ -18,8 +18,8 @@
       "binding": "HYPERDRIVE",
       // Replace with the id printed by `npx wrangler hyperdrive create` (setup step 3).
       "id": "00000000000000000000000000000000",
-      // Used by `wrangler dev`: the local Supabase stack from `npm run db:start`.
-      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+      // Used by `wrangler dev`: the local Supabase database from `npm run db:start` (port 55322).
+      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:55322/postgres"
     }
   ],
   // Public values only. The publishable key ships in the frontend bundle anyway. Secret values
