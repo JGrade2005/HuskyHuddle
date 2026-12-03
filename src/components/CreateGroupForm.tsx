@@ -114,10 +114,10 @@ export default function CreateGroupForm({
     const validation = validateGroupInput(input, locationNames)
     // The spot is fixed after creation, so an older group's spot does not block other edits.
     if (editing) delete validation.floor
-    // In buildings with a floor plan, groups meet at tables.
+    // In buildings with a floor plan, groups meet at a table or in open seating.
     if (!editing && plan && !validation.floor && (!draft.floor || draft.pinX === undefined))
       validation.floor =
-        'Pick a table for your group: click one on the floor plan or choose it from the list.'
+        'Pick where your group meets: click a table or open seating on the floor plan, or choose from the list.'
     if (editing && input.capacity < minimum)
       validation.capacity = `At least ${minimum} places are needed for current members.`
     setErrors(validation)

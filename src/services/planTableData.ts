@@ -66,17 +66,9 @@ export const PLAN_TABLES: Record<string, Record<string, string>> = {
 22 27.7 60.6 31.7 68.4
 23 69.3 43.1 74.7 49.1
 `,
+    // Tables P-1 to P-10 were in Bookworms Cafe, which became open seating on 2026-12-03. Groups
+    // can meet anywhere there, so it has no tables. The numbers stay unused.
     P: `
-1 26.8 5.5
-2 33.2 5.5
-3 39.5 5.5
-4 45.8 5.5
-5 14.2 16.5
-6 20.5 16.5
-7 26.8 16.5
-8 33.2 16.5
-9 39.5 16.5
-10 45.8 16.5
 11 78.8 39.8
 12 78.8 30.6
 13 54.4 97.4
@@ -102,19 +94,10 @@ export const PLAN_TABLES: Record<string, Record<string, string>> = {
     '4': `
 2 48.2 49.2 52.4 57
 `,
+    // Tables 3-1 to 3-12 were in the floor 3 meeting rooms (SU 3xx), which are booked through the
+    // Student Union, so they became bookable on 2026-12-03 and groups cannot be placed there. The
+    // numbers stay unused.
     '3': `
-1 16.4 22.7
-2 20.1 22.7
-3 23.8 22.7
-4 27.5 22.7
-5 31.2 22.7
-6 27.5 35.7
-7 31.2 35.7
-8 43.3 57.6
-9 47.2 61.2
-10 50.8 61.2
-11 68.6 61.2
-12 72.2 61.2
 `,
     '2': `
 1 42.4 53.1 47 62

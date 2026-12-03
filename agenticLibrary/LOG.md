@@ -2,6 +2,38 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-03: Floor 3 meeting rooms blocked, and room names that fit on phones
+
+**By:** JGrade (with Claude Code), branch `feature/cloudflare-api`
+
+- **Meeting rooms:** the Student Union floor 3 meeting rooms (SU 3xx) are a new blocked area kind, `bookable`, drawn like a room with a dotted edge and listed in the legend as "Meeting room (book ahead)". A video of the corridor shows a booking screen at every door, and the Student Union lists these rooms on its reservation form, so a group cannot count on walking in. A pin there is refused with "That is a meeting room that has to be booked ahead."
+- **Tables removed:** Union tables 3-1 to 3-12 were in those rooms. Their lines are gone from `planTableData.ts` and the numbers stay unused. Floor 3 now has no tables, so Create Group shows it as "(no tables)". Pins are only checked when a group is created, so a group already in one of those rooms keeps its pin until it ends.
+- **Room names on phones:** names used to wrap one letter per line or run out of small rooms. Each name now gets the largest size, up to its normal size, at which it fits inside its room, wrapping only at spaces. A name that does not fit even at 6 px is hidden until the plan is zoomed in, and names grow back as the plan is zoomed. Sizes are measured with the plan's font and worked out again when the plan is resized or the font loads (`src/components/floorplans/fitLabel.ts`).
+- **Create Group on phones:** the floor plan under the spot picker was 776 px wide on a 390 px phone and made the whole page scroll sideways. The picker now keeps it to the width of the form.
+
+## 2026-12-03: Open seating in the Student Union food court and Bookworms Cafe
+
+**By:** JGrade (with Claude Code), branch `feature/cloudflare-api`
+
+- **Why:** mapping every table and bench by hand is too much work, and some spaces are full of seating. There a group should be able to meet anywhere.
+- **New area kind `open`** (open seating) in `floorPlanData.ts`, drawn green, with the legend line "Open seating: meet anywhere". A pin can go anywhere in it and stays where it was put. Everywhere else pins still snap to a table.
+- **No table is held** in open seating, so several groups can meet there at the same time. The pin is saved with `table_code` null, which the database already allowed, and the one group per table rule only covers groups with a table. No migration.
+- **Open now:**
+  - Student Union floor 1 Food Court, all three parts. Its restrooms and stair block stay blocked.
+  - Library Plaza "Bookworms Cafe · 24-hour study". The booth there stays table P-15, and the small Cafe counter stays blocked.
+- **Tables removed:** Library P-1 to P-10 were in Bookworms Cafe. Their lines are gone from `planTableData.ts` and the numbers stay unused. A group already at one keeps its pin, which is now in open seating. The Food Court had no tables.
+- **Create Group:** on floors with open seating the list is "Table or open seating" and starts with the area, such as "Food Court: anywhere (open seating)", which pins the middle of it. A floor with open seating and no tables can be chosen.
+- **Server:** `parsePin` in `server/src/groups.ts` accepts open seating pins and saves them with no table.
+- **Meeting rooms:** the Student Union floor 3 meeting rooms were blocked the same day; see the entry above.
+
+## 2026-12-03: Clearer digits in the pixel font
+
+**By:** JGrade (with Claude Code), branch `feature/cloudflare-api`
+
+- **Why:** in Pixelify Sans, the display font for times, dates, counts, floor codes, and pin tags, the 5 reads as an S and the 4 and 7 are hard to make out. "Sat, Dec 5" looked like "Dec S".
+- **Change:** `--hh-display` in `src/styles/application.css` now starts with Handjet, loaded from Google Fonts with only the digits 1 to 9 (`text=123456789`, served with `unicode-range: U+31-39`). The browser takes 1 to 9 from Handjet and everything else, including 0, from Pixelify Sans. Handjet's own 0 has a dot inside and looks like an 8 at badge size.
+- **Effect:** every place that uses `var(--hh-display)` gets the clearer digits; letters keep the pixel look. The extra download is a few kilobytes.
+
 ## 2026-12-03: Zoomable floor plans, and a Student Union floor 1 fix
 
 **By:** JGrade (with Claude Code), branch `feature/cloudflare-api`

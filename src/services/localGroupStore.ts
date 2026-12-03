@@ -87,13 +87,13 @@ function requireFreeTable(input: NewStudyGroup, groups: StudyGroup[]) {
 }
 
 // Gives groups saved before tables existed a table, so every group in a building with a floor plan
-// has a pin. Groups already at a table, and groups elsewhere, are unchanged.
+// has a pin. Groups already at a table or in open seating, and groups elsewhere, are unchanged.
 function withTables(groups: StudyGroup[]): StudyGroup[] {
   const seated = (group: StudyGroup) =>
     group.floor !== undefined &&
     group.pinX !== undefined &&
     group.pinY !== undefined &&
-    tableAt(group.location, group.floor, group.pinX, group.pinY) !== undefined
+    placePin(group.location, group.floor, group.pinX, group.pinY).check.ok
   const placed = groups.filter(seated)
   return groups.map((group) => {
     if (seated(group)) return group

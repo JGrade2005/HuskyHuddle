@@ -5,9 +5,11 @@ import {
   type ReactNode,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
+import { forgetLabelWidths, PlanSizeContext } from './fitLabel'
 
 // A floor plan as a fixed map: a window of fixed shape that people zoom and drag the plan around
 // in, instead of the plan squeezing to fit. Shared by the floor plan page and the Create Group
@@ -106,6 +108,8 @@ export default function PlanViewport({
   const [size, setSize] = useState<Size | null>(null)
   const [view, setView] = useState<View>(FIT)
   const [dragging, setDragging] = useState(false)
+  // Counts web font loads, so room names are measured again in the real font.
+  const [fonts, setFonts] = useState(0)
   const gesture = useRef<Gesture | null>(null)
   const shape = ratio(aspect)
   const zoomed = view.zoom > 1
@@ -166,6 +170,18 @@ export default function PlanViewport({
     }
     element.addEventListener('wheel', wheel, { passive: false })
     return () => element.removeEventListener('wheel', wheel)
+  }, [])
+
+  useEffect(() => {
+    let live = true
+    document.fonts?.ready.then(() => {
+      if (!live) return
+      forgetLabelWidths()
+      setFonts((count) => count + 1)
+    })
+    return () => {
+      live = false
+    }
   }, [])
 
   function begin(current: Gesture, box: DOMRect) {
@@ -269,6 +285,13 @@ export default function PlanViewport({
 
   const box = size && layout(view, size, shape)
   const grid = `${20 * view.zoom}px`
+  // The drawing area inside the plan's margins, which room names fit themselves into.
+  const innerWidth = box ? Math.round(box.width * (100 - 2 * insetX)) / 100 : 0
+  const innerHeight = box ? Math.round(box.height * (100 - 2 * insetY)) / 100 : 0
+  const planSize = useMemo(
+    () => (innerWidth ? { width: innerWidth, height: innerHeight, fonts } : null),
+    [innerWidth, innerHeight, fonts],
+  )
   return (
     // The keys (+, -, 0, and the arrows) work anywhere in the plan or its zoom buttons.
     <div
@@ -310,7 +333,7 @@ export default function PlanViewport({
           }
         >
           <div className="hh-plan-inner" style={{ inset: `${insetY}% ${insetX}%` }}>
-            {children}
+            <PlanSizeContext value={planSize}>{children}</PlanSizeContext>
           </div>
         </div>
       </div>

@@ -1,8 +1,9 @@
-import { type CSSProperties, type ReactNode, useId } from 'react'
+import { type CSSProperties, type ReactNode, useContext, useId } from 'react'
 import { type FloorLevel, planTables, type Rect } from '../../services/floorPlans'
 import type { GroupView } from '../../types/groupDiscovery'
 import { MARKER_DESIGNS, type MarkerType } from '../../types/markerTypes'
 import { minuteLabel, uconnMinute } from '../groups/MapTimeBar'
+import { labelStyle, PlanSizeContext } from './fitLabel'
 
 // Floor plan drawing and pins, shared by the floor plan page and the Create Group spot picker.
 
@@ -15,7 +16,13 @@ function box(rect: Rect): CSSProperties {
   }
 }
 
+// The normal size of room names, in pixels, as in floorplans.css. They shrink to fit their room.
+const LARGEST = { small: 9, medium: 10.5, large: 12 }
+// A Library area's border and padding on both sides.
+const AREA_EDGE = 6
+
 function LibraryAreas({ level }: { level: FloorLevel }) {
+  const plan = useContext(PlanSizeContext)
   return (
     <>
       {level.floors.map((floor) => (
@@ -33,14 +40,22 @@ function LibraryAreas({ level }: { level: FloorLevel }) {
         />
       ))}
       {level.areas.map((area) => {
-        const size = (area.x2 - area.x1) * (area.y2 - area.y1)
+        const width = area.x2 - area.x1
+        const height = area.y2 - area.y1
+        const size = width * height > 300 ? 'large' : width * height > 90 ? 'medium' : 'small'
         return (
           <span
             key={`${area.kind}-${area.x1}-${area.y1}-${area.x2}-${area.y2}`}
-            className={`hh-area hh-area-${area.kind} ${size > 300 ? 'is-large' : size > 90 ? 'is-medium' : 'is-small'}`}
+            className={`hh-area hh-area-${area.kind} is-${size}`}
             style={box(area)}
           >
-            {area.label}
+            {area.label && (
+              <span
+                style={labelStyle(plan, area.label, { width, height }, LARGEST[size], AREA_EDGE)}
+              >
+                {area.label}
+              </span>
+            )}
           </span>
         )
       })}
@@ -50,6 +65,7 @@ function LibraryAreas({ level }: { level: FloorLevel }) {
 
 function UnionAreas({ level }: { level: FloorLevel }) {
   const hatch = `hh-plan-hatch-${useId().replace(/:/g, '')}`
+  const plan = useContext(PlanSizeContext)
   if (!level.svg) return null
   return (
     <>
@@ -94,6 +110,7 @@ function UnionAreas({ level }: { level: FloorLevel }) {
             top: `${label.top}%`,
             maxWidth: `${label.width}%`,
             maxHeight: `${label.height}%`,
+            ...labelStyle(plan, label.text, label, LARGEST[label.size], 2),
           }}
         >
           {label.text}

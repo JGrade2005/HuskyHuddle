@@ -6,9 +6,11 @@ import { PLAN_TABLES } from './planTableData.ts'
 // Coordinates are percentages of the plan area, so they do not depend on screen size.
 
 export type AreaKind =
+  | 'open'
   | 'study'
   | 'group'
   | 'booth'
+  | 'bookable'
   | 'room'
   | 'stacks'
   | 'core'
@@ -77,9 +79,11 @@ export interface FloorPlan {
 }
 
 const KINDS: readonly AreaKind[] = [
+  'open',
   'study',
   'group',
   'booth',
+  'bookable',
   'room',
   'stacks',
   'core',
@@ -90,13 +94,17 @@ const KINDS: readonly AreaKind[] = [
 
 const BLOCKED: Partial<Record<AreaKind, string>> = {
   void: 'open to the floor below',
+  bookable: 'a meeting room that has to be booked ahead',
   room: 'a classroom or service area',
   stacks: 'the book stacks',
   core: 'stairs, elevators, or restrooms',
   staff: 'a staff-only area',
 }
 
+// Open seating, such as a food court or cafe, is full of tables and chairs, so a group can meet
+// anywhere in it and no table is held. Elsewhere groups meet at a table.
 const PICK_TABLE = 'Pick a table.'
+const PICK_SPOT = 'Pick a table or a spot in open seating.'
 
 const UNION_WIDTH = 1650
 const UNION_HEIGHT = 556
@@ -324,12 +332,17 @@ export function findLevel(plan: FloorPlan, code: string) {
 }
 
 export type PinCheck =
-  | { ok: true; area: string; place: string }
+  | { ok: true; area: string; place: string; open?: boolean }
   | { ok: false; reason: string }
   | { ok: false; outside: true; reason: string }
 
-// Decides whether (x, y) is in a study space: a study area, lounge, group or meeting room, or booth.
-// Walkways, general areas, stairs, stacks, staff areas, and classrooms are not.
+export function hasOpenSeating(level: FloorLevel) {
+  return level.areas.some((area) => area.kind === 'open')
+}
+
+// Decides whether (x, y) is in a study space: open seating, a study area, lounge, group or meeting
+// room, or booth. Walkways, general areas, stairs, stacks, staff areas, classrooms, and meeting
+// rooms that have to be booked are not.
 export function checkPin(location: string, code: string, x: number, y: number): PinCheck {
   const plan = floorPlanFor(location)
   const level = plan && findLevel(plan, code)
@@ -337,12 +350,13 @@ export function checkPin(location: string, code: string, x: number, y: number): 
   const inside = (rect: Rect) => x >= rect.x1 && x <= rect.x2 && y >= rect.y1 && y <= rect.y2
   if (!level.floors.some(inside))
     return { ok: false, outside: true, reason: 'That spot is outside the building.' }
+  const pick = hasOpenSeating(level) ? PICK_SPOT : PICK_TABLE
   const hit = level.areas.filter((area) => area.kind !== 'label' && inside(area)).at(-1)
-  if (!hit) return { ok: false, reason: `That is a walkway or general area. ${PICK_TABLE}` }
+  if (!hit) return { ok: false, reason: `That is a walkway or general area. ${pick}` }
   const blocked = BLOCKED[hit.kind]
-  if (blocked) return { ok: false, reason: `That is ${blocked}. ${PICK_TABLE}` }
+  if (blocked) return { ok: false, reason: `That is ${blocked}. ${pick}` }
   const area = hit.name || 'this area'
-  return { ok: true, area, place: `${levelName(plan, code)}, ${area}` }
+  return { ok: true, area, place: `${levelName(plan, code)}, ${area}`, open: hit.kind === 'open' }
 }
 
 export interface PlanTable extends Rect {
@@ -374,8 +388,9 @@ function parseTables(plan: FloorPlan, level: FloorLevel): PlanTable[] {
     const x = round((x1 + x2) / 2)
     const y = round((y1 + y2) / 2)
     const pin = checkPin(plan.location, level.code, x, y)
-    // A plan change can leave a table somewhere pins are not allowed. Its number stays unused.
-    if (!pin.ok) continue
+    // A plan change can leave a table somewhere pins are not allowed, or in open seating, which
+    // has no tables. Its number stays unused.
+    if (!pin.ok || pin.open) continue
     const code = `${level.code}-${number}`
     const label = `Table ${code}`
     const named = pin.area !== 'this area'
@@ -416,14 +431,18 @@ export function tableAt(location: string, code: string, x: number, y: number) {
   )
 }
 
-// Groups meet only at tables: checks that a pin lands on one, and moves it to the table's middle.
+// Groups meet at a table or in open seating. A pin in open seating stays where it was put. Anywhere
+// else it must land on a table, and moves to the table's middle.
 export function placePin(location: string, code: string, x: number, y: number) {
   const check = checkPin(location, code, x, y)
   const plan = floorPlanFor(location)
   if (!plan || !check.ok) return { x, y, check }
+  if (check.open) return { x: round(x), y: round(y), check }
   const table = tableAt(location, code, x, y)
   if (!table) {
-    const missed: PinCheck = { ok: false, reason: `There is no table there. ${PICK_TABLE}` }
+    const level = findLevel(plan, code)
+    const pick = level && hasOpenSeating(level) ? PICK_SPOT : PICK_TABLE
+    const missed: PinCheck = { ok: false, reason: `There is no table there. ${pick}` }
     return { x, y, check: missed }
   }
   const named: PinCheck = {
@@ -435,6 +454,45 @@ export function placePin(location: string, code: string, x: number, y: number) {
 }
 
 export const TABLE_TAKEN = 'Another group has that table at this time. Choose another table.'
+
+export interface OpenSpot {
+  name: string
+  x: number
+  y: number
+}
+
+// One spot in each open seating area on a level, for choosing it from a list instead of the plan:
+// the open seating point of that area nearest the middle of all its parts.
+export function openSpots(location: string, code: string): OpenSpot[] {
+  const plan = floorPlanFor(location)
+  const level = plan && findLevel(plan, code)
+  if (!plan || !level) return []
+  const spots: OpenSpot[] = []
+  const parts = level.areas.filter((area) => area.kind === 'open')
+  for (const name of new Set(parts.map((part) => part.name))) {
+    const own = parts.filter((part) => part.name === name)
+    const x1 = Math.min(...own.map((part) => part.x1))
+    const y1 = Math.min(...own.map((part) => part.y1))
+    const x2 = Math.max(...own.map((part) => part.x2))
+    const y2 = Math.max(...own.map((part) => part.y2))
+    const points = []
+    for (let i = 1; i < 20; i++)
+      for (let j = 1; j < 20; j++)
+        points.push({ x: round(x1 + ((x2 - x1) * i) / 20), y: round(y1 + ((y2 - y1) * j) / 20) })
+    const open = points
+      .filter((point) => {
+        const check = checkPin(location, code, point.x, point.y)
+        return check.ok && check.open && check.area === (name || 'this area')
+      })
+      .sort(
+        (a, b) =>
+          Math.hypot(a.x - (x1 + x2) / 2, a.y - (y1 + y2) / 2) -
+          Math.hypot(b.x - (x1 + x2) / 2, b.y - (y1 + y2) / 2),
+      )[0]
+    if (open) spots.push({ name: name || 'Open seating', ...open })
+  }
+  return spots
+}
 
 interface Booking {
   location: string

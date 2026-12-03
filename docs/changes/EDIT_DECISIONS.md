@@ -465,3 +465,53 @@ The endpoints were added on 2026-12-03 on `feature/cloudflare-api`. They return 
 - `npm run check`, `npm run build`, `npm run typecheck:server`, and the test scripts.
 - Browser checks on the Vite dev server with a local stand-in for Supabase Auth, at 1280 px and 390 px: nothing drawn outside the Union floor 1 plan; zoom buttons, `+` and `0` keys, Ctrl + wheel, and a plain wheel that leaves the zoom alone; dragging moves the plan and drops no pin; clicking a table while zoomed pins it in the picker and opens the draft bar on the page; no sideways page scroll on a phone.
 
+## 2026-12-03: Open seating areas
+
+**Branch:** `feature/cloudflare-api`  
+**Changed:** `src/services/floorPlans.ts`, `src/services/floorPlanData.ts`, `src/services/planTableData.ts` (Paul Tran's table data), `src/services/localGroupStore.ts`, `server/src/groups.ts`, `src/components/floorplans/FloorSpotPicker.tsx`, `src/components/CreateGroupForm.tsx`, `src/pages/FloorPlanPage.tsx`, `src/styles/floorplans.css`, `docs/design/MAP.md`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+Placing a table for every seat in the Student Union food court and Bookworms Cafe is not practical, and students sit anywhere there. A table-only rule also made the food court, one of the busiest study spots, unusable.
+
+### Change
+
+- **Area kind `open`:** `checkPin` accepts it and marks the result `open`. `placePin` keeps an open seating pin where it was put, with no table. Tables whose middle falls in open seating are skipped, the same way as tables in blocked areas.
+- **Data:** the three Food Court rectangles on Union floor 1 and "Bookworms Cafe · 24-hour study" on Library Plaza are `open`. Library tables P-1 to P-10 were in the cafe; their lines are removed and the numbers stay unused.
+- **Holding tables:** an open seating pin has no table, so the `study_groups_table_free` exclusion constraint, which only covers rows with a `table_code`, does not apply. `takenTables` and `findFreeTable` are unchanged. `withTables` in the local store treats a group in open seating as placed, so it is not moved to a table.
+- **Server:** `parsePin` returns `tableCode: null` for open seating instead of rejecting the pin.
+- **Spot picker:** `openSpots` gives each open area one list entry, the open point nearest the middle of all its parts. The entry stays selected for any pin in that area.
+- **Messages:** on floors with open seating, a refused pin says "Pick a table or a spot in open seating."
+
+### Verification
+
+- `npm run check`, `npm run build`, `npm run typecheck:server`, and the test scripts.
+- `parseCreateGroup` called directly: food court and cafe pins pass with no table, a food court restroom and a Library level 1 stair and restroom block are refused, and booth P-15 and Library table 1-11 still return their tables.
+- Browser checks with a local stand-in for Supabase Auth, at 1280 px and 390 px: clicking the food court opens "New group here" for "Floor 1, Food Court"; its restrooms are refused; two groups are created in the food court for the same hour, one from the plan and one from the list; the cafe accepts a pin, the booth still gives Table P-15, and no other tables are drawn in the cafe; no sideways scroll on a phone.
+
+## 2026-12-03: Booked meeting rooms and room names that fit
+
+**Branch:** `feature/cloudflare-api`  
+**Changed:** `src/services/floorPlans.ts`, `src/services/floorPlanData.ts`, `src/services/planTableData.ts` (Paul Tran's table data), `src/pages/FloorPlanPage.tsx`, `src/styles/floorplans.css`, `src/components/floorplans/fitLabel.ts` (new), `src/components/floorplans/PlanViewport.tsx`, `src/components/floorplans/FloorPlanDrawing.tsx`, `docs/design/MAP.md`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+- The Student Union floor 3 meeting rooms have a booking screen at every door and are on the Student Union's reservation form. Pinning a group there sends people to a room that may be booked by someone else.
+- On a phone the plan is about 350 px wide, so room names were squeezed into one letter per line or ran past the room's walls.
+- On a phone the Create Group floor plan was wider than the screen and the page scrolled sideways.
+
+### Change
+
+- **Area kind `bookable`:** blocked like staff areas, with its own reason ("a meeting room that has to be booked ahead"), a room fill with a dotted muted edge, and a legend line. The three floor 3 meeting room shapes use it.
+- **Data:** Union tables 3-1 to 3-12 were in those rooms; floor 3's list in `planTableData.ts` is now empty, with a note that the numbers stay unused.
+- **Label fitting (`fitLabel.ts`):** measures each word once with a canvas in the plan's label font, then finds the largest size from 6 px up to the label's normal size (9, 10.5, or 12 px) at which the words wrap at spaces into the room's width and height. No fit at 6 px gives `display: none`. Vertical names swap width and height.
+- **Plan size:** `PlanViewport` passes the drawn plan's size in pixels, which already changes with zoom and window size, through `PlanSizeContext`. It also clears the measured widths and measures again once `document.fonts.ready` resolves, because widths measured with the fallback font are wrong.
+- **Drawing:** Union names get the fitted size as an inline style. Library names are wrapped in an inner span so the size accounts for the area's border and padding.
+- **Spot picker width:** `.hh-plan` has an aspect ratio and, on phones, `min-height: 260px`. Together they give the plan a minimum width of about 770 px for the wide Union plan. The floor plan page avoids this with `min-width: 0` on its card. `.hh-spot-picker` now uses `grid-template-columns: minmax(0, 1fr)` for the same effect.
+
+### Verification
+
+- `npx biome ci`, `npm run build`, `npm run typecheck:server`, and the test scripts.
+- Browser checks with a local stand-in for Supabase Auth at 390 px on every Union floor and Library level, and at 1440 px on Union floors 1 to 4 and Library levels 1, 2, P, and B: every shown name lies inside its room and is not clipped. Zooming Union floor 1 in twice shows 13 names instead of 6, all still inside their rooms. A click in a floor 3 meeting room is refused with the booking message, the legend lists "Meeting room (book ahead)", and floor 3 is disabled in Create Group as "(no tables)". The Create Group page is 390 px wide on a 390 px phone.

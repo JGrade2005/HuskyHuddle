@@ -1,9 +1,12 @@
 import { type MouseEvent, useState } from 'react'
 import { useGroupResults } from '../../hooks/useGroupResults'
 import {
+  type FloorLevel,
   findLevel,
   floorPlanFor,
+  hasOpenSeating,
   levelName,
+  openSpots,
   placePin,
   planTables,
   TABLE_TAKEN,
@@ -22,7 +25,8 @@ export interface SpotChange {
 }
 
 // Picks where a group meets inside a building with a floor plan: a floor, then a pin. The pin can
-// be placed by clicking a table or, without a mouse, by choosing one from the list.
+// be placed by clicking a table or anywhere in open seating or, without a mouse, by choosing a
+// table or an open seating area from the list.
 export default function FloorSpotPicker({
   location,
   floor,
@@ -58,13 +62,31 @@ export default function FloorSpotPicker({
   const taken = level
     ? takenTables(groups, location, level.code, startsAt, endsAt)
     : new Set<string>()
-  const tableChoices = tables.map(({ code, spot, x, y }) => ({
-    label: spot,
-    x,
-    y,
-    taken: taken.has(code),
-  }))
-  const chosen = tableChoices.find((choice) => choice.x === pinX && choice.y === pinY)
+  const open = level ? openSpots(location, level.code) : []
+  // Open seating first: a pin there never needs a free table.
+  const choices = [
+    ...open.map(({ name, x, y }) => ({
+      label: `${name}: anywhere (open seating)`,
+      name,
+      x,
+      y,
+      taken: false,
+    })),
+    ...tables.map(({ code, spot, x, y }) => ({
+      label: spot,
+      name: '',
+      x,
+      y,
+      taken: taken.has(code),
+    })),
+  ]
+  // A pin anywhere in open seating counts as choosing that area in the list.
+  const openArea = pin?.check.ok && pin.check.open ? pin.check.area : undefined
+  const chosen =
+    choices.find((choice) => choice.x === pinX && choice.y === pinY) ??
+    choices.find((choice) => openArea && choice.name === openArea)
+  const usable = (option: FloorLevel) =>
+    planTables(location, option.code).length > 0 || hasOpenSeating(option)
 
   function place(x: number, y: number) {
     if (!level) return
@@ -100,10 +122,12 @@ export default function FloorSpotPicker({
         ? TABLE_TAKEN
         : `Pinned at ${pin.check.place}.`
       : level
-        ? tableChoices.length
-          ? 'Click a table on the plan or choose one from the list. Tables are placeholders.'
-          : `${levelName(plan, level.code)} has no tables. Choose another ${plan.levelWord.toLowerCase()}.`
-        : `Choose a ${plan.levelWord.toLowerCase()}, then click a table on its plan.`
+        ? open.length
+          ? 'Click anywhere in the green open seating, or a table, or choose from the list. Tables are placeholders.'
+          : choices.length
+            ? 'Click a table on the plan or choose one from the list. Tables are placeholders.'
+            : `${levelName(plan, level.code)} has no tables. Choose another ${plan.levelWord.toLowerCase()}.`
+        : `Choose a ${plan.levelWord.toLowerCase()}, then click a table or open seating on its plan.`
 
   return (
     <div className="hh-spot-picker">
@@ -125,33 +149,31 @@ export default function FloorSpotPicker({
           >
             <option value="">Choose a {plan.levelWord.toLowerCase()}</option>
             {plan.levels.map((option) => (
-              <option
-                key={option.code}
-                value={option.code}
-                disabled={!planTables(location, option.code).length}
-              >
+              <option key={option.code} value={option.code} disabled={!usable(option)}>
                 {levelName(plan, option.code)}: {option.name}
-                {planTables(location, option.code).length ? '' : ' (no tables)'}
+                {usable(option) ? '' : ' (no tables)'}
               </option>
             ))}
           </select>
         </div>
         <div className="hh-field">
-          <label htmlFor="group-study-space">Table</label>
+          <label htmlFor="group-study-space">
+            {open.length ? 'Table or open seating' : 'Table'}
+          </label>
           <select
             id="group-study-space"
             value={chosen?.label ?? ''}
-            disabled={disabled || !tableChoices.length}
+            disabled={disabled || !choices.length}
             aria-invalid={Boolean(error) && Boolean(level)}
             aria-describedby="group-spot-status"
             onChange={(event) => {
-              const choice = tableChoices.find((entry) => entry.label === event.target.value)
+              const choice = choices.find((entry) => entry.label === event.target.value)
               if (choice) place(choice.x, choice.y)
             }}
           >
-            <option value="">Choose a table</option>
+            <option value="">{open.length ? 'Choose a spot' : 'Choose a table'}</option>
 
-            {tableChoices.map((choice) => (
+            {choices.map((choice) => (
               <option key={choice.label} value={choice.label} disabled={choice.taken}>
                 {choice.label}
                 {choice.taken ? ' (taken)' : ''}

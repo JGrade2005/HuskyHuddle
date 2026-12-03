@@ -89,8 +89,9 @@ export interface NewGroupInput {
   startsAt: string
   endsAt: string
   capacity: number
-  // Required in buildings with a floor plan, where groups meet at tables. The table comes from the pin, never the request.
-  pin?: { floor: string; x: number; y: number; tableCode: string }
+  // Required in buildings with a floor plan, where groups meet at a table or in open seating. The
+  // table comes from the pin, never the request, and is null in open seating.
+  pin?: { floor: string; x: number; y: number; tableCode: string | null }
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -168,7 +169,7 @@ const MESSAGES = {
   noPlan: 'This building has no floor plan.',
   floor: 'Choose a listed floor for this building.',
   pin: 'Send a floor and a pin together.',
-  table: 'Choose a table on the floor plan.',
+  table: 'Choose a table or a spot in open seating on the floor plan.',
 }
 
 const CREATE_FIELDS = new Set([
@@ -242,11 +243,11 @@ function parsePin(
   }
   const round = (value: number) => Math.round(value * 10) / 10
   const spot = placePin(plan.location, floor, round(pinX), round(pinY))
-  if (!spot.check.ok || !spot.table) {
-    fields.floor = spot.check.ok ? MESSAGES.table : `The pin cannot go there. ${spot.check.reason}`
+  if (!spot.check.ok) {
+    fields.floor = `The pin cannot go there. ${spot.check.reason}`
     return undefined
   }
-  return { floor, x: spot.x, y: spot.y, tableCode: spot.table.code }
+  return { floor, x: spot.x, y: spot.y, tableCode: spot.table?.code ?? null }
 }
 
 // Validates a POST /api/groups body. The organizer is never taken from the body.

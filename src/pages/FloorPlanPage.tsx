@@ -19,9 +19,11 @@ import {
 import { formatUConnInput } from '../services/groupFormTime'
 
 const LEGEND: [AreaKind, string][] = [
+  ['open', 'Open seating: meet anywhere'],
   ['study', 'Study area or lounge'],
   ['group', 'Group study or meeting room'],
   ['booth', 'Study booth'],
+  ['bookable', 'Meeting room (book ahead)'],
   ['room', 'Classroom or service'],
   ['stacks', 'Book stacks'],
   ['core', 'Stairs, elevators, restrooms'],
@@ -320,7 +322,7 @@ export default function FloorPlanPage() {
             <button
               type="button"
               className="hh-plan-drop"
-              aria-label={`Start a group at a table on ${levelName(plan, level.code)}`}
+              aria-label={`Start a group at a table or in open seating on ${levelName(plan, level.code)}`}
               onClick={drop}
             />
             {pinned.map((group) => (
@@ -380,7 +382,8 @@ export default function FloorPlanPage() {
               >
                 Create Group
               </a>
-              , you can choose a table on {levelName(plan, level.code)} from a list instead.
+              , you can choose a table or open seating on {levelName(plan, level.code)} from a list
+              instead.
             </p>
           )}
           <div className="hh-plan-foot">
@@ -400,8 +403,8 @@ export default function FloorPlanPage() {
                 </li>
               </ul>
               <p className="hh-hint">
-                {plan.note} Table positions, numbers, and seats are placeholders. Groups can only
-                meet at tables.
+                {plan.note} Table positions, numbers, and seats are placeholders. Groups meet at a
+                table, or anywhere in open seating.
               </p>
             </div>
             <div className="hh-plan-husky" aria-hidden="true">

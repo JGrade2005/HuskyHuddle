@@ -1,4 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap");
+/* Only the digits 1 to 9 of Handjet (Google serves them with unicode-range U+31-39). */
+@import url("https://fonts.googleapis.com/css2?family=Handjet:wght@500..700&text=123456789&display=swap");
 
 :root {
   --hh-paper: #f4f6fb;
@@ -49,7 +51,10 @@
   --hh-tile-filter: grayscale(1) sepia(0.22) hue-rotate(185deg) saturate(1.5) contrast(0.92)
     brightness(1.04);
   --hh-font: "Inter", system-ui, sans-serif;
-  --hh-display: "Pixelify Sans", "Inter", system-ui, sans-serif;
+  /* Pixel letters from Pixelify Sans, with Handjet's digits 1 to 9: Pixelify's 5 reads as an S
+     and its 4 and 7 are hard to make out. Handjet's dotted 0 looks like an 8 at badge size, so
+     0 and every other character come from Pixelify Sans. */
+  --hh-display: "Handjet", "Pixelify Sans", "Inter", system-ui, sans-serif;
   color: var(--hh-ink);
   background: var(--hh-paper);
   font-family: var(--hh-font);

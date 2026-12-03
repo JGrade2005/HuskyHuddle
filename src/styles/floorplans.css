@@ -202,6 +202,8 @@
 /* Spot picker in Create Group */
 .hh-spot-picker {
   display: grid;
+  /* Without the 0 the plan's phone height and shape make it wider than the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-bottom: 12px;
 }
@@ -493,6 +495,11 @@
 .hh-area-edge {
   box-shadow: 0 0 0 3px var(--hh-edge);
 }
+.hh-area-open {
+  color: var(--hh-ink);
+  background: var(--hh-green);
+  border: var(--hh-bw) solid var(--hh-edge);
+}
 .hh-area-study {
   color: var(--hh-ink);
   background: var(--hh-surface);
@@ -507,6 +514,10 @@
   color: var(--hh-ink);
   background: var(--hh-orange-tint);
   border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-area-bookable {
+  background: var(--hh-room);
+  border: var(--hh-bw) dotted var(--hh-muted);
 }
 .hh-area-room {
   background: var(--hh-room);
@@ -565,6 +576,9 @@
 .hh-hatch-line {
   fill: var(--hh-hatch);
 }
+.hh-svg-open .hh-svg-fill {
+  fill: var(--hh-green);
+}
 .hh-svg-study .hh-svg-fill {
   fill: var(--hh-surface);
 }
@@ -573,6 +587,9 @@
 }
 .hh-svg-booth .hh-svg-fill {
   fill: var(--hh-orange-tint);
+}
+.hh-svg-bookable .hh-svg-fill {
+  fill: var(--hh-room);
 }
 .hh-svg-room .hh-svg-fill {
   fill: var(--hh-room);
@@ -589,7 +606,7 @@
 .hh-svg-label .hh-svg-fill {
   fill: none;
 }
-:where(.hh-svg-study, .hh-svg-group, .hh-svg-booth, .hh-svg-label) .hh-svg-edge {
+:where(.hh-svg-open, .hh-svg-study, .hh-svg-group, .hh-svg-booth, .hh-svg-label) .hh-svg-edge {
   stroke: var(--hh-edge);
 }
 :where(.hh-svg-room, .hh-svg-core) .hh-svg-edge {
@@ -598,6 +615,10 @@
 :where(.hh-svg-stacks, .hh-svg-staff, .hh-svg-void) .hh-svg-edge {
   stroke: var(--hh-faint-edge);
   stroke-dasharray: 5 4;
+}
+:where(.hh-svg-bookable) .hh-svg-edge {
+  stroke: var(--hh-muted);
+  stroke-dasharray: 2 3;
 }
 .hh-svg-stacks .hh-svg-edge {
   stroke-dasharray: none;
@@ -622,7 +643,13 @@
 .hh-plan-label.is-vertical {
   writing-mode: vertical-rl;
 }
-.hh-plan-label:where(.hh-label-study, .hh-label-group, .hh-label-booth, .hh-label-core) {
+.hh-plan-label:where(
+  .hh-label-open,
+  .hh-label-study,
+  .hh-label-group,
+  .hh-label-booth,
+  .hh-label-core
+) {
   color: var(--hh-ink);
 }
 .hh-plan-label:where(.hh-label-staff) {

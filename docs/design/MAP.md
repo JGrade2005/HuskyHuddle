@@ -40,7 +40,9 @@ The service has no uptime guarantee and can block clients without notice. The pr
 2. **Groups sharing a building get one stacked marker** that opens a picker. This meets the MVP rule that a marker "lets the student select a group when several share a location."
 3. **Scroll-wheel zoom stays off** so page scrolling is predictable. Zoom with buttons, pinch, or double-tap.
 4. **Keyboard and screen-reader alternative:** every marker has a text label, and the location buttons and group list cover the same actions without the map.
-5. **Floor plans zoom the same way (added 2026-12-03).** Each plan sits in a fixed window. Zoom with the buttons under it, a pinch, Ctrl or Cmd with the scroll wheel, or the `+`, `-`, and `0` keys, and drag or use the arrow keys to move. A plain scroll still scrolls the page. Walls, rooms, and tables grow when zoomed; labels and pins keep their size.
+5. **Floor plans zoom the same way (added 2026-12-03).** Each plan sits in a fixed window. Zoom with the buttons under it, a pinch, Ctrl or Cmd with the scroll wheel, or the `+`, `-`, and `0` keys, and drag or use the arrow keys to move. A plain scroll still scrolls the page. Walls, rooms, and tables grow when zoomed; pins keep their size. Room names shrink to fit inside their room, down to 6 px, and are hidden when even that does not fit; they grow back to their normal size as the plan is zoomed in.
+6. **Open seating (added 2026-12-03).** Food courts and cafes are full of tables and chairs, so a group can meet anywhere in them: the pin stays where it is put, no table is held, and several groups can share the space at once. Everywhere else a group meets at a table. Open seating is drawn green.
+7. **Meeting rooms that are booked ahead are blocked (added 2026-12-03).** A group cannot count on walking into one, so pins there are refused. They are drawn like rooms with a dotted edge.
 
 ## Open questions
 

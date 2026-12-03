@@ -1,5 +1,7 @@
 // Floor plan shapes ported from the design canvas (resources/ui-demo/source/Library.dc.html).
 // Each area line is: kind x1 y1 x2 y2 label. Later lines draw on top of earlier ones.
+// Kind `open` is open seating, such as a food court or cafe, where groups can meet anywhere.
+// Kind `bookable` is a meeting room that has to be booked ahead, so groups cannot be placed there.
 // Homer Babbidge Library coordinates are percentages of the plan. Student Union coordinates
 // are pixels on its 1650 x 556 public floor map. Both are simplified and approximate.
 // src/services/floorPlans.ts parses these strings.
@@ -153,7 +155,7 @@ staff 86.7 61 98 90 Tech staff
     name: 'Plaza: entrance, cafe, 24-hour study',
     floors: '11 0 49 24; 1 14.4 88.5 85.6; 88.5 42.4 99 57; 39.7 85.6 69 100',
     areas: `
-study 11 0 49 22 Bookworms Cafe · 24-hour study
+open 11 0 49 22 Bookworms Cafe · 24-hour study
 booth 14.4 1.5 20.2 9 Booth
 room 2.5 14.5 11 28 Cafe
 label 49.5 15 58.5 20 Entrance
@@ -271,7 +273,7 @@ core 1437 273 1488 340 Stairs
     floors:
       '240 88 545 235; 278 235 393 530; 295 235 655 300; 393 300 612 497; 543 105 1320 296; 612 296 1318 383; 1318 110 1395 300; 1393 110 1545 265',
     areas: `
-group 240 88 545 235 Meeting Rooms
+bookable 240 88 545 235 Meeting Rooms
 core 330 163 405 235 Restrooms
 core 240 205 312 235
 core 543 125 630 235 Stairs
@@ -290,8 +292,8 @@ room 278 283 393 530 Dining Innovation Lab
 room 393 300 612 497 Ballroom
 core 604 270 628 300
 core 655 295 678 345
-group 678 295 748 345
-group 748 295 1218 383 Meeting Rooms
+bookable 678 295 748 345
+bookable 748 295 1218 383 Meeting Rooms
 core 1218 315 1273 383 Restrooms
 core 1273 300 1318 362
 room 1393 110 1440 265 Balcony
@@ -343,9 +345,9 @@ core 1372 300 1423 372
     floors:
       '90 65 500 280; 90 280 478 475; 90 475 240 492; 478 215 1350 265; 478 262 555 322; 515 65 1290 215; 555 262 1290 345; 1350 55 1590 230',
     areas: `
-room 90 65 500 280 Food Court
-room 90 280 478 475
-room 90 475 240 492
+open 90 65 500 280 Food Court
+open 90 280 478 475
+open 90 475 240 492
 core 155 114 240 192 Restrooms
 core 449 196 497 242
 room 515 65 645 125 Game Room
