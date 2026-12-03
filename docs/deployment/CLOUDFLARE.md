@@ -1,7 +1,7 @@
 # Hosting on Cloudflare Workers
 
 **Branch:** `feature/cloudflare-api` (from `dev`)  
-**Status:** Code in place. The Hyperdrive and dashboard steps below are still to do.
+**Status:** Code and Hyperdrive in place. The dashboard and Supabase steps below are still to do.
 
 ## How it fits together
 
@@ -23,13 +23,17 @@ One Worker, `husky-huddle`, serves the whole site:
 
 ## Remaining setup
 
-### 1. Create the Hyperdrive connection
+### 1. Create the Hyperdrive connection (done 2026-12-02)
 
-1. In Supabase, open **Connect** and copy the **Direct connection** string (not a pooler string). Use the same database user as the API's `DATABASE_URL`.
+`husky-huddle-db` (id in `wrangler.jsonc`) connects through Supabase's **Session pooler**, with caching disabled. To recreate it:
+
+1. In Supabase, open **Connect → Connection String** and choose **Session pooler**. The direct connection (`db.<ref>.supabase.co`) is IPv6 only, and Hyperdrive fails on it with "DNS lookup failed".
 2. Sign in to Cloudflare: `npx wrangler login`
-3. Create the connection:
-   `npx wrangler hyperdrive create husky-huddle-db --connection-string="postgres://USER:PASSWORD@HOST:5432/postgres"`
-4. Replace the placeholder `id` in `wrangler.jsonc` with the printed id. The password stays in Cloudflare.
+3. Create the connection with separate options, so the password needs no URL encoding. A leading space keeps the command out of shell history:
+   ` npx wrangler hyperdrive create husky-huddle-db --origin-host=aws-0-us-east-2.pooler.supabase.com --origin-port=5432 --database=postgres --origin-user=postgres.gpuoriwruxtmkzsdvczw --origin-password='PASSWORD' --caching-disabled`
+4. Put the printed id in `wrangler.jsonc`. The password stays in Cloudflare.
+
+Keep caching disabled: Hyperdrive does not clear cached reads after writes, so profile edits and group joins would look stale for up to a minute. If the database password changes, update the connection with `npx wrangler hyperdrive update <id> --origin-password='NEW_PASSWORD'`.
 
 ### 2. Update the Worker's build settings
 

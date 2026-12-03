@@ -16,8 +16,8 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      // Replace with the id printed by `npx wrangler hyperdrive create` (setup step 3).
-      "id": "00000000000000000000000000000000",
+      // husky-huddle-db: Supabase Session pooler (IPv4), caching disabled. Setup in the docs.
+      "id": "ea2a4aeb5d254abc92be7d306eefb0ae",
       // Used by `wrangler dev`: the local Supabase database from `npm run db:start` (port 55322).
       "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:55322/postgres"
     }
