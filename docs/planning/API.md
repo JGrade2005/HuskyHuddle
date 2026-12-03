@@ -110,7 +110,12 @@ These limits match `src/services/accountValidation.ts`.
 - **Caching:** `Cache-Control: private, max-age=300`, since locations rarely change.
 - **Errors:** `401 unauthenticated` without a valid token. `503 database_unavailable` when the database is not configured or the query fails. Database error text is never returned.
 
-**Frontend switch, `VITE_GROUPS_SOURCE`:** while groups still live in browser storage, the frontend keeps its built-in six-building list by default (`local`). Setting `VITE_GROUPS_SOURCE=api` makes the frontend load locations from this endpoint (`src/services/locationService.ts`, `src/hooks/useLocations.ts`). Groups move behind the same switch once the group endpoints are connected, and the default then becomes `api`.
+**Frontend switch, `VITE_GROUPS_SOURCE`:** controls where the frontend gets locations **and groups**.
+
+- `local` (default): the built-in six-building list and browser-local groups, for development without the database.
+- `api`: locations from this endpoint (`src/services/locationService.ts`, `src/hooks/useLocations.ts`) and groups from the group endpoints below (`src/services/groupApi.ts`, selected in `src/services/groupDiscovery.ts`).
+- Join and leave in `api` mode use `POST /api/groups/:id/join` and `/leave` (Task 4). Until those exist, the frontend shows "not available yet".
+- The team should change the default to `api` once join and leave are in place.
 
 ## 5. Groups
 

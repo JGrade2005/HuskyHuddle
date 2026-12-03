@@ -27,6 +27,17 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - `npm run preview:worker` runs the Worker locally against the local Supabase database (port 55322).
 - `AGENTS.md` has a new Hosting section and the commit message rule: one short line, no AI attribution trailers.
 
+## 2026-12-02: Frontend uses the group API (Task 3, PR 4)
+
+**By:** zhaoh-li, branch `feature/groups-frontend-api`
+
+- **`src/services/groupApi.ts`**: an API client with the same methods and `GroupView` results as `groupService`. It converts location names and ids, turns the UConn date filter into `from` and `to` (daylight saving safe), and maps API errors to `GroupError` with form field names.
+- **`VITE_GROUPS_SOURCE=api`** now switches groups as well as locations: Discover, the map, My groups, group details, and create, edit, and cancel all use the Express API and the shared database. The default `local` mode is unchanged.
+- **Pages and hooks did not change.** Only `groupDiscovery.ts` picks the implementation, and "Load sample groups" is hidden in API mode (sample data comes from `supabase/seed.sql`). Edits to Xin's files are recorded in `docs/changes/EDIT_DECISIONS.md`.
+- **Join and leave (Task 4):** the client calls `POST /api/groups/:id/join` and `/leave` from `API.md`. Until Task 4 adds them, API mode shows "This action is not available on the shared server yet."
+- **Tests:** 12 client tests in `tests/group-api-client.test.mjs`, now in CI. Also checked against the local API and in the browser with two sample accounts.
+- **Setup note:** Docker Desktop must be running before `npm run db:start`. If sign-in shows "NetworkError", start Docker Desktop and run `npm run db:start` again.
+
 ## 2026-12-02: Creating, editing, and cancelling groups through the API (Task 3, PR 3)
 
 **By:** zhaoh-li, branch `feature/group-write-endpoints`

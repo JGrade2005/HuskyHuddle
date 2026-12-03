@@ -11,7 +11,11 @@ import { useGroupResults } from '../hooks/useGroupResults'
 import { useLocations } from '../hooks/useLocations'
 import { useTimeBar } from '../hooks/useTimeBar'
 import { hasFloorPlan } from '../services/floorPlans'
+import { groupsSource } from '../services/locationService'
 import { EMPTY_GROUP_FILTERS, type GroupFilters } from '../types/groupDiscovery'
+
+// Sample groups are browser-local fixtures. In API mode they come from supabase/seed.sql instead.
+const showSampleButton = import.meta.env.DEV && groupsSource() === 'local'
 
 export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: boolean }) {
   const initial = new URLSearchParams(window.location.hash.split('?')[1])
@@ -252,7 +256,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
         <section className="hh-results-column">
           <div className="hh-groups-heading">
             <h2 id="group-results-heading">{mapMode ? 'Campus map' : 'Upcoming on campus'}</h2>
-            {import.meta.env.DEV && (
+            {showSampleButton && (
               <button
                 type="button"
                 className="hh-button hh-button-secondary"

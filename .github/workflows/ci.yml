@@ -52,6 +52,9 @@ jobs:
       - name: Group API tests
         run: npm run test:group-api
 
+      - name: Group API client tests
+        run: npm run test:group-client
+
       - name: Server smoke test
         run: |
           PORT=3000 node server/src/index.ts &
