@@ -2,6 +2,21 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-03: Placeholder tables on the floor plans
+
+**By:** Paul Tran, branch `feature/cloudflare-api`
+
+- **Tables** have fixed positions and numbers in `src/services/planTableData.ts`. They are placeholders, because the public maps show no furniture. Rooms and booths too small to draw one count as a single table. Never renumber or reuse a number.
+- **Picking a table:** click one on the plan or choose it from the Create Group list. The pin moves to the table and its name fills in the spot description.
+- **Shared floors, pins, and tables:** migration `20261203180000_group_floor_pins.sql` adds the columns. The API checks pins with the same code as the frontend, and shared groups now show on the floor plans.
+- **Groups meet only at tables**, in study areas, lounges, group and meeting rooms, and booths. Walkways, open floor, the Union lobbies, and the Food Court are refused by the form, the API, and browser storage. Library Level A has no tables. There are 94 tables: 74 in the Library, 20 in the Union.
+- **Existing groups get a free table** from the migration, which replaces their old spot text. The migration stops without changes if a building runs out of tables. Saved browser groups are placed when loaded.
+- **One group per table at a time:** enforced by a database constraint (`409 table_taken`) and in browser storage. Taken tables are disabled in the form.
+- **`TODO.md`** now matches the code: backend, persistence, and sign-in items are ticked, and the remaining launch steps are listed.
+- **Status:** tested locally only. Not committed, pushed, or applied to production.
+- **Apply the migration to production before deploying.** Without it, every group request fails. The deployed API keeps working once it is applied.
+- **Fixed:** the filled-in spot description now follows the pin, and Student Union floor 2 includes the area under meeting room 17.
+
 ## 2026-12-03: Join and leave endpoints, and profile setup before groups
 
 **By:** Paul Tran, branch `feature/cloudflare-api`
@@ -9,7 +24,7 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - **`POST /api/groups/:id/join`** and **`/leave`** call `join_study_group` and `leave_study_group`, then return the updated group. Repeating either is safe.
 - **New students finish their profile first.** Group pages send a student with no saved profile to the prefilled Edit Profile page, then back to the page they wanted. Profile and Settings stay reachable.
 - **Shared groups are connected:** merged `dev` for the group client (PR #33), and `.env.production` sets `VITE_GROUPS_SOURCE=api` for production builds. Development still defaults to `local`.
-- **Spot descriptions** now save and load through the API. Floors and pins do not: the API has no columns for them, so shared groups have no pins on the floor plans yet.
+- **Spot descriptions** now save and load through the API.
 
 ## 2026-12-02: Demo UI rebuilt on the current frontend
 

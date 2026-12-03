@@ -12,6 +12,7 @@ import {
   GroupError,
   groupStatus,
   matchesGroupFilters,
+  seatSavedGroups,
 } from './localGroupStore'
 import { groupsSource } from './locationService'
 
@@ -85,7 +86,7 @@ async function context() {
   const accounts = [...SAMPLE_ACCOUNTS, viewer]
   const store = createLocalGroupStore({
     storage: {
-      getItem: (key) => localStorage.getItem(key),
+      getItem: (key) => seatSavedGroups(localStorage.getItem(key)),
       setItem: (key, value) => localStorage.setItem(key, value),
     },
     key: GROUP_STORAGE_KEY,

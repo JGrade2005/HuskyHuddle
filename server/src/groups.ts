@@ -1,4 +1,6 @@
 import type { PoolClient } from 'pg'
+// Plain data and checks shared with the frontend. It must stay free of browser and Vite code.
+import { FLOOR_PLANS, findLevel, placePin } from '../../src/services/floorPlans.ts'
 
 // A pool or a single client (tests run queries inside a transaction that is rolled back).
 type Queryable = Pick<PoolClient, 'query'>
@@ -25,6 +27,10 @@ export interface GroupResponse {
   description: string
   location: { id: string; name: string }
   roomSpot: string | null
+  // All three are null when the group has no pin on a floor plan.
+  floor: string | null
+  pinX: number | null
+  pinY: number | null
   startsAt: string
   endsAt: string
   capacity: number
@@ -83,6 +89,8 @@ export interface NewGroupInput {
   startsAt: string
   endsAt: string
   capacity: number
+  // Required in buildings with a floor plan, where groups meet at tables. The table comes from the pin, never the request.
+  pin?: { floor: string; x: number; y: number; tableCode: string }
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -157,6 +165,10 @@ const MESSAGES = {
   endsBeforeStart: 'The end time must be after the start time.',
   capacity: 'Choose a whole-number capacity from 2 to 50, including you.',
   markerType: 'Choose a listed marker type.',
+  noPlan: 'This building has no floor plan.',
+  floor: 'Choose a listed floor for this building.',
+  pin: 'Send a floor and a pin together.',
+  table: 'Choose a table on the floor plan.',
 }
 
 const CREATE_FIELDS = new Set([
@@ -166,6 +178,9 @@ const CREATE_FIELDS = new Set([
   'description',
   'locationId',
   'roomSpot',
+  'floor',
+  'pinX',
+  'pinY',
   'startsAt',
   'endsAt',
   'capacity',
@@ -195,6 +210,43 @@ function isoTime(value: unknown): number | undefined {
   if (typeof value !== 'string' || !ISO_TIME.test(value)) return undefined
   const time = Date.parse(value)
   return Number.isFinite(time) ? time : undefined
+}
+
+// Checks that a pin is on a table and moves it to the table's middle. Returns undefined when the
+// building has no floor plan or the pin is missing or invalid; problems are added to fields.
+function parsePin(
+  input: Record<string, unknown>,
+  locationId: string | undefined,
+  fields: Record<string, string>,
+): NewGroupInput['pin'] {
+  const { floor, pinX, pinY } = input
+  const plan = FLOOR_PLANS.find((entry) => entry.locationId === locationId)
+  if ([floor, pinX, pinY].every((value) => value === undefined || value === null)) {
+    if (plan) fields.floor = MESSAGES.table
+    return undefined
+  }
+  if (
+    typeof floor !== 'string' ||
+    typeof pinX !== 'number' ||
+    typeof pinY !== 'number' ||
+    !Number.isFinite(pinX) ||
+    !Number.isFinite(pinY)
+  ) {
+    fields.floor = MESSAGES.pin
+    return undefined
+  }
+  if (!locationId) return undefined
+  if (!plan || !findLevel(plan, floor)) {
+    fields.floor = plan ? MESSAGES.floor : MESSAGES.noPlan
+    return undefined
+  }
+  const round = (value: number) => Math.round(value * 10) / 10
+  const spot = placePin(plan.location, floor, round(pinX), round(pinY))
+  if (!spot.check.ok || !spot.table) {
+    fields.floor = spot.check.ok ? MESSAGES.table : `The pin cannot go there. ${spot.check.reason}`
+    return undefined
+  }
+  return { floor, x: spot.x, y: spot.y, tableCode: spot.table.code }
 }
 
 // Validates a POST /api/groups body. The organizer is never taken from the body.
@@ -229,6 +281,8 @@ export function parseCreateGroup(body: unknown, now = Date.now()): NewGroupInput
     else roomSpot = text || null
   }
 
+  const pin = parsePin(input, locationId, fields)
+
   const starts = isoTime(input.startsAt)
   if (starts === undefined) fields.startsAt = MESSAGES.startsAt
   else if (starts <= now) fields.startsAt = MESSAGES.startsInPast
@@ -256,11 +310,20 @@ export function parseCreateGroup(body: unknown, now = Date.now()): NewGroupInput
     startsAt: new Date(starts as number).toISOString(),
     endsAt: new Date(ends as number).toISOString(),
     capacity: input.capacity as number,
+    ...(pin ? { pin } : {}),
   }
 }
 
 const EDITABLE_FIELDS = new Set(['title', 'course', 'description', 'capacity', 'markerType'])
-const FIXED_FIELDS = new Set(['startsAt', 'endsAt', 'locationId', 'roomSpot'])
+const FIXED_FIELDS = new Set([
+  'startsAt',
+  'endsAt',
+  'locationId',
+  'roomSpot',
+  'floor',
+  'pinX',
+  'pinY',
+])
 
 // Validates a PATCH /api/groups/:id body. Only the fields that are sent change.
 export function parseGroupEdits(body: unknown): GroupEdits {
@@ -321,6 +384,7 @@ const DATABASE_ERROR_STATUS: Record<string, number> = {
   group_cancelled: 409,
   group_expired: 409,
   group_full: 409,
+  table_taken: 409,
   capacity_below_members: 409,
   organizer_cannot_leave: 409,
 }
@@ -329,6 +393,7 @@ const DATABASE_ERROR_STATUS: Record<string, number> = {
 const DATABASE_FIELD_MESSAGES: Record<string, string> = {
   'Choose a supported campus location.': 'locationId',
   'The start time must be in the future.': 'startsAt',
+  'Another group has that table at this time. Choose another table.': 'floor',
 }
 
 // Translates a database error into an API error. Returns null for anything unexpected, which the
@@ -366,6 +431,9 @@ interface GroupRow {
   location_id: string
   location_name: string
   room_spot: string | null
+  floor_code: string | null
+  pin_x: number | null
+  pin_y: number | null
   starts_at: Date
   ends_at: Date
   capacity: number
@@ -381,6 +449,7 @@ interface GroupRow {
 const SELECT_GROUPS = `
   select s.id, s.marker_type, s.title, s.course, s.description,
          s.location_id, l.name as location_name, s.room_spot,
+         s.floor_code, s.pin_x, s.pin_y,
          s.starts_at, s.ends_at, s.capacity, s.member_count, s.open_spots, s.api_status,
          p.display_name as organizer_name,
          (s.organizer_id = $1) as is_organizer,
@@ -401,6 +470,9 @@ function fromRow(row: GroupRow): GroupResponse {
     description: row.description,
     location: { id: row.location_id, name: row.location_name },
     roomSpot: row.room_spot,
+    floor: row.floor_code,
+    pinX: row.pin_x,
+    pinY: row.pin_y,
     startsAt: row.starts_at.toISOString(),
     endsAt: row.ends_at.toISOString(),
     capacity: row.capacity,
@@ -506,7 +578,8 @@ export function createGroupRepository(db: Queryable): GroupRepository {
       // One function call creates the group and the organizer's membership together.
       const result = await db.query<{ id: string }>(
         `select id from public.create_study_group(
-           $1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10)`,
+           $1, $2, $3, $4, $5, $6, $7::timestamptz, $8::timestamptz, $9, $10,
+           $11, $12, $13, $14)`,
         [
           viewerId,
           input.title,
@@ -518,6 +591,10 @@ export function createGroupRepository(db: Queryable): GroupRepository {
           input.endsAt,
           input.capacity,
           input.markerType,
+          input.pin?.floor ?? null,
+          input.pin?.x ?? null,
+          input.pin?.y ?? null,
+          input.pin?.tableCode ?? null,
         ],
       )
       const group = await repository.get(viewerId, result.rows[0].id)

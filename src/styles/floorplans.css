@@ -563,6 +563,43 @@
   color: var(--hh-muted);
 }
 
+/* Placeholder tables, with two seats above and two below */
+.hh-plan-table {
+  position: absolute;
+  background: var(--hh-orange-tint);
+  border: 1px solid var(--hh-edge);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.hh-plan-table::before,
+.hh-plan-table::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 4px;
+  background: radial-gradient(circle, var(--hh-muted) 1.5px, transparent 2px) 0 0 / 50% 100%;
+}
+.hh-plan-table::after {
+  inset: 100% 0 auto;
+}
+.hh-plan-table.is-room {
+  background: transparent;
+  border: 1px dashed var(--hh-orange, var(--hh-edge));
+}
+.hh-plan-table.is-room::before,
+.hh-plan-table.is-room::after {
+  content: none;
+}
+.hh-plan-table.is-taken {
+  background: repeating-linear-gradient(135deg, var(--hh-muted) 0 2px, transparent 2px 4px);
+  border-color: var(--hh-muted);
+}
+.hh-legend-table {
+  background: var(--hh-orange-tint);
+  border: 1px solid var(--hh-edge);
+  border-radius: 2px;
+}
+
 /* Pins, the drop target, and the new-group draft */
 .hh-plan-drop {
   position: absolute;

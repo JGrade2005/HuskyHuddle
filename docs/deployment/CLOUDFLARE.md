@@ -54,7 +54,7 @@ Under **Authentication → URL Configuration**, add the Worker address (`https:/
 
 - Locally: `npm run db:start`, then `npm run preview:worker`. Wrangler uses `localConnectionString` (the local Supabase database on port 55322) instead of Hyperdrive. This checks the Worker and its routes. Test sign-in on the hosted Worker instead: a production frontend build only accepts the hosted Supabase project, while the local preview's API reads the local database.
 - Hosted: push the branch, wait for the build, then open `/api/health` on the Worker address. It should return `{"status":"ok"}`. Then sign in and check that campus locations load.
-- Groups and campus locations come from the shared database. Floors and pins are not saved until the group API has columns for them.
+- Groups and campus locations come from the shared database. Before deploying the API that saves floors and pins, apply migration `20261203180000_group_floor_pins.sql`: without its columns, every group request fails. The currently deployed API keeps working after it is applied.
 
 ## Notes
 

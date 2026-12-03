@@ -22,6 +22,9 @@ interface ApiGroup {
   description: string
   location: { id: string; name: string }
   roomSpot?: string | null
+  floor?: string | null
+  pinX?: number | null
+  pinY?: number | null
   startsAt: string
   endsAt: string
   capacity: number
@@ -71,6 +74,11 @@ function toView(group: ApiGroup): GroupView {
     description: group.description,
     location: group.location.name as StudyLocation,
     ...(group.roomSpot ? { roomSpot: group.roomSpot } : {}),
+    ...(typeof group.floor === 'string' &&
+    typeof group.pinX === 'number' &&
+    typeof group.pinY === 'number'
+      ? { floor: group.floor, pinX: group.pinX, pinY: group.pinY }
+      : {}),
     startsAt: group.startsAt,
     endsAt: group.endsAt,
     capacity: group.capacity,
@@ -120,6 +128,7 @@ function formFields(fields: unknown): GroupFieldErrors | undefined {
         'description',
         'location',
         'roomSpot',
+        'floor',
         'startsAt',
         'endsAt',
         'capacity',
@@ -252,8 +261,11 @@ export function createGroupApiService(
           course: input.course,
           description: input.description,
           locationId: id,
-          // The API has no floor or pin columns yet, so only the spot description is saved.
           roomSpot: input.roomSpot,
+          // The API takes a floor only together with a pin.
+          ...(input.floor !== undefined && input.pinX !== undefined && input.pinY !== undefined
+            ? { floor: input.floor, pinX: input.pinX, pinY: input.pinY }
+            : {}),
           startsAt: input.startsAt,
           endsAt: input.endsAt,
           capacity: input.capacity,

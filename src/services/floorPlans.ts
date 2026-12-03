@@ -1,4 +1,5 @@
 import { type LevelSource, LIBRARY_LEVELS, UNION_LEVELS } from './floorPlanData.ts'
+import { PLAN_TABLES } from './planTableData.ts'
 
 // Indoor floor plans for the two buildings in the design canvas: Homer Babbidge Library and the
 // Student Union. Groups there can add a floor, a spot description, and a pin on the plan.
@@ -57,6 +58,8 @@ export interface FloorLevel {
 
 export interface FloorPlan {
   location: 'Homer Babbidge Library' | 'Student Union'
+  // The location's id in the API and database.
+  locationId: string
   label: string
   levelWord: 'Level' | 'Floor'
   aspect: string
@@ -64,8 +67,8 @@ export interface FloorPlan {
   insetY: number
   orientation: string
   note: string
-  // Student Union pins may only go on public study spaces: lounges, lobbies, and meeting rooms.
-  publicOnly: boolean
+  // Placeholder table size, in percent of the plan.
+  table: { width: number; height: number }
   defaultLevel: string
   levels: FloorLevel[]
 }
@@ -84,11 +87,13 @@ const KINDS: readonly AreaKind[] = [
 
 const BLOCKED: Partial<Record<AreaKind, string>> = {
   void: 'open to the floor below',
-  room: 'a classroom or service desk',
+  room: 'a classroom or service area',
   stacks: 'the book stacks',
   core: 'stairs, elevators, or restrooms',
   staff: 'a staff-only area',
 }
+
+const PICK_TABLE = 'Pick a table.'
 
 const UNION_WIDTH = 1650
 const UNION_HEIGHT = 556
@@ -269,6 +274,7 @@ function unionLevel(source: LevelSource): FloorLevel {
 export const FLOOR_PLANS: FloorPlan[] = [
   {
     location: 'Homer Babbidge Library',
+    locationId: 'homer-babbidge-library',
     label: 'Library',
     levelWord: 'Level',
     aspect: '100 / 64',
@@ -276,12 +282,13 @@ export const FLOOR_PLANS: FloorPlan[] = [
     insetY: 4.5,
     orientation: 'South on the left, north on the right',
     note: "Simplified from the library's public floor maps. Room shapes and positions are approximate.",
-    publicOnly: false,
+    table: { width: 2.2, height: 2.6 },
     defaultLevel: '1',
     levels: LIBRARY_LEVELS.map(libraryLevel),
   },
   {
     location: 'Student Union',
+    locationId: 'student-union',
     label: 'Student Union',
     levelWord: 'Floor',
     aspect: '1650 / 556',
@@ -289,7 +296,7 @@ export const FLOOR_PLANS: FloorPlan[] = [
     insetY: 2,
     orientation: 'Hillside Road at the top, the Mall at the bottom',
     note: "Simplified from the Student Union's public floor maps. Room numbers follow its legend. Shapes are approximate.",
-    publicOnly: true,
+    table: { width: 1.2, height: 3 },
     defaultLevel: '1',
     levels: UNION_LEVELS.map(unionLevel),
   },
@@ -316,8 +323,8 @@ export type PinCheck =
   | { ok: false; reason: string }
   | { ok: false; outside: true; reason: string }
 
-// Decides whether a pin can go at (x, y) on a level. Pins cannot go on stairs, stacks, staff
-// areas, classrooms, or open-to-below space, and Student Union pins need a public study space.
+// Decides whether (x, y) is in a study space: a study area, lounge, group or meeting room, or booth.
+// Walkways, general areas, stairs, stacks, staff areas, and classrooms are not.
 export function checkPin(location: string, code: string, x: number, y: number): PinCheck {
   const plan = floorPlanFor(location)
   const level = plan && findLevel(plan, code)
@@ -326,58 +333,150 @@ export function checkPin(location: string, code: string, x: number, y: number): 
   if (!level.floors.some(inside))
     return { ok: false, outside: true, reason: 'That spot is outside the building.' }
   const hit = level.areas.filter((area) => area.kind !== 'label' && inside(area)).at(-1)
-  let blocked = hit ? BLOCKED[hit.kind] : undefined
-  if (plan.publicOnly && !blocked && (!hit || (hit.kind !== 'study' && hit.kind !== 'group')))
-    blocked = hit ? 'not a public study space' : 'a hallway'
-  if (blocked)
-    return {
-      ok: false,
-      reason: `That is ${blocked}.${plan.publicOnly ? ' Pick a lounge, lobby, the Food Court, or a meeting room.' : ''}`,
-    }
-  const area = hit?.name || (hit ? 'this area' : 'open floor')
+  if (!hit) return { ok: false, reason: `That is a walkway or general area. ${PICK_TABLE}` }
+  const blocked = BLOCKED[hit.kind]
+  if (blocked) return { ok: false, reason: `That is ${blocked}. ${PICK_TABLE}` }
+  const area = hit.name || 'this area'
   return { ok: true, area, place: `${levelName(plan, code)}, ${area}` }
 }
 
-export interface SpotChoice {
+export interface PlanTable extends Rect {
+  // Fixed for good, because saved groups store it. Unique within a building.
+  code: string
   label: string
+  // A small room or booth that counts as one table.
+  isRoom: boolean
+  // Text for the group's spot description, such as "Study Space 1107, Table 1-4".
+  spot: string
   x: number
   y: number
 }
 
-// Named study spaces on a level, each with a point inside it where a pin is allowed. The Create
-// Group form lists these so a spot can be chosen without clicking the plan.
-export function spotChoices(location: string, code: string): SpotChoice[] {
+function parseTables(plan: FloorPlan, level: FloorLevel): PlanTable[] {
+  const tables: PlanTable[] = []
+  for (const line of (PLAN_TABLES[plan.location]?.[level.code] ?? '').trim().split('\n')) {
+    if (!line.trim()) continue
+    const [number, ...points] = numbers(line)
+    const isRoom = points.length === 4
+    const [x1, y1, x2, y2] = isRoom
+      ? points
+      : [
+          points[0] - plan.table.width / 2,
+          points[1] - plan.table.height / 2,
+          points[0] + plan.table.width / 2,
+          points[1] + plan.table.height / 2,
+        ]
+    const x = round((x1 + x2) / 2)
+    const y = round((y1 + y2) / 2)
+    const pin = checkPin(plan.location, level.code, x, y)
+    // A plan change can leave a table somewhere pins are not allowed. Its number stays unused.
+    if (!pin.ok) continue
+    const code = `${level.code}-${number}`
+    const label = `Table ${code}`
+    const named = pin.area !== 'this area'
+    tables.push({
+      x1,
+      y1,
+      x2,
+      y2,
+      x,
+      y,
+      code,
+      label,
+      isRoom,
+      spot: named ? `${pin.area}, ${label}` : label,
+    })
+  }
+  return tables
+}
+
+const round = (value: number) => Math.round(value * 10) / 10
+
+const tableCache = new Map<string, PlanTable[]>()
+
+// Placeholder tables for a level. Positions and numbers are fixed in planTableData.ts.
+export function planTables(location: string, code: string): PlanTable[] {
   const plan = floorPlanFor(location)
   const level = plan && findLevel(plan, code)
   if (!plan || !level) return []
-  const choices = new Map<string, SpotChoice>()
-  const steps = [0.5, 0.35, 0.65, 0.2, 0.8]
-  for (const area of level.areas) {
-    if (!['study', 'group', 'booth'].includes(area.kind) || !area.name || choices.has(area.name))
-      continue
-    search: for (const fy of steps)
-      for (const fx of steps) {
-        const x = Math.round((area.x1 + fx * (area.x2 - area.x1)) * 10) / 10
-        const y = Math.round((area.y1 + fy * (area.y2 - area.y1)) * 10) / 10
-        const pin = checkPin(location, code, x, y)
-        if (pin.ok && pin.area === area.name) {
-          choices.set(area.name, { label: area.name, x, y })
-          break search
-        }
-      }
+  const key = `${location}/${code}`
+  const tables = tableCache.get(key) ?? parseTables(plan, level)
+  tableCache.set(key, tables)
+  return tables
+}
+
+export function tableAt(location: string, code: string, x: number, y: number) {
+  return planTables(location, code).find(
+    (table) => x >= table.x1 && x <= table.x2 && y >= table.y1 && y <= table.y2,
+  )
+}
+
+// Groups meet only at tables: checks that a pin lands on one, and moves it to the table's middle.
+export function placePin(location: string, code: string, x: number, y: number) {
+  const check = checkPin(location, code, x, y)
+  const plan = floorPlanFor(location)
+  if (!plan || !check.ok) return { x, y, check }
+  const table = tableAt(location, code, x, y)
+  if (!table) {
+    const missed: PinCheck = { ok: false, reason: `There is no table there. ${PICK_TABLE}` }
+    return { x, y, check: missed }
   }
-  // Library floors also allow pins on open floor between rooms, which has no name of its own.
-  if (!plan.publicOnly)
-    search: for (const floor of level.floors)
-      for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85])
-        for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85]) {
-          const x = Math.round((floor.x1 + fx * (floor.x2 - floor.x1)) * 10) / 10
-          const y = Math.round((floor.y1 + fy * (floor.y2 - floor.y1)) * 10) / 10
-          const pin = checkPin(location, code, x, y)
-          if (pin.ok && pin.area === 'open floor') {
-            choices.set('Open floor', { label: 'Open floor', x, y })
-            break search
-          }
-        }
-  return [...choices.values()]
+  const named: PinCheck = {
+    ok: true,
+    area: table.spot,
+    place: `${levelName(plan, code)}, ${table.spot}`,
+  }
+  return { x: table.x, y: table.y, check: named, table }
+}
+
+export const TABLE_TAKEN = 'Another group has that table at this time. Choose another table.'
+
+interface Booking {
+  location: string
+  floor?: string
+  pinX?: number
+  pinY?: number
+  startsAt: string
+  endsAt: string
+  status?: string
+}
+
+// Codes of the tables that other groups hold on a floor during a meeting time.
+export function takenTables(
+  groups: Booking[],
+  location: string,
+  floor: string,
+  startsAt: string,
+  endsAt: string,
+) {
+  const start = Date.parse(startsAt)
+  const end = Date.parse(endsAt)
+  const taken = new Set<string>()
+  for (const group of groups) {
+    if (group.location !== location || group.floor !== floor || group.status === 'cancelled')
+      continue
+    if (group.pinX === undefined || group.pinY === undefined) continue
+    if (!(Date.parse(group.startsAt) < end && Date.parse(group.endsAt) > start)) continue
+    const table = tableAt(location, floor, group.pinX, group.pinY)
+    if (table) taken.add(table.code)
+  }
+  return taken
+}
+
+// A free table for a group that has no valid one, starting with the building's main floor.
+export function findFreeTable(
+  groups: Booking[],
+  location: string,
+  startsAt: string,
+  endsAt: string,
+) {
+  const plan = floorPlanFor(location)
+  if (!plan) return undefined
+  const codes = [plan.defaultLevel, ...plan.levels.map((level) => level.code)]
+  for (const floor of codes) {
+    const taken = takenTables(groups, location, floor, startsAt, endsAt)
+    const table = planTables(location, floor).find((entry) => !taken.has(entry.code))
+    if (table) return { floor, table }
+  }
+  return undefined
 }

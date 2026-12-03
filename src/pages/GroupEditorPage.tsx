@@ -3,7 +3,7 @@ import CreateGroupForm from '../components/CreateGroupForm'
 import Notice from '../components/ui/Notice'
 import { useGroupResults } from '../hooks/useGroupResults'
 import { navigate } from '../routing/routes'
-import { checkPin, findLevel, floorPlanFor } from '../services/floorPlans'
+import { findLevel, floorPlanFor, placePin } from '../services/floorPlans'
 import { groupService } from '../services/groupDiscovery'
 import { parseUConnInput } from '../services/groupFormTime'
 import { type NewStudyGroup, STUDY_LOCATIONS } from '../types/studyGroup'
@@ -21,7 +21,7 @@ function prefillFromLink(): Partial<NewStudyGroup> | undefined {
     value.floor = floor
     const x = Number(params.get('x'))
     const y = Number(params.get('y'))
-    if (params.has('x') && params.has('y') && checkPin(location, floor, x, y).ok) {
+    if (params.has('x') && params.has('y') && placePin(location, floor, x, y).check.ok) {
       value.pinX = x
       value.pinY = y
     }

@@ -1,7 +1,15 @@
 import type { GroupFilters } from '../types/groupDiscovery'
 import { isMarkerType, markerTypeOrDefault } from '../types/markerTypes.ts'
 import type { GroupEdits, GroupFieldErrors, NewStudyGroup, StudyGroup } from '../types/studyGroup'
-import { checkPin, findLevel, floorPlanFor } from './floorPlans.ts'
+import {
+  findFreeTable,
+  findLevel,
+  floorPlanFor,
+  placePin,
+  TABLE_TAKEN,
+  tableAt,
+  takenTables,
+} from './floorPlans.ts'
 
 interface StoreOptions {
   storage: Pick<Storage, 'getItem' | 'setItem'>
@@ -61,11 +69,52 @@ export function validateGroupInput(
     )
       errors.floor = 'Choose a floor before placing a pin.'
     else {
-      const pin = checkPin(input.location, input.floor, input.pinX, input.pinY)
-      if (!pin.ok) errors.floor = `The pin cannot go there. ${pin.reason}`
+      const { check } = placePin(input.location, input.floor, input.pinX, input.pinY)
+      if (!check.ok) errors.floor = `The pin cannot go there. ${check.reason}`
     }
   }
   return errors
+}
+
+// A table holds one group at a time, as in the database.
+function requireFreeTable(input: NewStudyGroup, groups: StudyGroup[]) {
+  if (input.floor === undefined || input.pinX === undefined || input.pinY === undefined) return
+  const table = tableAt(input.location, input.floor, input.pinX, input.pinY)
+  if (!table) return
+  const taken = takenTables(groups, input.location, input.floor, input.startsAt, input.endsAt)
+  if (taken.has(table.code))
+    throw new GroupError('table_taken', TABLE_TAKEN, { floor: TABLE_TAKEN })
+}
+
+// Gives groups saved before tables existed a table, so every group in a building with a floor plan
+// has a pin. Groups already at a table, and groups elsewhere, are unchanged.
+function withTables(groups: StudyGroup[]): StudyGroup[] {
+  const seated = (group: StudyGroup) =>
+    group.floor !== undefined &&
+    group.pinX !== undefined &&
+    group.pinY !== undefined &&
+    tableAt(group.location, group.floor, group.pinX, group.pinY) !== undefined
+  const placed = groups.filter(seated)
+  return groups.map((group) => {
+    if (seated(group)) return group
+    const free = findFreeTable(placed, group.location, group.startsAt, group.endsAt)
+    if (!free) return group
+    const { floor, table } = free
+    const moved = { ...group, floor, pinX: table.x, pinY: table.y, roomSpot: table.spot }
+    placed.push(moved)
+    return moved
+  })
+}
+
+// Applies withTables to saved browser data. Data that is not a list of groups is left for the
+// store to report.
+export function seatSavedGroups(saved: string | null): string | null {
+  try {
+    const groups: unknown = JSON.parse(saved ?? '')
+    return Array.isArray(groups) ? JSON.stringify(withTables(groups as StudyGroup[])) : saved
+  } catch {
+    return saved
+  }
 }
 
 // Copies only the indoor placement fields that were given, trimmed.
@@ -286,6 +335,7 @@ export function createLocalGroupStore({
         throw new GroupError('profile_required', 'Set a display name before creating a group.')
       requireValidInput(input)
       const groups = read()
+      requireFreeTable(input, groups)
       const group: StudyGroup = {
         id: crypto.randomUUID(),
         title: input.title.trim(),

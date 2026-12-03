@@ -131,7 +131,10 @@ Returned by every group endpoint:
   "course": "CSE 2050",
   "description": "Work through practice problems.",
   "location": { "id": "homer-babbidge-library", "name": "Homer Babbidge Library" },
-  "roomSpot": "Level 4, north tables",
+  "roomSpot": "Study Space 1107, Table 1-5",
+  "floor": "1",
+  "pinX": 43.3,
+  "pinY": 12.8,
   "startsAt": "2026-11-20T20:00:00.000Z",
   "endsAt": "2026-11-20T21:00:00.000Z",
   "capacity": 4,
@@ -211,6 +214,7 @@ Body:
 | `description` | Optional, at most 500 characters |
 | `locationId` | Must be an active location |
 | `roomSpot` | Optional, 1 to 80 characters, such as "Level 4, north tables" |
+| `floor`, `pinX`, `pinY` | Required together in buildings with a floor plan, where groups meet only at tables. Pins are percentages of the plan and must land on a table. The server checks them with `src/services/floorPlans.ts`, moves the pin to the middle of the table, and works out the table itself. A table already held at that time returns `409 table_taken`. |
 | `startsAt` | Valid time in the future |
 | `endsAt` | Required, valid time after `startsAt` |
 | `capacity` | Whole number from 2 to 50, including the organizer |
@@ -232,7 +236,7 @@ Only fields that are sent change. **Editable fields:** `title`, `course`, `descr
 - Organizer only, otherwise `403 forbidden`.
 - Cancelled: `409 group_cancelled`. Expired: `409 group_expired`.
 - A group hidden from the viewer (cancelled or expired, and not a member), a missing group, or a malformed id: `404 not_found`.
-- Sending `startsAt`, `endsAt`, `locationId`, or `roomSpot` returns `400 validation_error`, with each field marked "cannot be changed after creation". Unknown fields and an empty body also return `400`.
+- Sending `startsAt`, `endsAt`, `locationId`, `roomSpot`, `floor`, `pinX`, or `pinY` returns `400 validation_error`, with each field marked "cannot be changed after creation". Unknown fields and an empty body also return `400`.
 - Capacity cannot drop below the current member count, checked under the group row lock: `409 capacity_below_members`.
 - The same field rules as create apply to the edited fields.
 
@@ -295,6 +299,7 @@ Checks happen in one locked transaction (see `ARCHITECTURE.md`, section 4), in t
 | 404 | `not_found` | Route, group, or location does not exist, or the group is hidden from this viewer (route case already implemented) |
 | 404 | `profile_missing` | `GET /api/profile` before the profile exists |
 | 409 | `group_full` | No spots left |
+| 409 | `table_taken` | Another scheduled group has the table at an overlapping time |
 | 409 | `group_expired` | Join, leave, edit, or cancel at or after the start time |
 | 409 | `group_cancelled` | Any change to a cancelled group |
 | 409 | `organizer_cannot_leave` | Organizer tries to leave |

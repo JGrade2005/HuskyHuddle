@@ -1,7 +1,7 @@
 # Husky Huddle — Project TODO
 
 **Team:** Alexander Grejdus, Paul Tran, Xin Sun, and Zhao Heng Li  
-**Current phase:** Phase 1 — Planning and Setup  
+**Current phase:** Phase 4, Testing and Deployment (work on `feature/cloudflare-api`)  
 **Goal:** Help UConn students find study partners and groups based on courses, interests, learning preferences, and availability.
 
 Use unchecked boxes for pending work and checked boxes for completed work. Assign an owner when a task is picked up, link its issue or pull request, and update this file as the scope changes. Items below are planned work, not completed features.
@@ -78,7 +78,7 @@ Start with mock data where useful; connect persistent storage in Phase 3.
 ### Frontend
 
 - [x] Build the shared page layout and navigation.
-- [ ] Implement sign-in, sign-out, and protected page behavior using the chosen authentication approach.
+- [x] Implement sign-in, sign-out, and protected page behavior using the chosen authentication approach.
 - [x] Build student profile viewing and editing.
 - [x] Build group discovery with course or subject, time, and location filters.
 - [x] Build group details with organizer, meeting information, membership status, and available spots.
@@ -89,27 +89,22 @@ Start with mock data where useful; connect persistent storage in Phase 3.
 - [x] Add loading, empty, validation, and error states.
 - [ ] Verify mobile layouts, keyboard navigation, form labels, and readable contrast.
 
-Frontend reviewed against the repository on 2026-11-19. Checked items work in the browser-local mock prototype ([App.tsx](src/App.tsx), [HomePage.tsx](src/pages/HomePage.tsx), [ProfilePage.tsx](src/pages/ProfilePage.tsx), [GroupCard.tsx](src/components/GroupCard.tsx), [CampusMap.tsx](src/components/CampusMap.tsx)) and still need to be wired to the backend. Open items:
-
-- Sign-in is a mock "Enter demo" button; the chosen Supabase Auth approach is not implemented.
-- Groups can be created and canceled, but there is no editing flow.
-- Empty, validation, and storage-error states exist; loading states do not, since nothing is fetched yet.
-- Mobile width was checked in headless Chrome and keyboard alternatives exist for the map, but contrast and a full keyboard/label audit are not recorded.
+Frontend reviewed on 2026-12-03 (`feature/cloudflare-api`): sign-in uses Supabase, groups use the API in production builds, and group editing works. Still open: the mobile, keyboard, label, and contrast audit.
 
 ### Backend
 
-- [ ] Set up configuration and authentication verification.
-- [ ] Implement profile read and update operations with access controls.
-- [ ] Implement group listing, filtering, creation, editing, and cancellation.
-- [ ] Implement join and leave operations with duplicate membership and capacity checks.
-- [ ] Restrict group changes to authorized organizers.
-- [ ] Provide predefined study locations and group location data to the frontend.
-- [ ] Validate meeting times, capacity, required fields, and location references.
-- [ ] Define consistent handling of canceled and past groups.
+- [x] Set up configuration and authentication verification.
+- [x] Implement profile read and update operations with access controls.
+- [x] Implement group listing, filtering, creation, editing, and cancellation.
+- [x] Implement join and leave operations with duplicate membership and capacity checks.
+- [x] Restrict group changes to authorized organizers.
+- [x] Provide predefined study locations and group location data to the frontend.
+- [x] Validate meeting times, capacity, required fields, and location references.
+- [x] Define consistent handling of canceled and past groups.
 - [ ] Add useful server error logging without logging credentials or sensitive personal information.
-- [ ] Integrate frontend and backend flows.
+- [x] Integrate frontend and backend flows. Checked locally, not yet on the live site.
 
-Backend reviewed on 2026-11-19: [server/src/](server/src/) contains only `GET /api/health`, port/origin config, JSON error responses, and a 404/500 handler. No auth verification, profile, group, membership, or location endpoints exist yet, so all backend items remain open.
+Backend reviewed on 2026-12-03: profile, location, and group endpoints (list, create, edit, cancel, join, leave) are in [server/src/](server/src/). Join and leave are committed locally. Groups meet at tables, one group per table at a time; that work is not committed yet. Server error logging is still open.
 
 **Phase exit:** Core user flows work through the UI and backend with agreed API behavior.
 
@@ -122,13 +117,13 @@ Schema design begins in Phase 1; this phase completes persistence and integratio
 - [x] Ensure a student can join a group only once.
 - [x] Make membership updates atomic so simultaneous joins cannot exceed capacity.
 - [x] Derive available spots consistently from capacity and active membership.
-- [ ] Enforce authorization at the backend and database layers as appropriate to the chosen stack. Database layer done; the API still needs to verify tokens and call the functions.
+- [x] Enforce authorization at the backend and database layers as appropriate to the chosen stack.
 - [x] Seed approved campus locations and clearly labeled development data. The team chose Homer Babbidge Library and the Student Union on 2026-12-01.
-- [ ] Replace mock data with persistent storage.
+- [x] Replace mock data with persistent storage. Production builds only; local development still defaults to browser storage. Not live until `feature/cloudflare-api` is pushed.
 - [ ] Verify that group edits, cancellations, joins, and departures appear correctly in both list and map views.
 - [x] Document local database setup, migrations, and environment variables.
 
-Database reviewed on 2026-12-01: migrations, the `study_group_summaries` view, and the API-facing functions are in [supabase/migrations/](supabase/migrations/), with 39 passing permission and rule tests (`npm run db:test`) and a manual two-connection check that only one student gets the last spot. Nothing has been applied to production yet.
+Database reviewed on 2026-12-01: migrations, the `study_group_summaries` view, and the API-facing functions are in [supabase/migrations/](supabase/migrations/), with 39 passing permission and rule tests (`npm run db:test`) and a manual two-connection check that only one student gets the last spot. The first three migrations were applied to production. `20261203180000_group_floor_pins.sql` (floors, pins, tables) has only run locally and must be applied before its API is deployed.
 
 **Phase exit:** Core flows persist across sessions, enforce permissions, and maintain accurate membership counts.
 
@@ -142,6 +137,9 @@ Database reviewed on 2026-12-01: migrations, the `study_group_summaries` view, a
 - [ ] Run a team usability review and prioritize issues that prevent core tasks.
 - [ ] Configure production hosting, database, authentication redirects, and environment secrets.
 - [ ] Apply production migrations and verify required map attribution.
+- [ ] Decide whether the Food Court should have tables. It is excluded for now; the Union has 20 tables.
+- [ ] Apply `20261203180000_group_floor_pins.sql` to production, then push `feature/cloudflare-api`, after telling JGrade.
+- [ ] Show a clear message for `/#error=...` and `/#access_token=...` email links instead of "Page not found".
 - [ ] Deploy the application and smoke-test the core flows in the deployed environment.
 - [ ] Document setup, deployment, known limitations, and remaining work.
 - [ ] Prepare a demonstration and final project materials; have every team member participate in testing and review.
@@ -156,7 +154,7 @@ Database reviewed on 2026-12-01: migrations, the `study_group_summaries` view, a
 - [ ] Add interest-based group discovery and casual group chats.
 - [ ] Add notifications or reminders for group changes and upcoming meetings.
 - [ ] Add live group presence with explicit expiration rules.
-- [ ] Explore indoor 2D floor plans for locations such as Homer Babbidge Library.
+- [x] Explore indoor 2D floor plans for locations such as Homer Babbidge Library. Library and Student Union plans with placeholder tables.
 - [ ] Evaluate 3D maps only if time and reliable source material allow.
 - [ ] Evaluate a mobile app after validating the responsive web experience.
 
@@ -164,10 +162,8 @@ More proposed stretch goals, including safety items that may belong in the MVP, 
 
 ## Open Planning Questions
 
-- Which authentication method can the team actually access and deploy?
 - What minimum student information should be stored and displayed?
-- Which campus locations should be included in the first release?
-- Should groups record a room or spot inside the building, with a booked, not confirmed, or meetup status? See `docs/ideas/room-locations.md`.
+- Should a group's table also have a booked, not confirmed, or meetup status? See `docs/ideas/room-locations.md`.
 - Should overlapping group memberships or meetings be allowed?
 - How should canceled, completed, or abandoned groups be handled?
 - Who owns each initial task, and what are the milestone dates?
@@ -214,7 +210,7 @@ floor-plan integration remain unimplemented. Map markers identify buildings only
 - [x] Implement separate profile view/editor with validation, public preview, and save feedback.
 - [x] Add Discover, Map, My Groups, and Create Group placeholders without changing group logic.
 - [x] Document routes, mock setup, production restrictions, and Supabase/API follow-up in docs/features/application-auth-profiles.md.
-- [ ] Integrate actual Supabase sessions, email verification, server-side eligibility, and profile persistence through the API.
+- [x] Integrate actual Supabase sessions, email verification, server-side eligibility, and profile persistence through the API.
 
 The older browser group prototype is preserved but not mounted by this feature's
 shell. The checkboxes above do not mark real authentication or shared profiles complete.
@@ -227,7 +223,7 @@ shell. The checkboxes above do not mark real authentication or shared profiles c
 - [x] Keep separate profile records by generated account ID and preserve edits after failed saves.
 - [x] Exclude passwords, codes, hashes, and real auth secrets from browser persistence.
 - [x] Keep production demo access disabled and preserve group code and auth-context integration.
-- [ ] Replace local demo sessions with Supabase Auth, real confirmation, and server/database ownership policies.
+- [x] Replace local demo sessions with Supabase Auth, real confirmation, and server/database ownership policies.
 
 See docs/features/application-auth-profiles.md for local account setup and limitations.
 
@@ -241,8 +237,8 @@ See docs/features/application-auth-profiles.md for local account setup and limit
 - [x] Preserve existing group data, creator components, and organizer feature boundaries.
 - [x] Add eight focused Node tests and verify the complete two-account browser workflow.
 - [x] Document service/storage interfaces and handoff in docs/features/group-discovery-membership.md.
-- [ ] Integrate authenticated backend endpoints, atomic capacity enforcement, and server-time expiry.
-- [ ] Connect the shared filtered service results to the map feature.
+- [x] Integrate authenticated backend endpoints, atomic capacity enforcement, and server-time expiry.
+- [x] Connect the shared filtered service results to the map feature.
 
 ### Group Organizer and Management, Phase 1 (Local Demo)
 
@@ -253,7 +249,7 @@ See docs/features/application-auth-profiles.md for local account setup and limit
 - [x] Confirm cancellation and retain cancelled records in members' history, per MVP.
 - [x] Verify organizer/member browser flow, persistence, mobile layout, keyboard dialog, and group regression tests.
 - [x] Document routes, rules, local storage, and backend handoff in docs/features/group-organizer-management.md.
-- [ ] Replace local authorization with verified API/Supabase identity, ownership policies, and transactions.
+- [x] Replace local authorization with verified API/Supabase identity, ownership policies, and transactions.
 
 ### Classic design fidelity
 
@@ -263,6 +259,7 @@ See docs/features/application-auth-profiles.md for local account setup and limit
 - [x] Align group details/roster, profile summaries, creation sections/stepper/preview, and Create Group terminology.
 - [x] Save desktop/phone screenshots and verification notes in docs/design/CLASSIC-FIDELITY.md and docs/design/review/.
 - [x] Select, persist, render, and edit the four original Classic marker types, with a legacy Quiet study default.
-- [ ] Implement marker type filtering, indoor spots, and actual indoor placement.
+- [x] Implement indoor spots and placement: tables on the Library and Student Union floor plans (positions are placeholders).
+- [ ] Implement marker type filtering.
 - [ ] Team decision: moment-by-moment map browsing and live meetings versus MVP start-time expiry.
 - [ ] Complete NVDA/VoiceOver, physical touch, and cross-browser accessibility review.

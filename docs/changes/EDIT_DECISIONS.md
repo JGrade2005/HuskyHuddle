@@ -434,4 +434,4 @@ The endpoints were added on 2026-12-03 on `feature/cloudflare-api`. They return 
 ### Not changed
 
 - Pages, components, `useGroupResults` (including the 30-second refresh), and the local store.
-- The browser-local store still has floor, pin, course name, and topic data the API does not return (room spot was connected on 2026-12-03); the UI already treats those as optional.
+- The browser-local store still has floor, pin, course name, and topic data the API did not return (room spot, floor, and pin were connected on 2026-12-03); the UI already treats those as optional.

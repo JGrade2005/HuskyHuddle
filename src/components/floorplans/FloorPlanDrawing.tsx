@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useId } from 'react'
-import type { FloorLevel, Rect } from '../../services/floorPlans'
+import { type FloorLevel, planTables, type Rect } from '../../services/floorPlans'
 import type { GroupView } from '../../types/groupDiscovery'
 import { MARKER_DESIGNS, type MarkerType } from '../../types/markerTypes'
 import { minuteLabel, uconnMinute } from '../groups/MapTimeBar'
@@ -103,8 +103,28 @@ function UnionAreas({ level }: { level: FloorLevel }) {
   )
 }
 
-export function PlanAreas({ level }: { level: FloorLevel }) {
-  return level.svg ? <UnionAreas level={level} /> : <LibraryAreas level={level} />
+export function PlanAreas({
+  location,
+  level,
+  taken,
+}: {
+  location: string
+  level: FloorLevel
+  taken?: Set<string>
+}) {
+  return (
+    <>
+      {level.svg ? <UnionAreas level={level} /> : <LibraryAreas level={level} />}
+      {planTables(location, level.code).map((table) => (
+        <span
+          key={table.code}
+          className={`hh-plan-table ${table.isRoom ? 'is-room' : ''} ${taken?.has(table.code) ? 'is-taken' : ''}`}
+          style={box(table)}
+          aria-hidden="true"
+        />
+      ))}
+    </>
+  )
 }
 
 // The pixel marker on a plan, matching the campus map markers.

@@ -57,7 +57,7 @@ export default function CreateGroupForm({
   const places = useLocations()
   // The spot description last filled in from the pin, so moving the pin can update it without
   // overwriting text the organizer typed.
-  const autoSpot = useRef('')
+  const autoSpot = useRef(editing ? '' : (start.roomSpot ?? ''))
   const minimum = Math.max(2, minCapacity)
   // The building is fixed when editing, so the group's own location stays valid even if it is
   // not in the current list. New groups default to the first listed location.
@@ -97,13 +97,13 @@ export default function CreateGroupForm({
 
   function placeSpot({ area, ...change }: SpotChange) {
     const typed = draft.roomSpot?.trim() ?? ''
-    const fill = area && (!typed || typed === autoSpot.current)
-    if (fill) autoSpot.current = area
+    const fill = !typed || typed === autoSpot.current
+    if (fill) autoSpot.current = area ?? ''
     place({
       floor: change.floor,
       pinX: change.pinX,
       pinY: change.pinY,
-      ...(fill ? { roomSpot: area } : {}),
+      ...(fill ? { roomSpot: area ?? '' } : {}),
     })
   }
 
@@ -112,9 +112,12 @@ export default function CreateGroupForm({
     if (submitting.current || locationsBlocked) return
     const form = event.currentTarget
     const validation = validateGroupInput(input, locationNames)
-    // In buildings with a floor plan, every new group needs a spot so its marker can be placed.
+    // The spot is fixed after creation, so an older group's spot does not block other edits.
+    if (editing) delete validation.floor
+    // In buildings with a floor plan, groups meet at tables.
     if (!editing && plan && !validation.floor && (!draft.floor || draft.pinX === undefined))
-      validation.floor = 'Pick a spot for your group: click the floor plan or choose a study space.'
+      validation.floor =
+        'Pick a table for your group: click one on the floor plan or choose it from the list.'
     if (editing && input.capacity < minimum)
       validation.capacity = `At least ${minimum} places are needed for current members.`
     setErrors(validation)
@@ -215,14 +218,10 @@ export default function CreateGroupForm({
               disabled={pending || editing || locationsBlocked}
               aria-invalid={Boolean(errors.location)}
               aria-describedby={errors.location ? 'group-meeting-location-error' : undefined}
-              onChange={(event) =>
-                place({
-                  location: event.target.value as StudyLocation,
-                  floor: floorPlanFor(event.target.value)?.defaultLevel,
-                  pinX: undefined,
-                  pinY: undefined,
-                })
-              }
+              onChange={(event) => {
+                place({ location: event.target.value as StudyLocation })
+                placeSpot({ floor: floorPlanFor(event.target.value)?.defaultLevel })
+              }}
             >
               {places.loading && !editing ? (
                 <option value="">Loading locations…</option>
@@ -259,6 +258,8 @@ export default function CreateGroupForm({
               pinX={draft.pinX}
               pinY={draft.pinY}
               markerType={draft.markerType}
+              startsAt={input.startsAt}
+              endsAt={input.endsAt}
               disabled={pending}
               error={errors.floor}
               onChange={placeSpot}
@@ -281,7 +282,9 @@ export default function CreateGroupForm({
             disabled={pending || editing}
             error={errors.roomSpot}
             placeholder="e.g. Study Space 1107, by the windows"
-            hint={plan && !editing ? 'Filled in from the pin. Add details if it helps.' : undefined}
+            hint={
+              plan && !editing ? 'Filled in from the table. Add details if it helps.' : undefined
+            }
             onChange={(event) => edit('roomSpot', event.target.value)}
           />
         </fieldset>

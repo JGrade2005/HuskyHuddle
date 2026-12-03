@@ -1,10 +1,13 @@
 import { type MouseEvent, useState } from 'react'
+import { useGroupResults } from '../../hooks/useGroupResults'
 import {
-  checkPin,
   findLevel,
   floorPlanFor,
   levelName,
-  spotChoices,
+  placePin,
+  planTables,
+  TABLE_TAKEN,
+  takenTables,
 } from '../../services/floorPlans'
 import type { MarkerType } from '../../types/markerTypes'
 import { PlanAreas, PlanMarker } from './FloorPlanDrawing'
@@ -18,13 +21,15 @@ export interface SpotChange {
 }
 
 // Picks where a group meets inside a building with a floor plan: a floor, then a pin. The pin can
-// be placed by clicking the plan or, without a mouse, by choosing a study space from the list.
+// be placed by clicking a table or, without a mouse, by choosing one from the list.
 export default function FloorSpotPicker({
   location,
   floor,
   pinX,
   pinY,
   markerType,
+  startsAt,
+  endsAt,
   disabled,
   error,
   onChange,
@@ -34,30 +39,47 @@ export default function FloorSpotPicker({
   pinX?: number
   pinY?: number
   markerType: MarkerType
+  startsAt: string
+  endsAt: string
   disabled: boolean
   error?: string
   onChange: (change: SpotChange) => void
 }) {
   const [blocked, setBlocked] = useState<{ x: number; y: number; reason: string } | null>(null)
+  // The server has the final say: it also counts meetings already in progress.
+  const { groups } = useGroupResults('discover')
   const plan = floorPlanFor(location)
   if (!plan) return null
   const level = floor ? findLevel(plan, floor) : undefined
-  const choices = level ? spotChoices(location, level.code) : []
+  const tables = level ? planTables(location, level.code) : []
   const hasPin = Boolean(level) && pinX !== undefined && pinY !== undefined
-  const pin = hasPin && level ? checkPin(location, level.code, pinX ?? 0, pinY ?? 0) : undefined
-  const chosen = choices.find((choice) => choice.x === pinX && choice.y === pinY)
-  const named = (area: string) => (area === 'open floor' || area === 'this area' ? undefined : area)
+  const pin = hasPin && level ? placePin(location, level.code, pinX ?? 0, pinY ?? 0) : undefined
+  const taken = level
+    ? takenTables(groups, location, level.code, startsAt, endsAt)
+    : new Set<string>()
+  const tableChoices = tables.map(({ code, spot, x, y }) => ({
+    label: spot,
+    x,
+    y,
+    taken: taken.has(code),
+  }))
+  const chosen = tableChoices.find((choice) => choice.x === pinX && choice.y === pinY)
 
   function place(x: number, y: number) {
     if (!level) return
-    const result = checkPin(location, level.code, x, y)
+    const spot = placePin(location, level.code, x, y)
+    if (spot.table && taken.has(spot.table.code)) {
+      setBlocked({ x: spot.x, y: spot.y, reason: TABLE_TAKEN })
+      return
+    }
+    const result = spot.check
     if ('outside' in result) return
     if (!result.ok) {
       setBlocked({ x, y, reason: result.reason })
       return
     }
     setBlocked(null)
-    onChange({ floor: level.code, pinX: x, pinY: y, area: named(result.area) })
+    onChange({ floor: level.code, pinX: spot.x, pinY: spot.y, area: result.area })
   }
 
   function click(event: MouseEvent<HTMLButtonElement>) {
@@ -72,13 +94,15 @@ export default function FloorSpotPicker({
 
   const status = blocked
     ? `${blocked.reason} The pin stays where it was.`
-    : pin?.ok
-      ? `Pinned at ${pin.place}.`
+    : pin?.check.ok
+      ? pin.table && taken.has(pin.table.code)
+        ? TABLE_TAKEN
+        : `Pinned at ${pin.check.place}.`
       : level
-        ? choices.length
-          ? 'Click a spot on the plan or choose a study space.'
-          : `${levelName(plan, level.code)} has no public study spaces. Choose another ${plan.levelWord.toLowerCase()}.`
-        : `Choose a ${plan.levelWord.toLowerCase()}, then click a spot on its plan.`
+        ? tableChoices.length
+          ? 'Click a table on the plan or choose one from the list. Tables are placeholders.'
+          : `${levelName(plan, level.code)} has no tables. Choose another ${plan.levelWord.toLowerCase()}.`
+        : `Choose a ${plan.levelWord.toLowerCase()}, then click a table on its plan.`
 
   return (
     <div className="hh-spot-picker">
@@ -100,29 +124,36 @@ export default function FloorSpotPicker({
           >
             <option value="">Choose a {plan.levelWord.toLowerCase()}</option>
             {plan.levels.map((option) => (
-              <option key={option.code} value={option.code}>
+              <option
+                key={option.code}
+                value={option.code}
+                disabled={!planTables(location, option.code).length}
+              >
                 {levelName(plan, option.code)}: {option.name}
+                {planTables(location, option.code).length ? '' : ' (no tables)'}
               </option>
             ))}
           </select>
         </div>
         <div className="hh-field">
-          <label htmlFor="group-study-space">Study space</label>
+          <label htmlFor="group-study-space">Table</label>
           <select
             id="group-study-space"
             value={chosen?.label ?? ''}
-            disabled={disabled || !choices.length}
+            disabled={disabled || !tableChoices.length}
             aria-invalid={Boolean(error) && Boolean(level)}
             aria-describedby="group-spot-status"
             onChange={(event) => {
-              const choice = choices.find((entry) => entry.label === event.target.value)
+              const choice = tableChoices.find((entry) => entry.label === event.target.value)
               if (choice) place(choice.x, choice.y)
             }}
           >
-            <option value="">{hasPin ? 'Spot picked on the plan' : 'Choose a study space'}</option>
-            {choices.map((choice) => (
-              <option key={choice.label} value={choice.label}>
+            <option value="">Choose a table</option>
+
+            {tableChoices.map((choice) => (
+              <option key={choice.label} value={choice.label} disabled={choice.taken}>
                 {choice.label}
+                {choice.taken ? ' (taken)' : ''}
               </option>
             ))}
           </select>
@@ -131,7 +162,7 @@ export default function FloorSpotPicker({
       {level && (
         <div className="hh-plan hh-spot-plan" style={{ aspectRatio: plan.aspect }}>
           <div className="hh-plan-inner" style={{ inset: `${plan.insetY}% ${plan.insetX}%` }}>
-            <PlanAreas level={level} />
+            <PlanAreas location={location} level={level} taken={taken} />
             <button
               type="button"
               className="hh-plan-drop"

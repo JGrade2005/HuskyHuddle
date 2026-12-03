@@ -7,13 +7,13 @@ import { useGroupResults } from '../hooks/useGroupResults'
 import { useTimeBar } from '../hooks/useTimeBar'
 import {
   type AreaKind,
-  checkPin,
   FLOOR_PLANS,
   type FloorPlan,
   findLevel,
   floorPlanFor,
   levelName,
   type PinCheck,
+  placePin,
 } from '../services/floorPlans'
 import { formatUConnInput } from '../services/groupFormTime'
 
@@ -61,8 +61,7 @@ function createLink(plan: FloorPlan, level: string, draft: Draft, at: number, li
     x: String(draft.x),
     y: String(draft.y),
   })
-  if (draft.check.ok && draft.check.area !== 'open floor' && draft.check.area !== 'this area')
-    params.set('spot', draft.check.area)
+  if (draft.check.ok) params.set('spot', draft.check.area)
   if (!live && at > Date.now() + 5 * 60 * 1000)
     params.set('start', formatUConnInput(new Date(at).toISOString()))
   return `#/groups/new?${params.toString()}`
@@ -155,11 +154,11 @@ export default function FloorPlanPage() {
     if (!box.width || !box.height) return
     const x = Math.round(((event.clientX - box.left) / box.width) * 1000) / 10
     const y = Math.round(((event.clientY - box.top) / box.height) * 1000) / 10
-    const check = checkPin(plan.location, level.code, x, y)
-    if ('outside' in check) return
+    const spot = placePin(plan.location, level.code, x, y)
+    if ('outside' in spot.check) return
     setSelectedId('')
     setKeyboardNote(false)
-    setDraft({ x, y, check })
+    setDraft(spot)
   }
 
   const countOn = (code: string) => shown.filter((group) => group.floor === code).length
@@ -254,7 +253,7 @@ export default function FloorPlanPage() {
                   {shown.some(isPlaced) ? ' this day. Other floors have some.' : ' this day.'}
                 </strong>
               )}
-              <span>Or click an open spot on the floor to start your own.</span>
+              <span>Or click a table to start your own.</span>
               {import.meta.env.DEV && !buildingGroups.some(isPlaced) && (
                 <button
                   type="button"
@@ -312,11 +311,11 @@ export default function FloorPlanPage() {
             }}
           >
             <div className="hh-plan-inner" style={{ inset: `${plan.insetY}% ${plan.insetX}%` }}>
-              <PlanAreas level={level} />
+              <PlanAreas location={plan.location} level={level} />
               <button
                 type="button"
                 className="hh-plan-drop"
-                aria-label={`Start a group at a spot on ${levelName(plan, level.code)}`}
+                aria-label={`Start a group at a table on ${levelName(plan, level.code)}`}
                 onClick={drop}
               />
               {pinned.map((group) => (
@@ -372,7 +371,7 @@ export default function FloorPlanPage() {
               >
                 Create Group
               </a>
-              , you can choose a study space on {levelName(plan, level.code)} from a list instead.
+              , you can choose a table on {levelName(plan, level.code)} from a list instead.
             </p>
           )}
           <div className="hh-plan-foot">
@@ -386,11 +385,14 @@ export default function FloorPlanPage() {
                     {text}
                   </li>
                 ))}
+                <li>
+                  <span className="hh-legend-swatch hh-legend-table" aria-hidden="true" />
+                  Table (placeholder)
+                </li>
               </ul>
               <p className="hh-hint">
-                {plan.note}
-                {plan.publicOnly &&
-                  ' Groups can only be pinned in lounges, lobbies, the Food Court, and meeting rooms.'}
+                {plan.note} Table positions, numbers, and seats are placeholders. Groups can only
+                meet at tables.
               </p>
             </div>
             <div className="hh-plan-husky" aria-hidden="true">
