@@ -2,6 +2,20 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-03: Zoomable floor plans, and a Student Union floor 1 fix
+
+**By:** JGrade (with Claude Code), branch `feature/cloudflare-api`
+
+- **Fixed:** on Student Union floor 1, the outlines of the South and North Lobbies were drawn over the Floor select in Create Group. Room name labels used the class `hh-svg-label`, which is also the SVG class for `label` areas such as the lobbies, so the label CSS moved those shapes. Room names are now `hh-plan-label`.
+- **Floor plans are a fixed map** (`src/components/floorplans/PlanViewport.tsx`), on the floor plan page and in the Create Group spot picker. Zoom with the buttons under the plan, a pinch, Ctrl or Cmd with the scroll wheel, or `+`, `-`, and `0`. Drag or use the arrow keys to move. A plain scroll still scrolls the page, and a drag never drops a pin.
+  - Zooming makes the plan bigger, so walls, rooms, and tables grow while labels and pins keep their size. Clipped room names become readable.
+  - Maximum zoom is set per building in `floorPlans.ts` (`maxZoom`): 4 times for the Library, 6 for the wide Student Union plan.
+  - On phones the plan sits in a window at least 260 px tall, like the campus map.
+  - On the floor plan page, the "New group here" details are now a bar under the plan instead of a box beside the pin, so zooming or a pin near the edge cannot hide them.
+- **Tables behind blocked areas:** every table was checked on every floor. Each must lie wholly inside one study space, and that space must open onto a walkway that reaches stairs or elevators. Only Student Union table 4-1 failed: it was in the small meeting room inside Room 32, shut in by Room 32 and the open area below. Its line is removed from `planTableData.ts`, and the number stays unused. There are now 93 tables, 19 of them in the Union.
+- **Not changed:** the migration's one-time table list still includes 4-1. It is only used if the Student Union's other tables are all taken when the migration runs. A group already at 4-1 keeps its pin and table.
+- **Cosmetic, not fixed:** some floors have small walkway strips closed in by blocked areas, such as between the 24-hour quiet study and the restroom on Library Plaza, and the north corridor on Union floor 2. Groups cannot be placed there, because walkways have no tables.
+
 ## 2026-12-03: Sign-up without email confirmation
 
 **By:** Paul Tran, branch `feature/cloudflare-api`

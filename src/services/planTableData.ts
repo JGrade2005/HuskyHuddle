@@ -97,8 +97,9 @@ export const PLAN_TABLES: Record<string, Record<string, string>> = {
 `,
   },
   'Student Union': {
+    // Table 4-1 was in the small meeting room inside Room 32, shut in by Room 32 and the open area
+    // below it. Removed on 2026-12-03, so 4-1 stays unused.
     '4': `
-1 72.1 28.5 74.2 39
 2 48.2 49.2 52.4 57
 `,
     '3': `

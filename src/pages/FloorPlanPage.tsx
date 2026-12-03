@@ -1,6 +1,7 @@
-import { type MouseEvent, useEffect, useRef, useState } from 'react'
+import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from 'react'
 import sleepingHusky from '../../resources/ui-demo/source/sleeping-husky.svg'
 import { PlanAreas, PlanPin } from '../components/floorplans/FloorPlanDrawing'
+import PlanViewport from '../components/floorplans/PlanViewport'
 import DiscoveryGroupCard from '../components/groups/DiscoveryGroupCard'
 import MapTimeBar, { uconnDay } from '../components/groups/MapTimeBar'
 import { useGroupResults } from '../hooks/useGroupResults'
@@ -161,6 +162,14 @@ export default function FloorPlanPage() {
     setDraft(spot)
   }
 
+  function closeDraft(event: KeyboardEvent) {
+    if (event.key === 'Escape' && draft) {
+      event.stopPropagation()
+      event.preventDefault()
+      setDraft(null)
+    }
+  }
+
   const countOn = (code: string) => shown.filter((group) => group.floor === code).length
 
   return (
@@ -298,71 +307,71 @@ export default function FloorPlanPage() {
             </h2>
             <span>{plan.orientation}</span>
           </div>
-          <div
-            className="hh-plan"
-            role="group"
-            aria-label={`${levelName(plan, level.code)} floor plan`}
-            style={{ aspectRatio: plan.aspect }}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && draft) {
-                event.stopPropagation()
-                setDraft(null)
-              }
-            }}
+          <PlanViewport
+            key={`${plan.location}-${level.code}`}
+            aspect={plan.aspect}
+            insetX={plan.insetX}
+            insetY={plan.insetY}
+            maxZoom={plan.maxZoom}
+            label={`${levelName(plan, level.code)} floor plan`}
+            onKeyDown={closeDraft}
           >
-            <div className="hh-plan-inner" style={{ inset: `${plan.insetY}% ${plan.insetX}%` }}>
-              <PlanAreas location={plan.location} level={level} />
-              <button
-                type="button"
-                className="hh-plan-drop"
-                aria-label={`Start a group at a table on ${levelName(plan, level.code)}`}
-                onClick={drop}
+            <PlanAreas location={plan.location} level={level} />
+            <button
+              type="button"
+              className="hh-plan-drop"
+              aria-label={`Start a group at a table on ${levelName(plan, level.code)}`}
+              onClick={drop}
+            />
+            {pinned.map((group) => (
+              <PlanPin
+                key={group.id}
+                group={group}
+                at={time.at}
+                selected={group.id === selectedId}
+                onPick={() => {
+                  setDraft(null)
+                  setSelectedId(group.id === selectedId ? '' : group.id)
+                }}
               />
-              {pinned.map((group) => (
-                <PlanPin
-                  key={group.id}
-                  group={group}
-                  at={time.at}
-                  selected={group.id === selectedId}
-                  onPick={() => {
-                    setDraft(null)
-                    setSelectedId(group.id === selectedId ? '' : group.id)
-                  }}
-                />
-              ))}
-              {draft && (
-                <div
-                  className={`hh-plan-draft ${draft.check.ok ? 'is-ok' : 'is-blocked'} ${draft.x > 62 ? 'is-flipped' : ''}`}
-                  style={{ left: `${draft.x}%`, top: `${draft.y}%` }}
-                >
-                  <span className="hh-draft-pin" aria-hidden="true">
-                    {draft.check.ok ? '+' : 'x'}
-                  </span>
-                  <div className="hh-draft-callout" role="status">
-                    <strong>{draft.check.ok ? 'New group here' : 'Groups cannot go here'}</strong>
-                    <span>{draft.check.ok ? draft.check.place : draft.check.reason}</span>
-                    <div>
-                      {draft.check.ok && (
-                        <a
-                          className="hh-button"
-                          href={createLink(plan, level.code, draft, time.at, time.live)}
-                        >
-                          Set details
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        className="hh-text-button"
-                        onClick={() => setDraft(null)}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
+            ))}
+            {draft && (
+              <span
+                className={`hh-plan-draft ${draft.check.ok ? 'is-ok' : 'is-blocked'}`}
+                style={{ left: `${draft.x}%`, top: `${draft.y}%` }}
+                aria-hidden="true"
+              >
+                <span className="hh-draft-pin">{draft.check.ok ? '+' : 'x'}</span>
+              </span>
+            )}
+          </PlanViewport>
+          {/* The details sit under the plan, not beside the pin, so zooming in or a pin near the
+              edge never hides them. */}
+          {draft && (
+            <div
+              className={`hh-draft-bar ${draft.check.ok ? 'is-ok' : 'is-blocked'}`}
+              role="status"
+              onKeyDown={closeDraft}
+            >
+              <div>
+                <strong>{draft.check.ok ? 'New group here' : 'Groups cannot go here'}</strong>
+                <span>{draft.check.ok ? draft.check.place : draft.check.reason}</span>
+              </div>
+              <div>
+                {draft.check.ok && (
+                  <a
+                    className="hh-button"
+                    href={createLink(plan, level.code, draft, time.at, time.live)}
+                  >
+                    Set details
+                  </a>
+                )}
+                <button type="button" className="hh-text-button" onClick={() => setDraft(null)}>
+                  Remove
+                </button>
+              </div>
             </div>
-          </div>
+          )}
           {keyboardNote && (
             <p className="hh-plan-note" role="status">
               Clicking the plan needs a mouse or touch. In{' '}

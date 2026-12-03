@@ -11,6 +11,7 @@ import {
 } from '../../services/floorPlans'
 import type { MarkerType } from '../../types/markerTypes'
 import { PlanAreas, PlanMarker } from './FloorPlanDrawing'
+import PlanViewport from './PlanViewport'
 
 export interface SpotChange {
   floor?: string
@@ -160,37 +161,43 @@ export default function FloorSpotPicker({
         </div>
       </div>
       {level && (
-        <div className="hh-plan hh-spot-plan" style={{ aspectRatio: plan.aspect }}>
-          <div className="hh-plan-inner" style={{ inset: `${plan.insetY}% ${plan.insetX}%` }}>
-            <PlanAreas location={location} level={level} taken={taken} />
-            <button
-              type="button"
-              className="hh-plan-drop"
-              tabIndex={-1}
+        <PlanViewport
+          key={`${location}-${level.code}`}
+          className="hh-spot-plan"
+          aspect={plan.aspect}
+          insetX={plan.insetX}
+          insetY={plan.insetY}
+          maxZoom={plan.maxZoom}
+          label={`${levelName(plan, level.code)} floor plan`}
+        >
+          <PlanAreas location={location} level={level} taken={taken} />
+          <button
+            type="button"
+            className="hh-plan-drop"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={disabled}
+            onClick={click}
+          />
+          {hasPin && (
+            <span
+              className="hh-plan-pin hh-plan-pin-static"
+              style={{ left: `${pinX}%`, top: `${pinY}%` }}
               aria-hidden="true"
-              disabled={disabled}
-              onClick={click}
-            />
-            {hasPin && (
-              <span
-                className="hh-plan-pin hh-plan-pin-static"
-                style={{ left: `${pinX}%`, top: `${pinY}%` }}
-                aria-hidden="true"
-              >
-                <PlanMarker type={markerType} state="is-selected" tag="+" />
-              </span>
-            )}
-            {blocked && (
-              <span
-                className="hh-plan-draft is-blocked"
-                style={{ left: `${blocked.x}%`, top: `${blocked.y}%` }}
-                aria-hidden="true"
-              >
-                <span className="hh-draft-pin">x</span>
-              </span>
-            )}
-          </div>
-        </div>
+            >
+              <PlanMarker type={markerType} state="is-selected" tag="+" />
+            </span>
+          )}
+          {blocked && (
+            <span
+              className="hh-plan-draft is-blocked"
+              style={{ left: `${blocked.x}%`, top: `${blocked.y}%` }}
+              aria-hidden="true"
+            >
+              <span className="hh-draft-pin">x</span>
+            </span>
+          )}
+        </PlanViewport>
       )}
       <p id="group-spot-status" className="hh-hint hh-spot-status" role="status">
         {status}

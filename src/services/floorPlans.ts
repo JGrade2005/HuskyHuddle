@@ -69,6 +69,9 @@ export interface FloorPlan {
   note: string
   // Placeholder table size, in percent of the plan.
   table: { width: number; height: number }
+  // How far the plan zooms in. The wide Student Union plan needs more to make its tables usable
+  // on a phone.
+  maxZoom: number
   defaultLevel: string
   levels: FloorLevel[]
 }
@@ -283,6 +286,7 @@ export const FLOOR_PLANS: FloorPlan[] = [
     orientation: 'South on the left, north on the right',
     note: "Simplified from the library's public floor maps. Room shapes and positions are approximate.",
     table: { width: 2.2, height: 2.6 },
+    maxZoom: 4,
     defaultLevel: '1',
     levels: LIBRARY_LEVELS.map(libraryLevel),
   },
@@ -297,6 +301,7 @@ export const FLOOR_PLANS: FloorPlan[] = [
     orientation: 'Hillside Road at the top, the Mall at the bottom',
     note: "Simplified from the Student Union's public floor maps. Room numbers follow its legend. Shapes are approximate.",
     table: { width: 1.2, height: 3 },
+    maxZoom: 6,
     defaultLevel: '1',
     levels: UNION_LEVELS.map(unionLevel),
   },

@@ -88,7 +88,7 @@ function UnionAreas({ level }: { level: FloorLevel }) {
         <span
           key={`${label.text}-${label.left}-${label.top}`}
           aria-hidden="true"
-          className={`hh-svg-label hh-label-${label.kind} is-${label.size} ${label.vertical ? 'is-vertical' : ''}`}
+          className={`hh-plan-label hh-label-${label.kind} is-${label.size} ${label.vertical ? 'is-vertical' : ''}`}
           style={{
             left: `${label.left}%`,
             top: `${label.top}%`,

@@ -435,3 +435,33 @@ The endpoints were added on 2026-12-03 on `feature/cloudflare-api`. They return 
 
 - Pages, components, `useGroupResults` (including the 30-second refresh), and the local store.
 - The browser-local store still has floor, pin, course name, and topic data the API did not return (room spot, floor, and pin were connected on 2026-12-03); the UI already treats those as optional.
+
+## 2026-12-03: Zoomable floor plans and table placement
+
+**Branch:** `feature/cloudflare-api`  
+**Changed:** `src/components/floorplans/FloorPlanDrawing.tsx`, `src/components/floorplans/FloorSpotPicker.tsx`, `src/pages/FloorPlanPage.tsx`, `src/services/floorPlans.ts`, `src/styles/floorplans.css`, `src/services/planTableData.ts` (Paul Tran's table data), `docs/design/MAP.md`  
+**Added:** `src/components/floorplans/PlanViewport.tsx`  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+- **Lobby outlines out of place:** Paul's change made the Student Union floor 1 lobbies `label` areas, which `unionSvg` draws in an SVG group with the class `hh-svg-label`. The room name spans already used that class for `position: absolute` and `transform: translate(-50%, -50%)`. On an SVG group the transform moves the shape by half the plan, so both lobby outlines landed over the Floor select.
+- **Small and squeezed plans:** the plans scaled to the page width, so on phones the Student Union plan was about 120 px tall, with tables a few pixels wide and room names cut off.
+- **Tables shut in:** groups meet only at tables, so a table in a room with no way in would invite groups to a spot nobody can reach.
+
+### Change
+
+- **Room name class:** room names are `hh-plan-label`. `hh-svg-label` now only means the SVG group for `label` areas.
+- **`PlanViewport`** wraps the plan on the page and in the picker. It sizes and positions the plan in pixels from a zoom level and the plan point at the window's centre, so the plan never stretches and cannot be dragged off screen. Everything inside still uses percentages of the plan, so `placePin`, `checkPin`, the server checks, and saved pins are unchanged.
+  - The zoom buttons sit under the plan, because Library tables fill every corner where floating buttons would go.
+  - A drag of more than 5 px cancels the click that follows, so panning never drops a pin. Touch scrolling of the page still works until the plan is zoomed in.
+  - Ctrl or Cmd with the wheel zooms; a plain wheel scrolls the page, as decided for the campus map in `MAP.md`.
+- **`FloorPlan.maxZoom`** in `floorPlans.ts`: 4 for the Library, 6 for the Student Union.
+- **Draft details** on the floor plan page moved from a callout beside the pin to a bar under the plan. With zoom, the window clips its contents, and the callout could be cut off. Escape still removes the draft.
+- **Table 4-1 removed** from `planTableData.ts`, following the file's own rule (delete the line, never reuse the number). A one-off check found it was the only table that failed either rule: wholly inside one study space, and reachable from a walkway that joins stairs or elevators. The check was not added to the repository, because `AGENTS.md` asks for tests only on request.
+
+### Verification
+
+- `npm run check`, `npm run build`, `npm run typecheck:server`, and the test scripts.
+- Browser checks on the Vite dev server with a local stand-in for Supabase Auth, at 1280 px and 390 px: nothing drawn outside the Union floor 1 plan; zoom buttons, `+` and `0` keys, Ctrl + wheel, and a plain wheel that leaves the zoom alone; dragging moves the plan and drops no pin; clicking a table while zoomed pins it in the picker and opens the draft bar on the page; no sideways page scroll on a phone.
+

@@ -393,13 +393,79 @@
   position: relative;
   width: 100%;
   background-color: var(--hh-map-bg);
+  /* The grid's size and position follow the plan as it zooms and moves (PlanViewport). */
   background-image:
     linear-gradient(var(--hh-hatch) 1px, transparent 1px),
     linear-gradient(90deg, var(--hh-hatch) 1px, transparent 1px);
   background-size: 20px 20px;
+  /* Vertical swipes still scroll the page until the plan is zoomed in. */
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hh-plan.is-zoomed {
+  overflow: hidden;
+  touch-action: none;
+}
+.hh-plan.is-dragging,
+.hh-plan.is-dragging * {
+  cursor: grabbing;
+}
+/* The plan at its zoomed size. PlanViewport sets its size and position in pixels. */
+.hh-plan-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
 }
 .hh-plan-inner {
   position: absolute;
+}
+/* Zoom buttons, under the plan so they never cover a table */
+.hh-plan-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 8px;
+  color: var(--hh-muted);
+  background: var(--hh-surface);
+  border-top: var(--hh-bw) solid var(--hh-edge);
+  font-size: 12px;
+}
+.hh-plan-tools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-edge);
+  font: 600 20px / 1 var(--hh-display);
+  cursor: pointer;
+}
+.hh-plan-tools button + button {
+  margin-left: -6px;
+}
+.hh-plan-tools button[aria-disabled="true"] {
+  color: var(--hh-muted);
+  background: var(--hh-paper);
+  cursor: default;
+}
+.hh-plan-tools button:focus-visible {
+  position: relative;
+  outline: 3px solid var(--hh-blue);
+  outline-offset: 1px;
+}
+.hh-plan-zoom-level {
+  min-width: 4ch;
+  color: var(--hh-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .hh-area {
   position: absolute;
@@ -536,7 +602,7 @@
 .hh-svg-stacks .hh-svg-edge {
   stroke-dasharray: none;
 }
-.hh-svg-label {
+.hh-plan-label {
   position: absolute;
   overflow: hidden;
   color: var(--hh-ink-2);
@@ -547,19 +613,19 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-.hh-svg-label.is-medium {
+.hh-plan-label.is-medium {
   font-size: 10.5px;
 }
-.hh-svg-label.is-large {
+.hh-plan-label.is-large {
   font-size: 12px;
 }
-.hh-svg-label.is-vertical {
+.hh-plan-label.is-vertical {
   writing-mode: vertical-rl;
 }
-.hh-svg-label:where(.hh-label-study, .hh-label-group, .hh-label-booth, .hh-label-core) {
+.hh-plan-label:where(.hh-label-study, .hh-label-group, .hh-label-booth, .hh-label-core) {
   color: var(--hh-ink);
 }
-.hh-svg-label:where(.hh-label-staff) {
+.hh-plan-label:where(.hh-label-staff) {
   color: var(--hh-muted);
 }
 
@@ -655,41 +721,43 @@
   color: var(--hh-error);
   border-color: var(--hh-error);
 }
-.hh-draft-callout {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 8px);
+.hh-draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-top: var(--hh-bw) solid var(--hh-edge);
+  border-left: 6px solid var(--hh-blue);
+}
+.hh-draft-bar.is-blocked {
+  border-left-color: var(--hh-error);
+}
+.hh-draft-bar > div:first-child {
   display: grid;
-  gap: 6px;
-  width: 210px;
-  padding: 10px 12px;
-  background: var(--hh-surface);
-  border: var(--hh-bw) solid var(--hh-edge);
-  box-shadow: var(--hh-shadow-3);
+  gap: 2px;
+  min-width: 0;
 }
-.hh-plan-draft.is-flipped .hh-draft-callout {
-  right: calc(100% + 8px);
-  left: auto;
-}
-.hh-draft-callout strong {
+.hh-draft-bar strong {
   font-size: 13px;
 }
-.hh-draft-callout > span {
+.hh-draft-bar > div:first-child > span {
   color: var(--hh-muted);
   font-size: 12px;
 }
-.hh-draft-callout > div {
+.hh-draft-bar > div:last-child {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
 }
-.hh-draft-callout .hh-button {
+.hh-draft-bar .hh-button {
   min-height: 36px;
   padding: 6px 10px;
   font-size: 13px;
 }
-.hh-draft-callout .hh-text-button {
+.hh-draft-bar .hh-text-button {
   min-height: 36px;
   font-size: 13px;
 }
@@ -814,8 +882,13 @@
   .hh-plan-husky {
     display: none;
   }
-  .hh-draft-callout {
-    width: 170px;
+  /* A phone-sized window for the plan, like the campus map. The wide Student Union plan is
+     centred in it and fills it once zoomed in. */
+  .hh-plan {
+    min-height: 260px;
+  }
+  .hh-plan-zoom-hint {
+    flex-basis: 100%;
   }
 }
 
