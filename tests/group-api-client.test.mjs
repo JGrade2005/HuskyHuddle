@@ -103,7 +103,7 @@ test('listGroups sends API filters and returns GroupView objects with location n
   })
   assert.equal(groups[0].location, 'Student Union')
   assert.equal(groups[0].availableSpots, 4)
-  assert.equal('roomSpot' in groups[0], false)
+  assert.equal(groups[0].roomSpot, 'Food Court')
 
   await service.listGroups()
   assert.equal(calls[1].path, '/api/groups')

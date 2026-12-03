@@ -114,8 +114,8 @@ These limits match `src/services/accountValidation.ts`.
 
 - `local` (default): the built-in six-building list and browser-local groups, for development without the database.
 - `api`: locations from this endpoint (`src/services/locationService.ts`, `src/hooks/useLocations.ts`) and groups from the group endpoints below (`src/services/groupApi.ts`, selected in `src/services/groupDiscovery.ts`).
-- Join and leave in `api` mode use `POST /api/groups/:id/join` and `/leave` (Task 4). Until those exist, the frontend shows "not available yet".
-- The team should change the default to `api` once join and leave are in place.
+- Join and leave in `api` mode use `POST /api/groups/:id/join` and `/leave`. Students without a saved profile are sent to Edit Profile first.
+- Production builds use `api` (`.env.production`). The team still needs to decide whether local development should too.
 
 ## 5. Groups
 

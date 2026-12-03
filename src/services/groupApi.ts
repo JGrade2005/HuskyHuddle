@@ -21,6 +21,7 @@ interface ApiGroup {
   course: string
   description: string
   location: { id: string; name: string }
+  roomSpot?: string | null
   startsAt: string
   endsAt: string
   capacity: number
@@ -55,6 +56,7 @@ function isApiGroup(value: unknown): value is ApiGroup {
     typeof organizer?.displayName === 'string' &&
     typeof viewer?.isMember === 'boolean' &&
     typeof viewer?.isOrganizer === 'boolean' &&
+    (group.roomSpot == null || typeof group.roomSpot === 'string') &&
     (group.members === undefined || Array.isArray(group.members))
   )
 }
@@ -68,6 +70,7 @@ function toView(group: ApiGroup): GroupView {
     course: group.course,
     description: group.description,
     location: group.location.name as StudyLocation,
+    ...(group.roomSpot ? { roomSpot: group.roomSpot } : {}),
     startsAt: group.startsAt,
     endsAt: group.endsAt,
     capacity: group.capacity,
@@ -116,6 +119,7 @@ function formFields(fields: unknown): GroupFieldErrors | undefined {
         'course',
         'description',
         'location',
+        'roomSpot',
         'startsAt',
         'endsAt',
         'capacity',
@@ -248,6 +252,8 @@ export function createGroupApiService(
           course: input.course,
           description: input.description,
           locationId: id,
+          // The API has no floor or pin columns yet, so only the spot description is saved.
+          roomSpot: input.roomSpot,
           startsAt: input.startsAt,
           endsAt: input.endsAt,
           capacity: input.capacity,
@@ -271,7 +277,6 @@ export function createGroupApiService(
       return oneGroup(`${groupPath(id)}/cancel`, post())
     },
 
-    // Task 4 endpoints. Until they exist, these report "not available yet".
     async joinGroup(id: string) {
       return oneGroup(`${groupPath(id)}/join`, post())
     },

@@ -8,7 +8,8 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 
 - **`POST /api/groups/:id/join`** and **`/leave`** call `join_study_group` and `leave_study_group`, then return the updated group. Repeating either is safe.
 - **New students finish their profile first.** Group pages send a student with no saved profile to the prefilled Edit Profile page, then back to the page they wanted. Profile and Settings stay reachable.
-- **Shared groups still need** the frontend group client from PR #33 (`dev`) on this branch, plus `VITE_GROUPS_SOURCE=api` as a build variable.
+- **Shared groups are connected:** merged `dev` for the group client (PR #33), and `.env.production` sets `VITE_GROUPS_SOURCE=api` for production builds. Development still defaults to `local`.
+- **Spot descriptions** now save and load through the API. Floors and pins do not: the API has no columns for them, so shared groups have no pins on the floor plans yet.
 
 ## 2026-12-02: Demo UI rebuilt on the current frontend
 

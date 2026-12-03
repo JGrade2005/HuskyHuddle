@@ -427,11 +427,11 @@ Both files were written by Xin Sun. Paul Tran's redesign also touched `groupDisc
 | `src/services/groupDiscovery.ts` | The existing object is renamed `localGroupService` (contents unchanged). `groupService` is now `createGroupApiService()` when `VITE_GROUPS_SOURCE=api`, otherwise `localGroupService`. It is typed as `typeof localGroupService`, so TypeScript checks that both versions have the same methods and results. Pages and hooks keep importing `groupService` unchanged. |
 | `src/pages/DiscoverGroupsPage.tsx` | "Load sample groups" is shown only in development **and** local mode. In API mode sample data comes from `supabase/seed.sql` (`npm run db:reset`). |
 
-### Known gap: join and leave (Task 4)
+### Join and leave (Task 4)
 
-Join and leave call `POST /api/groups/:id/join` and `/leave` from `API.md`. Those endpoints are Task 4 and were not on any branch as of 2026-12-02 00:19. Until they exist, the server's route-missing 404 is shown as "This action is not available on the shared server yet." When Task 4 adds the endpoints following `API.md` (returning the updated group), they work without frontend changes.
+The endpoints were added on 2026-12-03 on `feature/cloudflare-api`. They return the updated group, so the client works unchanged.
 
 ### Not changed
 
 - Pages, components, `useGroupResults` (including the 30-second refresh), and the local store.
-- The browser-local store still has room spot, course name, and topic data the API does not return; the UI already treats those as optional.
+- The browser-local store still has floor, pin, course name, and topic data the API does not return (room spot was connected on 2026-12-03); the UI already treats those as optional.

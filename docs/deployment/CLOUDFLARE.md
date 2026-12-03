@@ -43,7 +43,8 @@ In the Cloudflare dashboard, open the `husky-huddle` Worker:
 - **Settings → Build → Variables and secrets** (used while the frontend builds):
   - `VITE_SUPABASE_URL` = `https://gpuoriwruxtmkzsdvczw.supabase.co` (the project URL, not the dashboard URL)
   - `VITE_SUPABASE_ANON_KEY` = the publishable key from `wrangler.jsonc`
-  - `VITE_GROUPS_SOURCE` = `api`
+
+`VITE_GROUPS_SOURCE=api` comes from `.env.production`, so it needs no dashboard setting. If it is set in the dashboard, that value wins. It is read while the frontend builds, so `vars` in `wrangler.jsonc` cannot set it.
 
 ### 3. Update Supabase Auth
 
@@ -53,7 +54,7 @@ Under **Authentication → URL Configuration**, add the Worker address (`https:/
 
 - Locally: `npm run db:start`, then `npm run preview:worker`. Wrangler uses `localConnectionString` (the local Supabase database on port 55322) instead of Hyperdrive. This checks the Worker and its routes. Test sign-in on the hosted Worker instead: a production frontend build only accepts the hosted Supabase project, while the local preview's API reads the local database.
 - Hosted: push the branch, wait for the build, then open `/api/health` on the Worker address. It should return `{"status":"ok"}`. Then sign in and check that campus locations load.
-- Groups still live in browser storage until Task 3 PR 4 moves them behind `VITE_GROUPS_SOURCE=api`. Until then, `api` only switches campus locations to the API.
+- Groups and campus locations come from the shared database. Floors and pins are not saved until the group API has columns for them.
 
 ## Notes
 

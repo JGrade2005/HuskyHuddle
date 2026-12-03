@@ -4,8 +4,8 @@ import { LOCAL_LOCATIONS } from './locations.ts'
 
 export type GroupsSource = 'local' | 'api'
 
-// Where groups and locations come from. Defaults to the browser-local store until the group
-// endpoints are connected (docs/planning/API.md). Set VITE_GROUPS_SOURCE=api to use the API.
+// Where groups and locations come from. Development defaults to the browser-local store;
+// .env.production sets VITE_GROUPS_SOURCE=api for production builds (docs/planning/API.md).
 export function groupsSource(value: unknown = import.meta.env?.VITE_GROUPS_SOURCE): GroupsSource {
   return typeof value === 'string' && value.trim().toLowerCase() === 'api' ? 'api' : 'local'
 }
