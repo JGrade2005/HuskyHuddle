@@ -2,6 +2,14 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-03: Join and leave endpoints, and profile setup before groups
+
+**By:** Paul Tran, branch `feature/cloudflare-api`
+
+- **`POST /api/groups/:id/join`** and **`/leave`** call `join_study_group` and `leave_study_group`, then return the updated group. Repeating either is safe.
+- **New students finish their profile first.** Group pages send a student with no saved profile to the prefilled Edit Profile page, then back to the page they wanted. Profile and Settings stay reachable.
+- **Shared groups still need** the frontend group client from PR #33 (`dev`) on this branch, plus `VITE_GROUPS_SOURCE=api` as a build variable.
+
 ## 2026-12-02: Demo UI rebuilt on the current frontend
 
 **By:** JGrade, branch `feature/cloudflare-api`

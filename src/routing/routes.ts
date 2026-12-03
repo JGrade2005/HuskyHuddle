@@ -31,6 +31,13 @@ export const PROTECTED_PATHS: RoutePath[] = [
   '/settings',
 ]
 
+// Account pages stay reachable without a profile.
+const GROUP_PATHS = PROTECTED_PATHS.filter((path) => !/^\/(profile|settings)/.test(path))
+
+export function isGroupPath(path: RoutePath): boolean {
+  return GROUP_PATHS.includes(path)
+}
+
 export function readRoute() {
   const raw = window.location.hash.slice(1) || '/discover'
   const [rawPath, query = ''] = raw.split('?')
@@ -86,4 +93,13 @@ export function authenticationRedirect(
   }
   if (signedIn && ['/sign-in', '/sign-up', '/verify'].includes(route.path)) return route.returnTo
   return null
+}
+
+// Group features need a saved profile, so new students finish theirs first.
+export function profileRedirect(
+  route: ReturnType<typeof readRoute>,
+  profileMissing: boolean,
+): string | null {
+  if (!profileMissing || !isGroupPath(route.path)) return null
+  return `/profile/edit?returnTo=${encodeURIComponent(route.requestedPath)}`
 }

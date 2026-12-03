@@ -16,12 +16,20 @@ import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
 import VerificationPage from './pages/VerificationPage'
-import { authenticationRedirect, navigate, PAGE_TITLES } from './routing/routes'
+import {
+  authenticationRedirect,
+  isGroupPath,
+  navigate,
+  PAGE_TITLES,
+  profileRedirect,
+} from './routing/routes'
 
 export default function App() {
   const route = useRoute()
-  const { user, loading, profileStatus, recoveryActive } = useAuth()
-  const redirect = authenticationRedirect(route, Boolean(user), recoveryActive)
+  const { user, loading, profile, profileStatus, recoveryActive } = useAuth()
+  const redirect =
+    authenticationRedirect(route, Boolean(user), recoveryActive) ??
+    profileRedirect(route, profileStatus === 'missing')
   const redirecting = !loading && Boolean(redirect)
 
   useEffect(() => {
@@ -72,6 +80,14 @@ export default function App() {
     )
   }
   if (!user) return null
+  // Wait for the first profile check, so group requests do not fail before the redirect.
+  if (profileStatus === 'loading' && !profile && isGroupPath(route.path)) {
+    return (
+      <AppShell path={route.path}>
+        <Notice>Loading your profile…</Notice>
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell path={route.path}>
@@ -81,7 +97,7 @@ export default function App() {
         profileStatus === 'loading' ? (
           <Notice>Loading your profile…</Notice>
         ) : (
-          <EditProfilePage key={user.id} />
+          <EditProfilePage key={user.id} returnTo={route.returnTo} />
         )
       ) : route.path === '/settings' ? (
         <SettingsPage />

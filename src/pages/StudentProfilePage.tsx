@@ -67,7 +67,7 @@ export default function StudentProfilePage() {
         </section>
         <aside className="hh-profile-sidebar">
           {details && <ProfileCard profile={details} />}
-          <ProfileGroups />
+          {profileStatus !== 'missing' && <ProfileGroups />}
         </aside>
       </div>
     </>

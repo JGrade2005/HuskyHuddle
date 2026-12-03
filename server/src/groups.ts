@@ -43,9 +43,11 @@ export interface GroupRepository {
   // Returns null when the group does not exist or is hidden from this viewer.
   get: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
   create: (viewerId: string, input: NewGroupInput) => Promise<GroupResponse>
-  // update and cancel return null for a malformed id. Missing or hidden groups raise not_found.
+  // Writes to an existing group return null for a malformed id. Missing or hidden groups raise not_found.
   update: (viewerId: string, groupId: string, edits: GroupEdits) => Promise<GroupResponse | null>
   cancel: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
+  join: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
+  leave: (viewerId: string, groupId: string) => Promise<GroupResponse | null>
 }
 
 // Fields an organizer can change. Meeting time, building, and spot are fixed after creation.
@@ -544,6 +546,20 @@ export function createGroupRepository(db: Queryable): GroupRepository {
       if (!UUID.test(groupId)) return null
       // The group row is kept with status cancelled, so members still see it.
       await db.query('select id from public.cancel_study_group($1, $2)', [viewerId, groupId])
+      return repository.get(viewerId, groupId)
+    },
+
+    async join(viewerId, groupId) {
+      if (!UUID.test(groupId)) return null
+      // The function locks the group row, so joins cannot exceed capacity. Repeating is safe.
+      await db.query('select public.join_study_group($1, $2)', [viewerId, groupId])
+      return repository.get(viewerId, groupId)
+    },
+
+    async leave(viewerId, groupId) {
+      if (!UUID.test(groupId)) return null
+      // The function rejects organizers and started or cancelled groups. Repeating is safe.
+      await db.query('select public.leave_study_group($1, $2)', [viewerId, groupId])
       return repository.get(viewerId, groupId)
     },
   }

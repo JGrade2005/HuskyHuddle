@@ -152,7 +152,7 @@ export function createApp(
     }
   })
 
-  // Shared by create, edit, and cancel: profile check, then the write, then error mapping.
+  // Shared by all group writes: profile check, then the write, then error mapping.
   async function writeGroup(
     res: Response,
     status: number,
@@ -193,6 +193,14 @@ export function createApp(
 
   app.post('/api/groups/:id/cancel', async (req, res) => {
     await writeGroup(res, 200, (groups, viewerId) => groups.cancel(viewerId, req.params.id))
+  })
+
+  app.post('/api/groups/:id/join', async (req, res) => {
+    await writeGroup(res, 200, (groups, viewerId) => groups.join(viewerId, req.params.id))
+  })
+
+  app.post('/api/groups/:id/leave', async (req, res) => {
+    await writeGroup(res, 200, (groups, viewerId) => groups.leave(viewerId, req.params.id))
   })
 
   app.use('/api/profile', (_req, res, next) => {
