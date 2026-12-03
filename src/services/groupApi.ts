@@ -9,6 +9,7 @@ import type {
   StudyLocation,
 } from '../types/studyGroup'
 import { authenticatedFetch } from './api.ts'
+import { notifyGroupsChanged } from './groupEvents.ts'
 import { parseUConnInput } from './groupFormTime.ts'
 import { GroupError } from './localGroupStore.ts'
 import { locationLoader } from './locationService.ts'
@@ -60,6 +61,16 @@ function isApiGroup(value: unknown): value is ApiGroup {
     typeof viewer?.isMember === 'boolean' &&
     typeof viewer?.isOrganizer === 'boolean' &&
     (group.roomSpot == null || typeof group.roomSpot === 'string') &&
+    ([group.floor, group.pinX, group.pinY].every((value) => value == null) ||
+      (typeof group.floor === 'string' &&
+        typeof group.pinX === 'number' &&
+        Number.isFinite(group.pinX) &&
+        group.pinX >= 0 &&
+        group.pinX <= 100 &&
+        typeof group.pinY === 'number' &&
+        Number.isFinite(group.pinY) &&
+        group.pinY >= 0 &&
+        group.pinY <= 100)) &&
     (group.members === undefined || Array.isArray(group.members))
   )
 }
@@ -181,6 +192,7 @@ export function createGroupApiService(
   async function oneGroup(path: string, init?: RequestInit): Promise<GroupView> {
     const body = await call(path, init)
     if (!isApiGroup(body)) throw new GroupError('groups_unavailable', UNAVAILABLE)
+    if (init?.method && init.method !== 'GET') notifyGroupsChanged()
     return toView(body)
   }
 

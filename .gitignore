@@ -17,3 +17,7 @@ Thumbs.db
 # Cloudflare Wrangler local state and local Worker secrets
 .wrangler/
 .dev.vars*
+
+# Browser test artifacts contain only local fixtures, but do not belong in Git.
+test-results/
+playwright-report/
