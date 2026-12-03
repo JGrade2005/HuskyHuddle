@@ -515,3 +515,28 @@ Placing a table for every seat in the Student Union food court and Bookworms Caf
 
 - `npx biome ci`, `npm run build`, `npm run typecheck:server`, and the test scripts.
 - Browser checks with a local stand-in for Supabase Auth at 390 px on every Union floor and Library level, and at 1440 px on Union floors 1 to 4 and Library levels 1, 2, P, and B: every shown name lies inside its room and is not clipped. Zooming Union floor 1 in twice shows 13 names instead of 6, all still inside their rooms. A click in a floor 3 meeting room is refused with the booking message, the legend lists "Meeting room (book ahead)", and floor 3 is disabled in Create Group as "(no tables)". The Create Group page is 390 px wide on a 390 px phone.
+
+## 2026-12-03: Husky Pixel display font
+
+**Branch:** `feature/cloudflare-api`  
+**Changed:** `src/styles/application.css`, `.gitignore`, `src/assets/fonts/husky-pixel.woff2` (new), `src/assets/fonts/OFL.txt` (new), `scripts/build-husky-pixel-font.py` (new)  
+**Status:** Applied on the branch, awaiting team review
+
+### Why
+
+- Pixelify Sans draws its 5 like its S, its B like its 8, its Z like its 2, and its 7 with the same hooked top as its 1. Library level B read as 8 in the level list.
+- The earlier fix took the digits 1 to 9 from Handjet, a different pixel font. It was taller and thinner than Pixelify Sans, so numbers looked pasted in.
+
+### Change
+
+- **One font:** Pixelify Sans with the 5, 7, B and Z redrawn, renamed Husky Pixel. Pixelify Sans has no reserved font name under its SIL Open Font License, so a modified copy may be shipped; it keeps the original copyright with a note added, and `OFL.txt` sits next to it.
+- **How the glyphs are drawn:** every Pixelify Sans glyph is a union of pixel squares that overlap slightly, and its single weight axis moves each square's edges to fixed bolder positions. The script draws the new glyphs from rows of `#` and `.`, traces the outline once, and writes it at weight 400 with its weight 700 offsets, keeping each glyph's width and width change. Before changing anything it redraws the font's own 0 and 7 from pixels and stops unless they match the font exactly at both weights.
+- **CSS:** `@font-face` for Husky Pixel (weights 400 to 700, `font-display: swap`) loads the WOFF2 through Vite, which adds a hash to the file name. `--hh-display` is now `"Husky Pixel", "Inter", system-ui, sans-serif`. The Google Fonts import only asks for Inter.
+- **`.gitignore`:** ignores `.venv/` and `__pycache__/`, since the script's setup steps make a `.venv`.
+
+### Verification
+
+- `npx biome ci`, `npm run build`, `npm run typecheck:server`.
+- The script was run twice on the same Pixelify Sans file and gave the same WOFF2 both times. Glyph widths and outer bounds match the originals at weights 400, 550, and 700.
+- `npm run build` emits `assets/husky-pixel-<hash>.woff2` and the built CSS points to it; the file is served as `font/woff2`.
+- Browser check at 390 px with a local stand-in for Supabase Auth: Husky Pixel loads, the level list uses it, no Handjet or Pixelify Sans files are requested, and level B reads as B.

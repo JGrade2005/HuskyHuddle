@@ -14,6 +14,10 @@ dist/
 .DS_Store
 Thumbs.db
 
+# Python tools for the scripts folder
+.venv/
+__pycache__/
+
 # Cloudflare Wrangler local state and local Worker secrets
 .wrangler/
 .dev.vars*

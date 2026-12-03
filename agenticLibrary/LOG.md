@@ -2,6 +2,16 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-03: One pixel font, with a redrawn 5, 7, B and Z
+
+**By:** JGrade (with Claude Code), branch `feature/cloudflare-api`
+
+- **Why:** mixing Handjet's digits into Pixelify Sans made the numbers taller and thinner than the letters around them. Pixelify Sans also has look-alike pairs: its 5 matches its S, its B matches its 8 (so Library "Level B" read as "Level 8"), its Z matches its 2, and its 7 has the same hooked top as its 1.
+- **Change:** the display font is now Husky Pixel, a copy of Pixelify Sans with only the 5, 7, B and Z redrawn on the font's own pixel grid. The 5 has a flat top and straight left side, the 7 a flat top with no hook, the B a straight left side like the D, and the Z a diagonal. Every other character, including 0, is unchanged. Bold and the weights between still work, because each new glyph thickens the same way the originals do.
+- **Self-hosted:** `src/assets/fonts/husky-pixel.woff2` (23 kB) with its license, `OFL.txt` (SIL Open Font License, as for Pixelify Sans). Google Fonts now only serves Inter; Handjet and Pixelify Sans are no longer loaded.
+- **Rebuilding:** `scripts/build-husky-pixel-font.py` makes the font from the Pixelify Sans file, with the new characters drawn as rows of `#` and `.`. It needs Python with `fonttools` and `brotli`; the steps are at the top of the script. The same source always gives the same file.
+- **Not changed:** the 0 still matches the O. A dot or slash inside made it look like an 8 at badge size, and the app never shows an O where a digit could be.
+
 ## 2026-12-03: Floor 3 meeting rooms blocked, and room names that fit on phones
 
 **By:** JGrade (with Claude Code), branch `feature/cloudflare-api`
@@ -33,6 +43,7 @@ Meaningful code and project updates, newest first. Detailed reasoning for edits 
 - **Why:** in Pixelify Sans, the display font for times, dates, counts, floor codes, and pin tags, the 5 reads as an S and the 4 and 7 are hard to make out. "Sat, Dec 5" looked like "Dec S".
 - **Change:** `--hh-display` in `src/styles/application.css` now starts with Handjet, loaded from Google Fonts with only the digits 1 to 9 (`text=123456789`, served with `unicode-range: U+31-39`). The browser takes 1 to 9 from Handjet and everything else, including 0, from Pixelify Sans. Handjet's own 0 has a dot inside and looks like an 8 at badge size.
 - **Effect:** every place that uses `var(--hh-display)` gets the clearer digits; letters keep the pixel look. The extra download is a few kilobytes.
+- **Replaced the same day** by Husky Pixel, one font with redrawn characters; see the entry above.
 
 ## 2026-12-03: Zoomable floor plans, and a Student Union floor 1 fix
 
