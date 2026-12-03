@@ -21,6 +21,7 @@
     "test:profiles": "node --test tests/profiles.test.mjs",
     "test:locations": "node --env-file-if-exists=server/.env --test tests/locations.test.mjs",
     "test:group-api": "node --env-file-if-exists=server/.env --test tests/group-api.test.mjs",
+    "test:group-client": "node --test tests/group-api-client.test.mjs",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:status": "supabase status",
