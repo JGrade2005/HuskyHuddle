@@ -80,8 +80,7 @@ async function context() {
     )
   const adapter = await getAuthAdapter()
   const viewer = await adapter.restoreSession()
-  if (!viewer)
-    throw new GroupError('unauthenticated', 'Sign in with your verified UConn account first.')
+  if (!viewer) throw new GroupError('unauthenticated', 'Sign in with your UConn account first.')
   // Fixture names are presentation only; all acting identities come from Supabase.
   const accounts = [...SAMPLE_ACCOUNTS, viewer]
   const store = createLocalGroupStore({

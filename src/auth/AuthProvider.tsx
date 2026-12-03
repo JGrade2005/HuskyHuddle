@@ -18,9 +18,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const [initializationError, setInitializationError] = useState('')
-  const [pendingEmail, setPendingEmail] = useState('')
-  const [confirmationContext, setConfirmationContext] =
-    useState<AuthState['confirmationContext']>(null)
   const [recovery, setRecovery] = useState<RecoverySession | null>(null)
   const [passwordUpdated, setPasswordUpdated] = useState(false)
   const sessionRef = useRef<Session | null>(null)
@@ -68,7 +65,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
             setRecovery(restoreRecovery(eligible, window.sessionStorage))
           }
           if (next && !eligibleSession(next))
-            setInitializationError('Confirm your @uconn.edu email before continuing.')
+            setInitializationError('Sign in with a @uconn.edu email address.')
         })
         unsubscribe = () => data.subscription.unsubscribe()
         const callbackKind = await completeAuthCallback()
@@ -180,38 +177,20 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     profileError: profileState.ownerId === userId ? profileState.error : '',
     refreshProfile,
     profileDraft: draft,
-    pendingEmail,
-    confirmationContext,
     recoveryActive: Boolean(
       recovery && recovery.userId === userId && recovery.expiresAt > Date.now(),
     ),
     passwordUpdated,
     emailCooldown: supabaseAuth.emailCooldown,
     signIn: async (credentials) => {
-      try {
-        await supabaseAuth.signIn(credentials)
-      } catch (error) {
-        if (error instanceof AuthActionError && error.code === 'email_not_confirmed') {
-          setPendingEmail(credentials.email.trim().toLowerCase())
-          setConfirmationContext('unconfirmed')
-        }
-        throw error
-      }
-      setConfirmationContext(null)
+      await supabaseAuth.signIn(credentials)
       setPasswordUpdated(false)
       setInitializationError('')
     },
     signUp: async (registration) => {
       const result = await supabaseAuth.signUp(registration)
-      setPendingEmail(result.email)
-      setConfirmationContext('signup')
       setInitializationError('')
       return result
-    },
-    resendVerification: async (email) => {
-      if (!confirmationContext || email.trim().toLowerCase() !== pendingEmail)
-        throw new Error('Sign up or try signing in before requesting confirmation.')
-      await supabaseAuth.resendVerification(email)
     },
     requestPasswordRecovery: supabaseAuth.requestPasswordRecovery,
     updatePassword: async (password) => {
@@ -246,8 +225,6 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       await supabaseAuth.signOut()
       applySession(null)
       setProfileState({ ownerId: '', profile: null, status: 'signed-out', error: '' })
-      setPendingEmail('')
-      setConfirmationContext(null)
       setPasswordUpdated(false)
       setInitializationError('')
     },

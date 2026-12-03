@@ -26,14 +26,11 @@ export interface AuthState {
   profileError: string
   refreshProfile: () => Promise<void>
   profileDraft: ProfileEdits | null
-  pendingEmail: string
-  confirmationContext: 'signup' | 'unconfirmed' | null
   recoveryActive: boolean
   passwordUpdated: boolean
   emailCooldown: (kind: EmailAction, email: string) => number
   signIn: (credentials: Credentials) => Promise<void>
   signUp: (registration: Registration) => Promise<RegistrationResult>
-  resendVerification: (email: string) => Promise<void>
   requestPasswordRecovery: (email: string) => Promise<void>
   updatePassword: (password: string) => Promise<void>
   signOut: () => Promise<void>

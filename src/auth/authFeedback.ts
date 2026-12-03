@@ -1,7 +1,5 @@
-export const SIGNUP_NOTICE = 'New accounts require email confirmation before sign-in.'
 export const RECOVERY_NOTICE =
   'If this address has an eligible account, check your inbox for a password reset link. Check your spam folder too.'
-export const CONFIRMATION_NOTICE = 'Confirmation request submitted.'
 
 export class AuthActionError extends Error {
   code: string
@@ -25,4 +23,4 @@ export function createEmailCooldown(now = Date.now) {
   }
 }
 
-export type EmailAction = 'confirmation' | 'recovery'
+export type EmailAction = 'recovery'

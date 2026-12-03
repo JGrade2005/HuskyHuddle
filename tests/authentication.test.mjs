@@ -49,7 +49,7 @@ test('health is public; API routes reject missing/malformed bearer tokens withou
   )
 })
 
-test('verified identity is required and exact UConn domain and confirmation are enforced', async () => {
+test('verified identity is required and exact UConn domain are enforced', async () => {
   const identities = {
     valid: user,
     upper: { ...user, email: 'Student@UCONN.EDU' },
@@ -68,7 +68,7 @@ test('verified identity is required and exact UConn domain and confirmation are 
         ['invalid', 401, 'unauthenticated'],
         ['expired', 401, 'unauthenticated'],
         ['anonymous', 401, 'unauthenticated'],
-        ['unconfirmed', 403, 'email_not_verified'],
+        ['unconfirmed', 200],
         ['external', 403, 'email_domain_not_allowed'],
         ['subdomain', 403, 'email_domain_not_allowed'],
         ['lookalike', 403, 'email_domain_not_allowed'],
@@ -141,7 +141,7 @@ test('authenticated API errors keep the common JSON shape', async () => {
   )
 })
 
-test('confirmed Auth identity is independent of profile metadata; ineligible identities are filtered', () => {
+test('Auth identity is independent of profile metadata; ineligible identities are filtered', () => {
   assert.equal(eligibleSession(session), session)
   assert.deepEqual(profileDraft(session), {
     displayName: 'UConn student',
@@ -149,10 +149,7 @@ test('confirmed Auth identity is independent of profile metadata; ineligible ide
     graduationYear: 0,
   })
   assert.equal(eligibleSession(null), null)
-  assert.equal(
-    eligibleSession({ ...session, user: { ...user, email_confirmed_at: undefined } }),
-    null,
-  )
+  assert.ok(eligibleSession({ ...session, user: { ...user, email_confirmed_at: undefined } }))
   assert.equal(
     eligibleSession({ ...session, user: { ...user, email: 'student@example.com' } }),
     null,
@@ -168,7 +165,7 @@ test('SDK receives passwords only as credentials, with profile fields separated 
       auth: {
         signUp: async (input) => {
           signup = input
-          return { error: null }
+          return { data: { session }, error: null }
         },
         signInWithPassword: async (input) => {
           signin = input
@@ -192,7 +189,6 @@ test('SDK receives passwords only as credentials, with profile fields separated 
     major: 'CS',
     graduationYear: registration.graduationYear,
   })
-  assert.equal(signup.options.emailRedirectTo, 'http://localhost:5173/?auth_callback=1')
   await adapter.signIn({ email: registration.email, password: registration.password })
   assert.deepEqual(signin, { email: 'student@uconn.edu', password: registration.password })
 })
@@ -216,16 +212,11 @@ test('wrong password propagates failure and unsupported signup email never calls
   await assert.rejects(adapter.signUp({ email: 'student@example.com' }), /@uconn.edu/)
 })
 
-test('resend uses real Supabase signup confirmation; sign-out targets this browser session', async () => {
-  let resend
+test('sign-out targets this browser session', async () => {
   let signout
   const adapter = createAuthAdapter(
     () => ({
       auth: {
-        resend: async (input) => {
-          resend = input
-          return { error: null }
-        },
         signOut: async (input) => {
           signout = input
           return { error: null }
@@ -234,9 +225,6 @@ test('resend uses real Supabase signup confirmation; sign-out targets this brows
     }),
     () => 'http://localhost:5173/?auth_callback=1',
   )
-  await adapter.resendVerification(user.email)
-  assert.equal(resend.type, 'signup')
-  assert.equal(resend.email, user.email)
   await adapter.signOut()
   assert.deepEqual(signout, { scope: 'local' })
 })

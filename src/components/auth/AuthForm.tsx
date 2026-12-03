@@ -1,6 +1,6 @@
 import { type SubmitEvent, useState } from 'react'
 import { useAuth } from '../../auth/AuthContext'
-import { navigate, type RoutePath } from '../../routing/routes'
+import type { RoutePath } from '../../routing/routes'
 import {
   hasErrors,
   validateEmail,
@@ -17,9 +17,9 @@ interface AuthFormProps {
 }
 
 export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormProps) {
-  const { signIn, signUp, initializationError, pendingEmail, confirmationContext } = useAuth()
+  const { signIn, signUp, initializationError } = useAuth()
   const registering = mode === 'sign-up'
-  const [email, setEmail] = useState(() => (registering ? '' : pendingEmail))
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -64,7 +64,6 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
       const normalizedEmail = email.trim().toLowerCase()
       if (registering) {
         await signUp({ email: normalizedEmail, password, ...profile })
-        navigate(`/verify?returnTo=${encodeURIComponent(returnTo)}`)
       } else {
         await signIn({ email: normalizedEmail, password })
       }
@@ -209,13 +208,8 @@ export default function AuthForm({ mode, returnTo, showReturnNote }: AuthFormPro
             <a href={`#/forgot-password${returnQuery}`}>Forgot password?</a>
           </p>
         )}
-        {!registering && confirmationContext && email.trim().toLowerCase() === pendingEmail && (
-          <p>
-            <a href={`#/verify${returnQuery}`}>Resend confirmation email</a>
-          </p>
-        )}
         <p className="hh-hint">
-          Sign in with your verified @uconn.edu email. Passwords are sent securely to Supabase Auth.
+          Use your @uconn.edu email. Passwords are sent securely to Supabase Auth.
         </p>
       </section>
     </div>

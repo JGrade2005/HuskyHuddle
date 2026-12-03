@@ -15,7 +15,6 @@ import SettingsPage from './pages/SettingsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
-import VerificationPage from './pages/VerificationPage'
 import {
   authenticationRedirect,
   isGroupPath,
@@ -57,7 +56,6 @@ export default function App() {
     return <SignInPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
   if (route.path === '/sign-up')
     return <SignUpPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
-  if (route.path === '/verify') return <VerificationPage returnTo={route.returnTo} />
   if (route.path === '/forgot-password') return <ForgotPasswordPage returnTo={route.returnTo} />
   if (route.path === '/reset-password') return <ResetPasswordPage />
 

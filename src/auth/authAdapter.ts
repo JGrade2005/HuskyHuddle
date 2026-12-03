@@ -12,12 +12,7 @@ import { confirmationRedirect, getSupabaseClient } from './supabaseClient.ts'
 
 export function eligibleSession(session: Session | null): Session | null {
   if (!session) return null
-  if (
-    session.user.is_anonymous ||
-    validateEmail(session.user.email ?? '') ||
-    !session.user.email_confirmed_at
-  )
-    return null
+  if (session.user.is_anonymous || validateEmail(session.user.email ?? '')) return null
   return session
 }
 
@@ -75,7 +70,7 @@ export function createAuthAdapter(
       if (error) throw new AuthActionError(error.code ?? 'sign_in_failed', error.message)
       if (!eligibleSession(data.session)) {
         await getClient().auth.signOut({ scope: 'local' })
-        throw new Error('Sign in with a confirmed @uconn.edu email address.')
+        throw new Error('Sign in with a @uconn.edu email address.')
       }
     },
     async signUp(registration: Registration) {
@@ -89,12 +84,10 @@ export function createAuthAdapter(
       ).password
       if (passwordError) throw new Error(passwordError)
       const email = registration.email.trim().toLowerCase()
-      reserveEmail('confirmation', email)
-      const { error } = await getClient().auth.signUp({
+      const { data, error } = await getClient().auth.signUp({
         email,
         password: registration.password,
         options: {
-          emailRedirectTo: getRedirect(),
           data: {
             displayName: registration.displayName.trim(),
             major: registration.major.trim(),
@@ -102,13 +95,15 @@ export function createAuthAdapter(
           },
         },
       })
-      // Supabase can hide duplicate accounts behind an obfuscated success response.
-      // Normalize explicit duplicate errors too; never branch on user IDs or identities.
-      if (
-        error &&
-        !['user_already_exists', 'email_exists'].includes(error.code ?? '') &&
-        !/^user already registered\.?$/i.test(error.message)
-      ) {
+      if (error) {
+        if (
+          ['user_already_exists', 'email_exists'].includes(error.code ?? '') ||
+          /^user already registered\.?$/i.test(error.message)
+        )
+          throw new AuthActionError(
+            'user_already_exists',
+            'An account with this email already exists. Sign in instead.',
+          )
         throw new AuthActionError(
           error.code ?? 'signup_failed',
           error.status === 429
@@ -116,28 +111,13 @@ export function createAuthAdapter(
             : error.message,
         )
       }
-      return { email }
-    },
-    async resendVerification(email: string) {
-      const invalid = validateEmail(email)
-      if (invalid) throw new Error(invalid)
-      reserveEmail('confirmation', email)
-      const { error } = await getClient().auth.resend({
-        type: 'signup',
-        email: email.trim().toLowerCase(),
-        options: { emailRedirectTo: getRedirect() },
-      })
-      if (
-        error &&
-        !['user_not_found', 'email_already_confirmed'].includes(error.code ?? '') &&
-        !/^email (?:is )?already confirmed\.?$/i.test(error.message)
-      )
+      // With Confirm email off in Supabase, a new account is signed in right away.
+      if (!eligibleSession(data.session))
         throw new AuthActionError(
-          error.code ?? 'resend_failed',
-          error.status === 429
-            ? 'Too many requests. Please wait before trying again.'
-            : 'Could not request a confirmation email. Please try again later.',
+          'signup_incomplete',
+          'Could not sign you in. If you already have an account, sign in instead.',
         )
+      return { email }
     },
     async requestPasswordRecovery(email: string) {
       const invalid = validateEmail(email)

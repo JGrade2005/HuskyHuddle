@@ -2,6 +2,16 @@
 
 Meaningful code and project updates, newest first. Detailed reasoning for edits to shared files is in `docs/changes/EDIT_DECISIONS.md`.
 
+## 2026-12-03: Sign-up without email confirmation
+
+**By:** Paul Tran, branch `feature/cloudflare-api`
+
+- **Sign-up signs students in right away.** The Verify page, resend, and confirmation checks are removed. The form and the API still require `@uconn.edu`.
+- **Why:** UConn's mail filter removed emails from the project's Gmail sender. The repo had no SMTP code; those settings are only in the Supabase dashboard.
+- **Trade-off for team review:** anyone can register a UConn address they do not own, so the MVP's "verified" rule is not met.
+- **Dashboard:** turn Confirm email off in Supabase when this deploys. Password reset still needs email and will not reach students.
+- Auth tests for the removed behavior were removed or changed.
+
 ## 2026-12-03: Placeholder tables on the floor plans
 
 **By:** Paul Tran, branch `feature/cloudflare-api`

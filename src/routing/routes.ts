@@ -1,7 +1,6 @@
 export const PAGE_TITLES = {
   '/sign-in': 'Sign in',
   '/sign-up': 'Create account',
-  '/verify': 'Email verification',
   '/forgot-password': 'Forgot password',
   '/reset-password': 'Reset password',
   '/discover': 'Discover groups',
@@ -91,7 +90,7 @@ export function authenticationRedirect(
   if (!signedIn && PROTECTED_PATHS.includes(route.path)) {
     return `/sign-in?returnTo=${encodeURIComponent(route.requestedPath)}`
   }
-  if (signedIn && ['/sign-in', '/sign-up', '/verify'].includes(route.path)) return route.returnTo
+  if (signedIn && ['/sign-in', '/sign-up'].includes(route.path)) return route.returnTo
   return null
 }
 

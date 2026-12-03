@@ -139,6 +139,9 @@ Database reviewed on 2026-12-01: migrations, the `study_group_summaries` view, a
 - [ ] Apply production migrations and verify required map attribution.
 - [ ] Decide whether the Food Court should have tables. It is excluded for now; the Union has 20 tables.
 - [ ] Apply `20261203180000_group_floor_pins.sql` to production, then push `feature/cloudflare-api`, after telling JGrade.
+- [ ] Turn off Confirm email (and custom SMTP) in Supabase when the sign-up change deploys.
+- [ ] Team review: sign-up checks the `@uconn.edu` domain only and does not verify ownership.
+- [ ] Decide how students reset passwords without working email.
 - [ ] Show a clear message for `/#error=...` and `/#access_token=...` email links instead of "Page not found".
 - [ ] Deploy the application and smoke-test the core flows in the deployed environment.
 - [ ] Document setup, deployment, known limitations, and remaining work.
