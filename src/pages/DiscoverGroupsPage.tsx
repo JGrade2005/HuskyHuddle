@@ -296,11 +296,6 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
               onSelectLocation={selectLocation}
               compact={!mapMode}
             />
-            {mapMode && (
-              <a className="hh-button hh-map-create" href="#/groups/new">
-                + Create Group
-              </a>
-            )}
             {mapMode && <MarkerGuide compact />}
             {mapMode && selectedLocation && (
               <section
@@ -394,20 +389,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
           )}
         </aside>
       </div>
-      {!mapMode && (
-        <>
-          <MarkerGuide />
-          <section className="hh-create-callout">
-            <div>
-              <h2>Nobody studying your course yet?</h2>
-              <p>Pick a spot, set a time, and let classmates find you.</p>
-            </div>
-            <a className="hh-button" href="#/groups/new">
-              Create Group
-            </a>
-          </section>
-        </>
-      )}
+      {!mapMode && <MarkerGuide />}
     </>
   )
 }

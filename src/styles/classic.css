@@ -173,8 +173,7 @@
   max-width: none;
   padding: 0 0 32px;
 }
-.hh-home-route
-  :where(.hh-filter-drawer, .hh-day-chips, .hh-home-results, .hh-marker-guide, .hh-create-callout) {
+.hh-home-route :where(.hh-filter-drawer, .hh-day-chips, .hh-home-results, .hh-marker-guide) {
   width: min(1072px, calc(100% - 48px));
   margin-inline: auto;
 }
@@ -530,25 +529,6 @@
   color: var(--hh-muted);
   margin: 6px 0 0;
 }
-.hh-create-callout {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 32px;
-  background: var(--hh-ink);
-  color: var(--hh-on-accent);
-  margin-block: 48px;
-}
-.hh-create-callout p {
-  margin: 0;
-}
-.hh-create-callout .hh-button {
-  background: var(--hh-orange);
-  color: var(--hh-ink);
-  border-color: var(--hh-surface);
-  flex-shrink: 0;
-}
 .hh-map-route > main {
   width: 100%;
   max-width: 1600px;
@@ -581,16 +561,10 @@
 .hh-map-page-layout .hh-view-map {
   background: var(--hh-surface);
 }
-.hh-map-create {
-  position: absolute;
-  right: 18px;
-  top: 18px;
-  z-index: 2;
-}
 .hh-marker-legend {
   position: absolute;
   right: 16px;
-  top: 88px;
+  top: 16px;
   width: 208px;
   background: var(--hh-surface);
   padding: 12px;
@@ -948,14 +922,7 @@
   }
 }
 @media (max-width: 639px) {
-  .hh-home-route
-    :where(
-      .hh-filter-drawer,
-      .hh-day-chips,
-      .hh-home-results,
-      .hh-marker-guide,
-      .hh-create-callout
-    ) {
+  .hh-home-route :where(.hh-filter-drawer, .hh-day-chips, .hh-home-results, .hh-marker-guide) {
     width: calc(100% - 32px);
   }
   .hh-classic-hero {
@@ -981,11 +948,6 @@
   }
   .hh-marker-types {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .hh-create-callout {
-    padding: 20px;
-    flex-direction: column;
-    align-items: start;
   }
   .hh-discovery-card {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -1067,11 +1029,6 @@
     height: 4px;
     margin: 8px auto 0;
     background: var(--hh-line);
-  }
-  .hh-map-create {
-    font-size: 13px;
-    min-height: 44px;
-    padding: 8px 12px;
   }
   .hh-location-strip {
     padding-inline: 12px;
