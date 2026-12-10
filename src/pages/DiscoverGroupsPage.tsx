@@ -271,7 +271,6 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
                   : 'Load sample groups'}
               </button>
             )}
-            <a href="#/my-groups">My groups</a>
           </div>
 
           <GroupResults

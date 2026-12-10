@@ -46,11 +46,6 @@
 .hh-groups-heading h2 {
   margin: 0;
 }
-.hh-groups-heading a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 .hh-group-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
