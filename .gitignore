@@ -7,7 +7,21 @@ dist/
 .env
 .env.*
 !.env.example
+# Public build settings only, no secrets.
+!.env.production
 
 # Machine-specific files
 .DS_Store
 Thumbs.db
+
+# Python tools for the scripts folder
+.venv/
+__pycache__/
+
+# Cloudflare Wrangler local state and local Worker secrets
+.wrangler/
+.dev.vars*
+
+# Browser test artifacts contain only local fixtures, but do not belong in Git.
+test-results/
+playwright-report/

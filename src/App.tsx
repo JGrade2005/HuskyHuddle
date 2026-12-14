@@ -5,21 +5,30 @@ import Notice from './components/ui/Notice'
 import { useRoute } from './hooks/useRoute'
 import DiscoverGroupsPage from './pages/DiscoverGroupsPage'
 import EditProfilePage from './pages/EditProfilePage'
+import FloorPlanPage from './pages/FloorPlanPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GroupDetailsPage from './pages/GroupDetailsPage'
 import GroupEditorPage from './pages/GroupEditorPage'
 import MyGroupsPage from './pages/MyGroupsPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
+import SettingsPage from './pages/SettingsPage'
 import SignInPage from './pages/SignInPage'
 import SignUpPage from './pages/SignUpPage'
 import StudentProfilePage from './pages/StudentProfilePage'
-import VerificationPage from './pages/VerificationPage'
-import { authenticationRedirect, navigate, PAGE_TITLES } from './routing/routes'
+import {
+  authenticationRedirect,
+  isGroupPath,
+  navigate,
+  PAGE_TITLES,
+  profileRedirect,
+} from './routing/routes'
 
 export default function App() {
   const route = useRoute()
-  const { user, loading, profileStatus, recoveryActive } = useAuth()
-  const redirect = authenticationRedirect(route, Boolean(user), recoveryActive)
+  const { user, loading, profile, profileStatus, recoveryActive } = useAuth()
+  const redirect =
+    authenticationRedirect(route, Boolean(user), recoveryActive) ??
+    profileRedirect(route, profileStatus === 'missing')
   const redirecting = !loading && Boolean(redirect)
 
   useEffect(() => {
@@ -47,7 +56,6 @@ export default function App() {
     return <SignInPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
   if (route.path === '/sign-up')
     return <SignUpPage returnTo={route.returnTo} showReturnNote={showReturnNote} />
-  if (route.path === '/verify') return <VerificationPage returnTo={route.returnTo} />
   if (route.path === '/forgot-password') return <ForgotPasswordPage returnTo={route.returnTo} />
   if (route.path === '/reset-password') return <ResetPasswordPage />
 
@@ -70,6 +78,14 @@ export default function App() {
     )
   }
   if (!user) return null
+  // Wait for the first profile check, so group requests do not fail before the redirect.
+  if (profileStatus === 'loading' && !profile && isGroupPath(route.path)) {
+    return (
+      <AppShell path={route.path}>
+        <Notice>Loading your profile…</Notice>
+      </AppShell>
+    )
+  }
 
   return (
     <AppShell path={route.path}>
@@ -79,12 +95,16 @@ export default function App() {
         profileStatus === 'loading' ? (
           <Notice>Loading your profile…</Notice>
         ) : (
-          <EditProfilePage key={user.id} />
+          <EditProfilePage key={user.id} returnTo={route.returnTo} />
         )
+      ) : route.path === '/settings' ? (
+        <SettingsPage />
       ) : route.path === '/discover' ? (
         <DiscoverGroupsPage key="discover" />
       ) : route.path === '/my-groups' ? (
         <MyGroupsPage />
+      ) : route.path === '/indoor' ? (
+        <FloorPlanPage key={window.location.hash} />
       ) : route.path === '/groups/details' ? (
         <GroupDetailsPage key={route.groupId} groupId={route.groupId} notice={route.groupNotice} />
       ) : route.path === '/groups/new' ? (

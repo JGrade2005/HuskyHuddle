@@ -9,6 +9,7 @@ import type {
   StudyLocation,
 } from '../types/studyGroup'
 import { authenticatedFetch } from './api.ts'
+import { notifyGroupsChanged } from './groupEvents.ts'
 import { parseUConnInput } from './groupFormTime.ts'
 import { GroupError } from './localGroupStore.ts'
 import { locationLoader } from './locationService.ts'
@@ -21,6 +22,10 @@ interface ApiGroup {
   course: string
   description: string
   location: { id: string; name: string }
+  roomSpot?: string | null
+  floor?: string | null
+  pinX?: number | null
+  pinY?: number | null
   startsAt: string
   endsAt: string
   capacity: number
@@ -55,6 +60,17 @@ function isApiGroup(value: unknown): value is ApiGroup {
     typeof organizer?.displayName === 'string' &&
     typeof viewer?.isMember === 'boolean' &&
     typeof viewer?.isOrganizer === 'boolean' &&
+    (group.roomSpot == null || typeof group.roomSpot === 'string') &&
+    ([group.floor, group.pinX, group.pinY].every((value) => value == null) ||
+      (typeof group.floor === 'string' &&
+        typeof group.pinX === 'number' &&
+        Number.isFinite(group.pinX) &&
+        group.pinX >= 0 &&
+        group.pinX <= 100 &&
+        typeof group.pinY === 'number' &&
+        Number.isFinite(group.pinY) &&
+        group.pinY >= 0 &&
+        group.pinY <= 100)) &&
     (group.members === undefined || Array.isArray(group.members))
   )
 }
@@ -68,6 +84,12 @@ function toView(group: ApiGroup): GroupView {
     course: group.course,
     description: group.description,
     location: group.location.name as StudyLocation,
+    ...(group.roomSpot ? { roomSpot: group.roomSpot } : {}),
+    ...(typeof group.floor === 'string' &&
+    typeof group.pinX === 'number' &&
+    typeof group.pinY === 'number'
+      ? { floor: group.floor, pinX: group.pinX, pinY: group.pinY }
+      : {}),
     startsAt: group.startsAt,
     endsAt: group.endsAt,
     capacity: group.capacity,
@@ -116,6 +138,8 @@ function formFields(fields: unknown): GroupFieldErrors | undefined {
         'course',
         'description',
         'location',
+        'roomSpot',
+        'floor',
         'startsAt',
         'endsAt',
         'capacity',
@@ -168,6 +192,7 @@ export function createGroupApiService(
   async function oneGroup(path: string, init?: RequestInit): Promise<GroupView> {
     const body = await call(path, init)
     if (!isApiGroup(body)) throw new GroupError('groups_unavailable', UNAVAILABLE)
+    if (init?.method && init.method !== 'GET') notifyGroupsChanged()
     return toView(body)
   }
 
@@ -248,6 +273,11 @@ export function createGroupApiService(
           course: input.course,
           description: input.description,
           locationId: id,
+          roomSpot: input.roomSpot,
+          // The API takes a floor only together with a pin.
+          ...(input.floor !== undefined && input.pinX !== undefined && input.pinY !== undefined
+            ? { floor: input.floor, pinX: input.pinX, pinY: input.pinY }
+            : {}),
           startsAt: input.startsAt,
           endsAt: input.endsAt,
           capacity: input.capacity,
@@ -271,7 +301,6 @@ export function createGroupApiService(
       return oneGroup(`${groupPath(id)}/cancel`, post())
     },
 
-    // Task 4 endpoints. Until they exist, these report "not available yet".
     async joinGroup(id: string) {
       return oneGroup(`${groupPath(id)}/join`, post())
     },

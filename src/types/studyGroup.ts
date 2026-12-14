@@ -26,6 +26,13 @@ export interface StudyGroup {
   organizerId: string
   organizerName: string
   memberIds: string[]
+  // Optional indoor placement. A spot description works anywhere; a floor and a pin on the plan
+  // only work in buildings with a floor plan (src/services/floorPlans.ts). Pin coordinates are
+  // percentages of the plan area. Like the building, they stay fixed after creation.
+  roomSpot?: string
+  floor?: string
+  pinX?: number
+  pinY?: number
 }
 
 export type NewStudyGroup = Pick<
@@ -38,6 +45,10 @@ export type NewStudyGroup = Pick<
   | 'endsAt'
   | 'capacity'
   | 'markerType'
+  | 'roomSpot'
+  | 'floor'
+  | 'pinX'
+  | 'pinY'
 >
 
 export type GroupEdits = Pick<

@@ -9,8 +9,8 @@ import type { RoutePath } from '../routing/routes'
 import { validateEmail } from '../services/accountValidation'
 
 export default function ForgotPasswordPage({ returnTo }: { returnTo: RoutePath }) {
-  const { pendingEmail, requestPasswordRecovery } = useAuth()
-  const [email, setEmail] = useState(pendingEmail)
+  const { requestPasswordRecovery } = useAuth()
+  const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState('')
   const [failed, setFailed] = useState(false)

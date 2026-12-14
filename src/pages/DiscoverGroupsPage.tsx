@@ -6,9 +6,11 @@ import GroupDayChips from '../components/groups/GroupDayChips'
 import { locationLabel } from '../components/groups/GroupLocation'
 import MarkerGuide from '../components/groups/GroupMarker'
 import GroupResults from '../components/groups/GroupResults'
-import GroupTimeline from '../components/groups/GroupTimeline'
+import MapTimeBar from '../components/groups/MapTimeBar'
 import { useGroupResults } from '../hooks/useGroupResults'
 import { useLocations } from '../hooks/useLocations'
+import { useTimeBar } from '../hooks/useTimeBar'
+import { hasFloorPlan } from '../services/floorPlans'
 import { groupsSource } from '../services/locationService'
 import { EMPTY_GROUP_FILTERS, type GroupFilters } from '../types/groupDiscovery'
 
@@ -23,9 +25,17 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
   const sheetClose = useRef<HTMLButtonElement>(null)
   const filterDrawer = useRef<HTMLDetailsElement>(null)
   const [filters, setFilters] = useState<GroupFilters>(EMPTY_GROUP_FILTERS)
-  const result = useGroupResults('discover', filters)
   const locationNames = useLocations().locations.map((place) => place.name)
-  const locationGroups = result.groups.filter((group) => group.location === selectedLocation)
+  // Map mode loads every upcoming group, then the time bar narrows it to one day (the list) and
+  // one time (the map). The time bar replaces the date filter there.
+  const result = useGroupResults('discover', mapMode ? { ...filters, date: '' } : filters)
+  const time = useTimeBar(result.groups)
+  const { jumpTo } = time
+  const pendingJump = useRef(mapMode ? (initial.get('group') ?? '') : '')
+  const mapGroups = time.dayGroups.filter(time.onMap)
+  const listResult = mapMode ? { ...result, groups: time.dayGroups } : result
+  const shownGroups = mapMode ? mapGroups : result.groups
+  const locationGroups = shownGroups.filter((group) => group.location === selectedLocation)
   const activeGroup =
     locationGroups.find((group) => group.id === selectedGroup) ??
     (locationGroups.length === 1 ? locationGroups[0] : undefined)
@@ -36,6 +46,12 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
   useEffect(() => {
     if (mapMode && (selectedLocation || selectedGroup)) sheetClose.current?.focus()
   }, [mapMode, selectedLocation, selectedGroup])
+  useEffect(() => {
+    const group = result.groups.find((entry) => entry.id === pendingJump.current)
+    if (!group) return
+    pendingJump.current = ''
+    jumpTo(group)
+  }, [result.groups, jumpTo])
   function closeSelection() {
     const location = selectedLocation
     selectLocation('')
@@ -164,15 +180,17 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
               ))}
             </select>
           </div>
-          <div className="hh-field">
-            <label htmlFor="group-date">Meeting date (UConn)</label>
-            <input
-              id="group-date"
-              type="date"
-              value={filters.date}
-              onChange={(event) => setFilters({ ...filters, date: event.target.value })}
-            />
-          </div>
+          {!mapMode && (
+            <div className="hh-field">
+              <label htmlFor="group-date">Meeting date (UConn)</label>
+              <input
+                id="group-date"
+                type="date"
+                value={filters.date}
+                onChange={(event) => setFilters({ ...filters, date: event.target.value })}
+              />
+            </div>
+          )}
           <div className="hh-field">
             <label htmlFor="group-time">Time of day (UConn)</label>
             <select
@@ -218,8 +236,18 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
           {showMapList ? 'Show map' : 'Show list'}
         </button>
       )}
-      <GroupDayChips date={filters.date} onChange={(date) => setFilters({ ...filters, date })} />
-      {mapMode && <GroupTimeline groups={result.groups} date={filters.date} />}
+      {mapMode ? (
+        <MapTimeBar
+          groups={result.groups}
+          {...time.bar}
+          onDay={(day) => {
+            time.bar.onDay(day)
+            setSelectedGroup('')
+          }}
+        />
+      ) : (
+        <GroupDayChips date={filters.date} onChange={(date) => setFilters({ ...filters, date })} />
+      )}
       <div
         className={
           mapMode ? `hh-map-page-layout ${showMapList ? 'hh-show-list' : ''}` : 'hh-home-results'
@@ -243,14 +271,14 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
                   : 'Load sample groups'}
               </button>
             )}
-            <a href="#/my-groups">My groups</a>
           </div>
 
           <GroupResults
-            result={result}
+            result={listResult}
             onShowMap={
               mapMode
                 ? (group) => {
+                    jumpTo(group)
                     setSelectedLocation(group.location)
                     setSelectedGroup(group.id)
                     setShowMapList(false)
@@ -262,17 +290,12 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
         <aside className="hh-map-column">
           <div className="hh-map-stage">
             <CampusMap
-              groups={result.groups}
-              now={Date.now()}
+              groups={shownGroups}
+              now={mapMode ? time.at : Date.now()}
               selectedLocation={selectedLocation}
               onSelectLocation={selectLocation}
               compact={!mapMode}
             />
-            {mapMode && (
-              <a className="hh-button hh-map-create" href="#/groups/new">
-                + Create Group
-              </a>
-            )}
             {mapMode && <MarkerGuide compact />}
             {mapMode && selectedLocation && (
               <section
@@ -308,7 +331,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
                 ) : (
                   <div className="hh-building-picker">
                     <p>
-                      {locationGroups.length} groups at this building. Choose one to see details.
+                      {locationGroups.length} groups here at this time. Choose one to see details.
                     </p>
                     {locationGroups.map((group) => (
                       <button
@@ -320,8 +343,18 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
                         <span>{group.availableSpots} open</span>
                       </button>
                     ))}
-                    {!locationGroups.length && <p>No matching upcoming groups here.</p>}
+                    {!locationGroups.length && (
+                      <p>No groups here at this time. Move the time bar to see later groups.</p>
+                    )}
                   </div>
+                )}
+                {hasFloorPlan(selectedLocation) && (
+                  <a
+                    className="hh-button hh-button-secondary hh-floor-link"
+                    href={`#/indoor?building=${encodeURIComponent(selectedLocation)}${time.day === time.bar.today ? '' : `&date=${time.day}`}`}
+                  >
+                    Open floor plans
+                  </a>
                 )}
               </section>
             )}
@@ -356,20 +389,7 @@ export default function DiscoverGroupsPage({ mapMode = false }: { mapMode?: bool
           )}
         </aside>
       </div>
-      {!mapMode && (
-        <>
-          <MarkerGuide />
-          <section className="hh-create-callout">
-            <div>
-              <h2>Nobody studying your course yet?</h2>
-              <p>Pick a spot, set a time, and let classmates find you.</p>
-            </div>
-            <a className="hh-button" href="#/groups/new">
-              Create Group
-            </a>
-          </section>
-        </>
-      )}
+      {!mapMode && <MarkerGuide />}
     </>
   )
 }

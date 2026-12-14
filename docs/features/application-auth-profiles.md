@@ -37,13 +37,13 @@ Missing server auth configuration fails closed while keeping `/api/health` publi
 1. Sign up with an exact `@uconn.edu` address and a password of at least ten
    characters. Passwords go only to Supabase Auth. Profile fields become a
    whitelisted metadata draft, not a completed database profile.
-2. If confirmation is needed, follow the real link delivered by Supabase. The verification
-   screen can resend confirmation; there is no local code-verification shortcut.
-3. PKCE uses the browser's stored verifier. Open the link in the browser where
-   signup started. If another browser confirmed the email, sign in normally.
-4. The callback `/?auth_callback=1` receives a code query parameter. The client
-   removes callback material from history, exchanges the code once, and resumes
-   the hash router. Invalid or expired links show a safe error.
+2. There is no email confirmation (decided 2026-12-03). With Confirm email off in
+   Supabase, a successful signup signs the student in. Only the `@uconn.edu` domain
+   is checked, by the form and by the API. This does not prove the student owns
+   the address.
+3. An existing account gets "already exists. Sign in instead."
+4. The callback `/?auth_callback=...` is used by password reset. The client removes
+   callback material from history and exchanges the code once.
 5. Supabase handles session persistence, refresh, and cross-tab auth events.
    Sign-out targets this browser session; other devices are unaffected.
 
@@ -51,30 +51,6 @@ Protected routes and internal-only `returnTo` validation remain. Confirmation in
 the same tab preserves the requested destination; another tab can fall back to
 Discover. Browser guards are UI behavior; the backend authorizes each request.
 Local demo storage is never promoted into real identities.
-
-## Duplicate signup and confirmation resend
-
-Supabase can return an obfuscated success response for an existing confirmed
-email, or an explicit duplicate error depending on project settings. The app
-normalizes both to the same result as a new signup. It never inspects identities
-or queries whether an account exists. Empty identities do not trigger a
-duplicate-specific message. The post-signup page says "New accounts require
-email confirmation before sign-in" and puts clickable Sign in and Reset password
-buttons before the resend form. It does not claim account creation or email delivery.
-
-The normal sign-in page shows Forgot password?, not a permanent resend link.
-Confirmation resend is available only after a signup submission or a Supabase
-`email_not_confirmed` sign-in error, and only for that context's email. Directly
-opening `#/verify` without context asks the user to sign up or try signing in.
-Refreshing clears this temporary context; an unconfirmed user can sign in again
-to recover the confirmation option.
-
-Signup and resend share a 60-second cooldown per normalized email in memory.
-Recovery requests have their own cooldown. Reservation happens before the SDK
-call to prevent concurrent submissions. Navigating between screens does not
-reset it; a full reload resets the UI timer, but Supabase's server rate limits
-still apply. Provider failures and rate limits remain visible without exposing
-missing-account or already-confirmed details.
 
 ## Forgot password and recovery
 
@@ -122,8 +98,7 @@ Production group APIs remain a separate feature.
 ## Backend authorization
 
 All `/api` routes except `GET /api/health` require a bearer access token.
-Supabase `auth.getUser(token)` verifies it and retrieves current email confirmation
-state. Future routes must use `res.locals.auth.userId`, never a body-supplied actor.
+Supabase `auth.getUser(token)` verifies it. Future routes must use `res.locals.auth.userId`, never a body-supplied actor.
 `GET /api/auth/session` returns `{ "authenticated": true }` without requiring a
 database profile. It does not expose account identifiers.
 
@@ -131,7 +106,6 @@ database profile. It does not expose account identifiers.
 | --- | --- | --- |
 | 401 | `unauthenticated` | Missing, malformed, invalid, expired, or anonymous identity |
 | 403 | `email_domain_not_allowed` | Email is not exactly `@uconn.edu` |
-| 403 | `email_not_verified` | Email is not confirmed |
 | 503 | `auth_unavailable` | Missing server config, Auth outage, or rate limit |
 
 Profiles use `GET /api/profile` and `PATCH /api/profile`. GET returns only the
@@ -152,7 +126,7 @@ per request, and refuses redirects. App tables remain behind Express and RLS.
 
 No hosted settings were changed by this feature.
 
-- Keep Email auth, signup, and Confirm email enabled. Align the password minimum
+- Keep Email auth and signup enabled. Turn Confirm email off. Align the password minimum
   with the UI's ten-character minimum.
 - Set Site URL to the intended production frontend origin when ready.
 - Allow exact callbacks: `http://localhost:5173/?auth_callback=1`,
@@ -165,8 +139,8 @@ No hosted settings were changed by this feature.
   intact for the PKCE flow (normally `{{ .ConfirmationURL }}`). Do not replace
   them with direct hash links to the reset page. Hosted password policies can be
   stricter than the UI; their errors remain visible. No setting is changed here.
-- Configure production SMTP and a verified sender for delivery beyond project
-  team addresses. Verify inbox and spam delivery with a UConn address.
+- Password reset still needs email. Supabase's built-in sender only reaches project
+  team addresses, so resets do not work for students without a working SMTP sender.
 - Ask the database owner to implement and enable a Before User Created hook
   allowing only the exact `uconn.edu` domain. Frontend validation and API rejection
   do not stop direct calls to Supabase signup. No hook migration is included
@@ -190,11 +164,9 @@ left to the account owner.
 
 Additional manual checks for the auth UX changes (use test UConn accounts):
 
-1. Submit signup with a new address and an existing verified address. Both must
-   show neutral guidance; no account-existence lookup or guaranteed delivery claim.
-2. Confirm normal Sign in has Forgot password? and no resend link. Attempt an
-   unconfirmed sign-in, then verify contextual resend, countdown, expiry of the
-   countdown, server rate-limit feedback, and successful confirmation.
+1. Submit signup with a new address (signed in, then Edit Profile) and an existing
+   one (told to sign in).
+2. Confirm a non-UConn address is refused.
 3. Request recovery for an existing and a nonexistent eligible address. Verify
    the same conditional response; check real inbox/spam delivery for the former.
 4. Follow a fresh recovery link in the requesting browser. Verify reset appears

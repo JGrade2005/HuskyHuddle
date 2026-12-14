@@ -40,7 +40,6 @@ export default function ProfileGroups() {
       <p className="hh-hint">
         Cancelled and expired groups stay here so members can check what happened.
       </p>
-      <a href="#/my-groups">View all My groups</a>
     </section>
   )
 }

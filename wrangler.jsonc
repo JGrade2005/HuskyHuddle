@@ -1,0 +1,32 @@
+// Cloudflare Workers config: one Worker serves the React build (dist/) and the Express API.
+// Requests to /api/* run server/src/worker.ts; everything else is a static file or index.html.
+// Setup steps: docs/deployment/CLOUDFLARE.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "husky-huddle",
+  "main": "server/src/worker.ts",
+  // Must not be newer than the runtime bundled with the pinned Wrangler version.
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // husky-huddle-db: Supabase Session pooler (IPv4), caching disabled. Setup in the docs.
+      "id": "ea2a4aeb5d254abc92be7d306eefb0ae",
+      // Used by `wrangler dev`: the local Supabase database from `npm run db:start` (port 55322).
+      "localConnectionString": "postgresql://postgres:postgres@127.0.0.1:55322/postgres"
+    }
+  ],
+  // Public values only. The publishable key ships in the frontend bundle anyway. Secret values
+  // (none needed yet) belong in Worker secrets, never here. CLIENT_ORIGIN is not needed because the
+  // site and the API share one origin.
+  "vars": {
+    "SUPABASE_URL": "https://gpuoriwruxtmkzsdvczw.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_O_lFpGj5AjoXG5-QNFWruw_2zecYyC8"
+  }
+}

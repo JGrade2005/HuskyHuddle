@@ -53,6 +53,16 @@ When working outside Python, briefly note any concept that differs meaningfully 
 - CI (GitHub Actions) runs these checks on every push and pull request to `dev` and `main`
 - **Never merge, or recommend merging, a pull request into `main` while its CI check is failing.** This is a team rule because GitHub cannot enforce it on our current plan
 - Avoid merging failing pull requests into `dev`; if one is merged, fix `dev` before it goes into `main`
+- Commit messages are one short line, with no `Co-Authored-By` or other AI attribution trailers
+
+## Hosting (Cloudflare Workers)
+Setup and remaining steps: `docs/deployment/CLOUDFLARE.md`.
+- One Worker serves the React build (`dist/`) and the Express API. `wrangler.jsonc` sends only `/api/*` to `server/src/worker.ts`
+- `server/src/worker.ts` is the Workers entry and `server/src/index.ts` is the Node entry. When you change how `createApp` is set up, update both
+- On Workers the database goes through Hyperdrive, with a new `pg` pool per request. Do not use `database.ts`, the CA file, or file system reads in Worker code
+- Never put secrets (`sb_secret_` keys, database passwords, `DATABASE_URL`) in `wrangler.jsonc`. Use Worker secrets, or `.dev.vars` locally
+- After changing `server/` or `wrangler.jsonc`, also run `npx wrangler deploy --dry-run`
+- `compatibility_date` must not be newer than the runtime in the pinned Wrangler version. Raise both together
 
 ## Response Format
 1. **Approach** – 1–3 sentences

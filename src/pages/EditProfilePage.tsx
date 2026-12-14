@@ -4,12 +4,12 @@ import ProfileCard from '../components/profile/ProfileCard'
 import ProfileGroups from '../components/profile/ProfileGroups'
 import Field from '../components/ui/Field'
 import Notice from '../components/ui/Notice'
-import { navigate } from '../routing/routes'
+import { navigate, type RoutePath } from '../routing/routes'
 import { hasErrors, validateProfileEdits } from '../services/accountValidation'
 import { ProfileApiError } from '../services/profiles'
 import type { ProfileEdits } from '../types/user'
 
-export default function EditProfilePage() {
+export default function EditProfilePage({ returnTo }: { returnTo: RoutePath }) {
   const {
     user,
     profile,
@@ -58,6 +58,11 @@ export default function EditProfilePage() {
     setFeedback('')
     try {
       await updateProfile(draft)
+      // A new student was sent here first, so continue to the page they wanted.
+      if (profileStatus === 'missing') {
+        navigate(returnTo, true)
+        return
+      }
       setDraft((current) => ({
         ...current,
         displayName: current.displayName.trim(),
@@ -174,7 +179,7 @@ export default function EditProfilePage() {
         </form>
         <aside className="hh-profile-sidebar">
           <ProfileCard profile={draft} />
-          <ProfileGroups />
+          {profileStatus !== 'missing' && <ProfileGroups />}
         </aside>
       </div>
     </>

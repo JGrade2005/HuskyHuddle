@@ -12,6 +12,7 @@ import {
   GroupError,
   groupStatus,
   matchesGroupFilters,
+  seatSavedGroups,
 } from './localGroupStore'
 import { groupsSource } from './locationService'
 
@@ -48,6 +49,10 @@ function toView(
     topic: group.topic,
     description: group.description,
     location: group.location,
+    roomSpot: group.roomSpot,
+    floor: group.floor,
+    pinX: group.pinX,
+    pinY: group.pinY,
     startsAt: group.startsAt,
     endsAt: group.endsAt,
     capacity: group.capacity,
@@ -75,13 +80,12 @@ async function context() {
     )
   const adapter = await getAuthAdapter()
   const viewer = await adapter.restoreSession()
-  if (!viewer)
-    throw new GroupError('unauthenticated', 'Sign in with your verified UConn account first.')
+  if (!viewer) throw new GroupError('unauthenticated', 'Sign in with your UConn account first.')
   // Fixture names are presentation only; all acting identities come from Supabase.
   const accounts = [...SAMPLE_ACCOUNTS, viewer]
   const store = createLocalGroupStore({
     storage: {
-      getItem: (key) => localStorage.getItem(key),
+      getItem: (key) => seatSavedGroups(localStorage.getItem(key)),
       setItem: (key, value) => localStorage.setItem(key, value),
     },
     key: GROUP_STORAGE_KEY,

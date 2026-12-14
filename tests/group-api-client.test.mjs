@@ -103,7 +103,7 @@ test('listGroups sends API filters and returns GroupView objects with location n
   })
   assert.equal(groups[0].location, 'Student Union')
   assert.equal(groups[0].availableSpots, 4)
-  assert.equal('roomSpot' in groups[0], false)
+  assert.equal(groups[0].roomSpot, 'Food Court')
 
   await service.listGroups()
   assert.equal(calls[1].path, '/api/groups')
@@ -256,7 +256,7 @@ test('server rule errors keep their code and readable message', async () => {
   })
 })
 
-test('join and leave report "not available" until the Task 4 endpoints exist', async () => {
+test('membership requests distinguish a missing endpoint from a hidden group', async () => {
   const missing = fakeServer(() => [
     404,
     { error: { code: 'not_found', message: 'This route does not exist.' } },
@@ -275,9 +275,49 @@ test('join and leave report "not available" until the Task 4 endpoints exist', a
   ])
   await assert.rejects(hidden.service.joinGroup('g1'), { code: 'not_found' })
 
-  // Once Task 4 adds the endpoints, the same calls work without frontend changes.
+  // A successful endpoint returns the updated shared group.
   const ready = fakeServer(() => [200, apiGroup({ memberCount: 3 })])
   assert.equal((await ready.service.joinGroup('g1')).memberCount, 3)
+})
+
+test('API client rejects incomplete and invalid indoor coordinates', async () => {
+  for (const placement of [
+    { floor: '1' },
+    { floor: '1', pinX: -1, pinY: 50 },
+    { floor: '1', pinX: 50, pinY: 101 },
+    { pinX: 50, pinY: 50 },
+    { floor: 1, pinX: 50, pinY: 50 },
+  ]) {
+    const { service } = fakeServer(() => [200, apiGroup(placement)])
+    await assert.rejects(service.getGroupById('g1'), { code: 'groups_unavailable' })
+  }
+})
+
+test('successful writes notify mounted views; failed writes do not', async () => {
+  const previous = globalThis.window
+  const target = new EventTarget()
+  let changes = 0
+  target.addEventListener('husky-huddle:groups-changed', () => {
+    changes++
+  })
+  globalThis.window = target
+  try {
+    const ready = fakeServer(() => [200, apiGroup()])
+    await ready.service.joinGroup('g1')
+    await ready.service.leaveGroup('g1')
+    await ready.service.updateGroup('g1', { title: 'Updated' })
+    await ready.service.cancelGroup('g1')
+    assert.equal(changes, 4)
+    const full = fakeServer(() => [
+      409,
+      { error: { code: 'group_full', message: 'No spots left.' } },
+    ])
+    await assert.rejects(full.service.joinGroup('g1'), { code: 'group_full' })
+    assert.equal(changes, 4)
+  } finally {
+    if (previous === undefined) delete globalThis.window
+    else globalThis.window = previous
+  }
 })
 
 test('network, sign-in, and malformed responses become GroupErrors', async () => {
