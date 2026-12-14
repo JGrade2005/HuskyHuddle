@@ -93,6 +93,10 @@ test('two browser sessions share groups, membership, map pins and organizer chan
     ).toBeVisible()
     // Rejoin so cancellation history can be checked from a separate account.
     await member.page.getByRole('button', { name: `Join ${title}`, exact: true }).click()
+    // Wait for the save. The map loads once, then refreshes only every 30 seconds.
+    await expect(
+      member.page.getByRole('button', { name: `Leave ${title}`, exact: true }),
+    ).toBeVisible()
 
     await host.page.goto(`${app.base}/#/map`)
     await expect(
