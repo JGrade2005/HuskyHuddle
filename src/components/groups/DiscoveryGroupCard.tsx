@@ -1,7 +1,7 @@
 import type { GroupView } from '../../types/groupDiscovery'
 import CancelGroupDialog from './CancelGroupDialog'
 import CapacityIndicator from './CapacityIndicator'
-import GroupLocation from './GroupLocation'
+import GroupLocation, { GroupSpot } from './GroupLocation'
 import { MarkerBadge, MarkerGlyph } from './GroupMarker'
 import GroupMeetingTime from './GroupMeetingTime'
 import MembershipAction from './MembershipAction'
@@ -77,6 +77,7 @@ export default function DiscoveryGroupCard({
                 <dt>Where</dt>
                 <dd>
                   <GroupLocation location={group.location} />
+                  <GroupSpot group={group} />
                 </dd>
               </div>
               <div className="hh-map-card-row">

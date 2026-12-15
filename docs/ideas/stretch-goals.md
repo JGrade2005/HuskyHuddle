@@ -28,6 +28,15 @@ These ideas are not covered by the current MVP or the Stretch Goals in `TODO.md`
 - **Group resources:** Attach an agenda, shared notes, or links to a group.
 - **Attendance and feedback:** Let members confirm attendance and give quick feedback to reduce no-shows. Needs careful design so ratings cannot be used to harass students.
 
+## Hosting
+
+- **Co-hosts and organizer transfer:** Let a group have more than one host, so the meetup does not depend on one person.
+  - **Today:** each group has exactly one organizer (`organizer_id` on `study_groups`). Other people are plain members, only the organizer can edit or cancel, and `mvp.md` states "The MVP has no organizer transfer flow". If the organizer cannot attend, the only option is to cancel.
+  - **Co-hosts:** the organizer promotes members to co-host. Co-hosts can edit and cancel the group. Decide whether they can also promote others or remove members.
+  - **Transfer:** the organizer hands the group to a co-host or member, so it survives the organizer leaving or deleting their account (today the group is deleted with the account).
+  - **Changes needed:** a `role` column on `memberships` (`member` or `co_host`) in a new migration; `update_study_group` and `cancel_study_group` accept co-hosts; new organizer-only actions to promote, demote, and transfer; a `viewer.isCoHost` flag and co-host badges in the roster; Edit and Cancel shown to co-hosts; permission tests at the database, API, and browser level.
+  - **Open questions:** should co-hosts count toward capacity like other members (they would, as members)? What happens to co-hosts when the group is cancelled? Is transfer allowed after a meeting starts?
+
 ## Safety and Privacy (consider for the MVP)
 
 - **Report and block (priority):** Let students report inappropriate groups or users and block individuals. Once real students meet each other, a public app should not launch without this. Needs a moderation owner and a review process.

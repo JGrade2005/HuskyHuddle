@@ -60,10 +60,12 @@ with day as (
 )
 insert into public.study_groups (
   id, marker_type, title, course, description, location_id, room_spot,
+  floor_code, pin_x, pin_y, table_code,
   starts_at, ends_at, capacity, organizer_id, status, cancelled_at
 )
 select
   g.id, g.marker_type, g.title, g.course, g.description, g.location_id, g.room_spot,
+  g.floor_code, g.pin_x, g.pin_y, g.table_code,
   ((select d from day) + g.starts) at time zone 'America/New_York',
   ((select d from day) + g.starts + g.length) at time zone 'America/New_York',
   g.capacity, g.organizer_id, g.status,
@@ -72,26 +74,29 @@ from (values
   -- Upcoming, with open spots.
   ('a0000000-0000-4000-8000-000000000001'::uuid, 'exam', 'CSE 2050 midterm review (sample)', 'CSE 2050',
    'Going over practice problems for the data structures midterm.', 'homer-babbidge-library',
-   'Level 4, north tables', interval '1 day 18 hours', interval '2 hours', 6,
+   '4-182 A·B, Table 4-4', '4', 96.0, 21.7, '4-4', interval '1 day 18 hours', interval '2 hours', 6,
    '11111111-1111-4111-8111-111111111111'::uuid, 'scheduled'),
   ('a0000000-0000-4000-8000-000000000002'::uuid, 'talk', 'Intro bio study group (sample)', 'BIOL 1107',
-   '', 'student-union', null, interval '2 days 14 hours', interval '90 minutes', 8,
+   '', 'student-union', 'Student Lounges, Table 1-2', '1', 50.3, 54.4, '1-2',
+   interval '2 days 14 hours', interval '90 minutes', 8,
    '22222222-2222-4222-8222-222222222222'::uuid, 'scheduled'),
   -- Upcoming and full (capacity 2, two members): visible with zero open spots.
   ('a0000000-0000-4000-8000-000000000003'::uuid, 'help', 'Finance homework help (sample)', 'FNCE 3101',
-   'Working through problem set 6.', 'student-union', 'Commuter Lounge',
-   interval '1 day 16 hours', interval '1 hour', 2,
+   'Working through problem set 6.', 'student-union', 'Student Lounges, Table 1-1',
+   '1', 35.5, 54.4, '1-1', interval '1 day 16 hours', interval '1 hour', 2,
    '33333333-3333-4333-8333-333333333333'::uuid, 'scheduled'),
   -- Cancelled: hidden from discovery; members still see Cancelled.
   ('a0000000-0000-4000-8000-000000000004'::uuid, 'quiet', 'Quiet study session (sample)', 'PSYC 1100',
-   '', 'homer-babbidge-library', 'Level A quiet floor', interval '3 days 10 hours', interval '2 hours', 4,
+   '', 'homer-babbidge-library', '24-hour study P-169, Table P-11',
+   'P', 78.8, 39.8, 'P-11', interval '3 days 10 hours', interval '2 hours', 4,
    '11111111-1111-4111-8111-111111111111'::uuid, 'cancelled'),
   -- Expired: started yesterday; members still see Expired.
   ('a0000000-0000-4000-8000-000000000005'::uuid, 'quiet', 'Yesterday''s reading group (sample)', 'ENGL 1010',
-   '', 'student-union', null, interval '-1 day 15 hours', interval '1 hour', 5,
+   '', 'student-union', 'Meeting Room, Table 1-5', '1', 66.1, 54.9, '1-5',
+   interval '-1 day 15 hours', interval '1 hour', 5,
    '44444444-4444-4444-8444-444444444444'::uuid, 'scheduled')
 ) as g (id, marker_type, title, course, description, location_id, room_spot,
-        starts, length, capacity, organizer_id, status);
+        floor_code, pin_x, pin_y, table_code, starts, length, capacity, organizer_id, status);
 
 -- Memberships ------------------------------------------------------------------
 

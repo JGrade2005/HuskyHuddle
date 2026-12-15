@@ -26,6 +26,10 @@ export interface GroupView {
   topic?: string
   description: string
   location: StudyLocation
+  roomSpot?: string
+  floor?: string
+  pinX?: number
+  pinY?: number
   startsAt: string
   endsAt: string
   capacity: number

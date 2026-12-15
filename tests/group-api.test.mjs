@@ -487,6 +487,9 @@ const validCreate = () => ({
   startsAt: new Date(Date.now() + 2 * DAY).toISOString(),
   endsAt: new Date(Date.now() + 2 * DAY + 2 * 60 * 60 * 1000).toISOString(),
   capacity: 5,
+  floor: '1',
+  pinX: 12.8,
+  pinY: 34,
 })
 const post = (body) => ['/api/groups', 'a', { method: 'POST', body }]
 const databaseError = (message, detail, code = 'P0001') =>
@@ -504,6 +507,7 @@ test('parseCreateGroup trims text and fills defaults', () => {
     startsAt: body.startsAt,
     endsAt: body.endsAt,
     capacity: 5,
+    pin: { floor: '1', x: 12.8, y: 34, tableCode: '1-11' },
   })
   const full = parseCreateGroup({
     ...body,

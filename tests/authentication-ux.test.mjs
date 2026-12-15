@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createAuthAdapter } from '../src/auth/authAdapter.ts'
-import {
-  AuthActionError,
-  createEmailCooldown,
-  RECOVERY_NOTICE,
-  SIGNUP_NOTICE,
-} from '../src/auth/authFeedback.ts'
+import { AuthActionError, RECOVERY_NOTICE } from '../src/auth/authFeedback.ts'
 import { clearRecovery, rememberRecovery, restoreRecovery } from '../src/auth/recoverySession.ts'
 import { authenticationRedirect } from '../src/routing/routes.ts'
 import { hasErrors, validatePasswordFields } from '../src/services/accountValidation.ts'
@@ -30,35 +25,20 @@ const registration = {
 const redirect = (kind) =>
   `http://localhost:5173/?auth_callback=${kind === 'recovery' ? 'recovery' : '1'}`
 
-test('new, obfuscated duplicate, and explicit duplicate signups have identical public results', async () => {
-  const results = []
-  for (const response of [
-    { data: { user: { id: 'new', identities: [{ id: 'identity' }] } }, error: null },
-    { data: { user: { id: 'fake', identities: [] } }, error: null },
-    {
-      data: {
-        user: {
-          id: 'confirmed-hidden',
-          email_confirmed_at: '2026-12-01T12:00:00Z',
-          identities: [],
-        },
-      },
-      error: null,
-    },
-    { error: { code: 'user_already_exists', message: 'User already registered' } },
-    { error: { code: 'email_exists', message: 'Email exists' } },
-    { error: { message: 'User already registered' } },
-  ]) {
-    const adapter = createAuthAdapter(() => ({ auth: { signUp: async () => response } }), redirect)
-    results.push(await adapter.signUp(registration))
-    assert.equal(adapter.emailCooldown('confirmation', email), 60)
-  }
-  for (const result of results) assert.deepEqual(result, { email })
-  assert.equal(SIGNUP_NOTICE, 'New accounts require email confirmation before sign-in.')
-  assert.doesNotMatch(
-    SIGNUP_NOTICE,
-    /account (?:was |has been )?created|email (?:was |has been )?sent/i,
-  )
+test('signup signs a new student in and points existing accounts to sign in', async () => {
+  const signUp = (response) =>
+    createAuthAdapter(() => ({ auth: { signUp: async () => response } }), redirect).signUp(
+      registration,
+    )
+  assert.deepEqual(await signUp({ data: { session }, error: null }), { email })
+  for (const error of [
+    { code: 'user_already_exists', message: 'User already registered' },
+    { code: 'email_exists', message: 'Email exists' },
+    { message: 'User already registered' },
+  ])
+    await assert.rejects(signUp({ data: {}, error }), /already exists\. Sign in instead/)
+  // No session: confirmation is still on in Supabase, or the account already exists.
+  await assert.rejects(signUp({ data: { session: null }, error: null }), /sign in instead/)
 })
 
 test('unconfirmed sign-in preserves Supabase error code without performing any account lookup', async () => {
@@ -73,32 +53,6 @@ test('unconfirmed sign-in preserves Supabase error code without performing any a
     adapter.signIn({ email, password }),
     (error) => error instanceof AuthActionError && error.code === 'email_not_confirmed',
   )
-})
-
-test('confirmation cooldown spans signup and resend and normalizes case/whitespace', async () => {
-  let now = 100000
-  let sends = 0
-  const adapter = createAuthAdapter(
-    () => ({
-      auth: {
-        signUp: async () => ({ error: null }),
-        resend: async () => {
-          sends++
-          return { error: null }
-        },
-      },
-    }),
-    redirect,
-    () => now,
-  )
-  await adapter.signUp(registration)
-  await assert.rejects(adapter.resendVerification(' Student@UCONN.EDU '), /Wait 60 seconds/)
-  assert.equal(sends, 0)
-  now += 59001
-  assert.equal(adapter.emailCooldown('confirmation', email), 1)
-  now += 999
-  await adapter.resendVerification(email)
-  assert.equal(sends, 1)
 })
 
 test('cooldown reserves before awaiting SDK so concurrent email requests cannot double-send', async () => {
@@ -123,39 +77,6 @@ test('cooldown reserves before awaiting SDK so concurrent email requests cannot 
   assert.equal(sends, 1)
   release()
   await first
-})
-
-test('Supabase resend rate limits retain a cooldown and actionable errors', async () => {
-  const adapter = createAuthAdapter(
-    () => ({
-      auth: {
-        resend: async () => ({
-          error: {
-            code: 'over_email_send_rate_limit',
-            status: 429,
-            message: 'Raw rate limit detail',
-          },
-        }),
-      },
-    }),
-    redirect,
-  )
-  await assert.rejects(adapter.resendVerification(email), /Too many requests/)
-  assert.equal(adapter.emailCooldown('confirmation', email), 60)
-})
-
-test('confirmation results do not reveal missing or already-confirmed accounts', async () => {
-  for (const error of [
-    null,
-    { code: 'user_not_found', message: 'Missing user' },
-    { code: 'email_already_confirmed', message: 'Email already confirmed' },
-  ]) {
-    const adapter = createAuthAdapter(
-      () => ({ auth: { resend: async () => ({ error }) } }),
-      redirect,
-    )
-    assert.equal(await adapter.resendVerification(email), undefined)
-  }
 })
 
 test('recovery uses resetPasswordForEmail and the recovery callback; missing-account responses stay neutral', async () => {
@@ -400,15 +321,6 @@ test('expired or incomplete recovery callbacks remove codes/errors and never cal
   }
 })
 
-test('confirmation and recovery channels use independent cooldowns', () => {
-  let now = 1000
-  const cooldown = createEmailCooldown(() => now)
-  cooldown.start('confirmation', email)
-  assert.equal(cooldown.remaining('recovery', email), 0)
-  now += 60000
-  assert.equal(cooldown.remaining('confirmation', email), 0)
-})
-
 test('PKCE exchange failures give recovery guidance and always remove the temporary listener', async () => {
   await withCallback(
     'http://localhost:5173/?auth_callback=recovery&code=expired-code',
@@ -461,7 +373,7 @@ test('password policy errors allow retry without claiming the recovery session e
   )
 })
 
-test('existing auth UI shows recovery links, contextual resend, and recovery-only password fields', async () => {
+test('existing auth UI shows recovery links and recovery-only password fields', async () => {
   const { createServer } = await import('vite')
   const { createElement } = await import('react')
   const { renderToStaticMarkup } = await import('react-dom/server')
@@ -473,12 +385,9 @@ test('existing auth UI shows recovery links, contextual resend, and recovery-onl
   try {
     const { AuthContext } = await vite.ssrLoadModule('/src/auth/AuthContext.ts')
     const { default: Form } = await vite.ssrLoadModule('/src/components/auth/AuthForm.tsx')
-    const { default: Verification } = await vite.ssrLoadModule('/src/pages/VerificationPage.tsx')
     const { default: Reset } = await vite.ssrLoadModule('/src/pages/ResetPasswordPage.tsx')
     const { default: Forgot } = await vite.ssrLoadModule('/src/pages/ForgotPasswordPage.tsx')
     const base = {
-      pendingEmail: '',
-      confirmationContext: null,
       initializationError: '',
       emailCooldown: () => 0,
       recoveryActive: false,
@@ -500,31 +409,6 @@ test('existing auth UI shows recovery links, contextual resend, and recovery-onl
     assert.match(forgot, /Request password reset/)
     assert.match(forgot, /type="email"/)
     assert.doesNotMatch(forgot, /type="password"/)
-    const unconfirmed = render(
-      Form,
-      { pendingEmail: email, confirmationContext: 'unconfirmed' },
-      signin,
-    )
-    assert.match(unconfirmed, /Resend confirmation email/)
-    assert.doesNotMatch(
-      render(Verification, {}, { returnTo: '/profile' }),
-      /Resend confirmation email/,
-    )
-    const submitted = render(
-      Verification,
-      { pendingEmail: email, confirmationContext: 'signup', emailCooldown: () => 60 },
-      { returnTo: '/profile' },
-    )
-    assert.match(submitted, /New accounts require email confirmation before sign-in\./)
-    assert.match(submitted, /href="#\/sign-in\?returnTo=%2Fprofile">Sign in<\/a>/)
-    assert.match(submitted, /href="#\/forgot-password\?returnTo=%2Fprofile">Reset password<\/a>/)
-    assert.ok(submitted.indexOf('>Sign in</a>') < submitted.indexOf('<form'))
-    assert.doesNotMatch(
-      submitted,
-      /If this address|account (?:was |has been )?created|email (?:was |has been )?sent/i,
-    )
-    assert.match(submitted, /Resend available in 60s/)
-    assert.match(submitted, /readonly=""/i)
     assert.doesNotMatch(render(Reset), /type="password"/)
     const reset = render(Reset, { recoveryActive: true })
     assert.equal((reset.match(/type="password"/g) ?? []).length, 2)

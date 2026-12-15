@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import CancelGroupDialog from '../components/groups/CancelGroupDialog'
 import CapacityIndicator from '../components/groups/CapacityIndicator'
-import GroupLocation from '../components/groups/GroupLocation'
+import GroupLocation, { GroupSpot } from '../components/groups/GroupLocation'
 import { MarkerBadge } from '../components/groups/GroupMarker'
 import GroupMeetingTime from '../components/groups/GroupMeetingTime'
 import MembershipAction from '../components/groups/MembershipAction'
@@ -85,6 +85,7 @@ export default function GroupDetailsPage({
                   <dt>Location</dt>
                   <dd>
                     <GroupLocation location={group.location} />
+                    <GroupSpot group={group} />
                   </dd>
                 </div>
                 <div>

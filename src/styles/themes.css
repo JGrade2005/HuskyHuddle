@@ -1,0 +1,354 @@
+/* Appearance themes. Classic is the default in application.css. Each theme below swaps the colour
+   and pixel-frame tokens, so component styles never need theme-specific rules. Palettes come from
+   the design canvas (resources/ui-demo/source/build-demo.cjs, THEMES) and pass WCAG AA for text.
+   The chosen theme is stored per browser by src/settings/preferences.ts. */
+
+:root[data-hh-theme="warm"] {
+  --hh-paper: #faf6ef;
+  --hh-surface: #fffdf9;
+  --hh-ink: #1e2440;
+  --hh-ink-2: #3e3f55;
+  --hh-muted: #5e5850;
+  --hh-soft-blue: #e9edf8;
+  --hh-line: #e2d7c6;
+  --hh-grid-line: #e3e6f2;
+  --hh-map-bg: #f1ebe0;
+  --hh-orange: #f08c2e;
+  --hh-orange-tint: #fce6cc;
+  --hh-building: #e3dbcc;
+  --hh-room: #f5efe5;
+  --hh-core: #cfc3ae;
+  --hh-shadow-soft: #c4b69e;
+  --hh-building-shadow: #b9a98f;
+  --hh-map-building: #ddd3c1;
+  --hh-water: #bfd8ec;
+  --hh-green: #dce6cc;
+  --hh-floor: #fffcf6;
+  --hh-faint-edge: #a39a8a;
+  --hh-hatch: #e9e1d3;
+  --hh-scrim: #1e244099;
+  --hh-tile-filter: grayscale(1) sepia(0.4) saturate(1.05) contrast(0.9) brightness(1.05);
+}
+
+:root[data-hh-theme="dark"] {
+  color-scheme: dark;
+  --hh-paper: #0e1424;
+  --hh-surface: #151d30;
+  --hh-ink: #e6ecf8;
+  --hh-ink-2: #c3cde2;
+  --hh-muted: #a5b1c9;
+  --hh-blue: #8ea8ff;
+  --hh-on-accent: #151d30;
+  --hh-soft-blue: #1f2c4f;
+  --hh-line: #34405c;
+  --hh-error: #ff8a94;
+  --hh-error-dark: #ffb3b9;
+  --hh-grid-line: #1c2742;
+  --hh-map-bg: #121a2c;
+  --hh-orange: #a3560c;
+  --hh-orange-tint: #3b2a12;
+  --hh-pink: #f27aa5;
+  --hh-pink-tint: #3d1a28;
+  --hh-teal: #4cc9b4;
+  --hh-teal-tint: #123a34;
+  --hh-teal-dark: #5fd6c1;
+  --hh-building: #2a3550;
+  --hh-room: #1b2438;
+  --hh-core: #3a4664;
+  --hh-shadow-soft: #0a0f1c;
+  --hh-building-shadow: #0a0f1c;
+  --hh-map-building: #2c3856;
+  --hh-water: #1d3a5c;
+  --hh-green: #16302a;
+  --hh-floor: #182033;
+  --hh-faint-edge: #6b7895;
+  --hh-hatch: #1a2338;
+  --hh-scrim: #000000a6;
+  --hh-shadow-ink: #04070e;
+  --hh-tile-filter: grayscale(1) invert(0.9) sepia(0.35) hue-rotate(185deg) saturate(2.2)
+    brightness(0.78) contrast(1.05);
+}
+
+:root[data-hh-theme="ultralight"] {
+  --hh-paper: #fff;
+  --hh-ink: #1f2a44;
+  --hh-muted: #5b667e;
+  --hh-soft-blue: #f0f4fd;
+  --hh-line: #e3e8f1;
+  --hh-grid-line: #ebf0fa;
+  --hh-map-bg: #f5f7fc;
+  --hh-orange-tint: #fef4e6;
+  --hh-pink-tint: #fdf0f4;
+  --hh-teal-tint: #eaf7f4;
+  --hh-building: #e8ecf3;
+  --hh-room: #f5f7fc;
+  --hh-core: #d9dfea;
+  --hh-shadow-soft: #d3dae6;
+  --hh-building-shadow: #d3dae6;
+  --hh-map-building: #e1e6ef;
+  --hh-water: #dbe9f8;
+  --hh-green: #e4f1e6;
+  --hh-hatch: #eef1f7;
+  --hh-bw: 1px;
+  --hh-edge: #c3cbda;
+  --hh-shadow-2: 0 1px 3px rgb(24 34 60 / 12%);
+  --hh-shadow-3: 0 1px 3px rgb(24 34 60 / 12%);
+  --hh-shadow-4: 0 1px 3px rgb(24 34 60 / 12%);
+  --hh-shadow-6: 0 2px 6px rgb(24 34 60 / 12%);
+  --hh-tile-filter: grayscale(1) sepia(0.12) hue-rotate(185deg) saturate(1.3) contrast(0.82)
+    brightness(1.1);
+}
+
+:root[data-hh-theme="pastel"] {
+  --hh-paper: #fbf7ff;
+  --hh-ink: #2e2a4a;
+  --hh-ink-2: #4a4566;
+  --hh-muted: #615b7c;
+  --hh-blue: #5651c9;
+  --hh-soft-blue: #ece8fb;
+  --hh-line: #dcd5ee;
+  --hh-grid-line: #ece6f8;
+  --hh-map-bg: #f4effb;
+  --hh-orange: #f6b26b;
+  --hh-orange-tint: #fdecdc;
+  --hh-pink: #c2386f;
+  --hh-pink-tint: #fce4ee;
+  --hh-teal: #1f7f73;
+  --hh-teal-tint: #ddf3ee;
+  --hh-teal-dark: #1d5e56;
+  --hh-building: #e4ddf1;
+  --hh-room: #f4f0fa;
+  --hh-core: #cfc6e3;
+  --hh-shadow-soft: #cfc6e3;
+  --hh-building-shadow: #a99cc6;
+  --hh-map-building: #ddd4ee;
+  --hh-water: #cddff5;
+  --hh-green: #dbeedf;
+  --hh-floor: #fdfbff;
+  --hh-faint-edge: #a99cc6;
+  --hh-hatch: #e6dff3;
+  --hh-scrim: #2e2a4a99;
+  --hh-shadow-ink: #bdb2e0;
+  --hh-tile-filter: grayscale(1) sepia(0.28) hue-rotate(215deg) saturate(1.5) contrast(0.86)
+    brightness(1.08);
+}
+
+/* Map tiles follow the theme. The grid behind them shows while tiles load. */
+.hh-map-canvas .leaflet-tile-pane {
+  filter: var(--hh-tile-filter);
+}
+/* Leaflet's own controls default to white, so they follow the theme too. */
+.hh-map-canvas .leaflet-bar a {
+  background-color: var(--hh-surface);
+  border-bottom-color: var(--hh-line);
+}
+.hh-map-canvas .leaflet-bar a.leaflet-disabled {
+  color: var(--hh-muted);
+  background-color: var(--hh-paper);
+}
+.hh-map-canvas .leaflet-tooltip {
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border-color: var(--hh-edge);
+}
+
+/* Theme picker (Settings page). */
+.hh-theme-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hh-theme-picker legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.hh-theme-picker button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: var(--hh-bw) solid var(--hh-edge);
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  font-size: 13px;
+}
+.hh-theme-picker button[aria-pressed="true"] {
+  color: var(--hh-on-accent);
+  background: var(--hh-ink);
+  font-weight: 600;
+}
+.hh-theme-swatch {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 8px);
+  border: 1px solid currentColor;
+}
+.hh-theme-swatch > span {
+  width: 8px;
+  height: 14px;
+}
+.hh-profile-settings {
+  margin-top: 16px;
+}
+
+/* Settings page */
+.hh-settings {
+  display: grid;
+  gap: 24px;
+  max-width: 820px;
+}
+.hh-settings-section {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.hh-settings-section h2 {
+  margin: 0;
+  font: 600 22px var(--hh-display);
+}
+.hh-settings-section > .hh-hint {
+  margin: 0;
+}
+.hh-map-style-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.hh-map-style-option {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  color: var(--hh-ink);
+  background: var(--hh-surface);
+  border: var(--hh-bw) solid var(--hh-line);
+  cursor: pointer;
+}
+.hh-map-style-option:has(:checked) {
+  border-color: var(--hh-edge);
+  box-shadow: var(--hh-shadow-3);
+}
+.hh-map-style-option:has(:focus-visible) {
+  outline: 3px solid var(--hh-blue);
+  outline-offset: 4px;
+}
+.hh-map-style-option input {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--hh-ink);
+}
+.hh-map-style-option svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--hh-bw) solid var(--hh-edge);
+}
+.hh-map-style-option > span {
+  color: var(--hh-muted);
+  font-size: 13px;
+}
+
+/* Pixel campus map (src/services/pixelMap.ts) and its preview */
+.hh-pixel-map {
+  shape-rendering: crispEdges;
+}
+.hh-px-ground {
+  fill: var(--hh-map-bg);
+}
+.hh-px-green {
+  fill: var(--hh-green);
+}
+.hh-px-water {
+  fill: var(--hh-water);
+}
+.hh-px-road {
+  fill: none;
+  stroke: var(--hh-surface);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  shape-rendering: geometricPrecision;
+}
+.hh-px-major {
+  stroke-width: 14;
+}
+.hh-px-minor {
+  stroke-width: 9;
+}
+.hh-px-service {
+  stroke-width: 6;
+}
+.hh-px-path {
+  stroke-width: 2.5;
+  opacity: 0.85;
+}
+.hh-px-shadow {
+  fill: var(--hh-building-shadow);
+}
+.hh-px-building {
+  fill: var(--hh-map-building);
+}
+.hh-pixel-label {
+  pointer-events: none;
+}
+.hh-pixel-label-text {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  color: var(--hh-ink-2);
+  font: 600 11px var(--hh-font);
+  white-space: nowrap;
+  text-shadow:
+    0 0 3px var(--hh-map-bg),
+    0 0 3px var(--hh-map-bg);
+  transform: translateX(-50%);
+}
+.hh-pixel-label-text.is-water {
+  top: -7px;
+  color: var(--hh-blue);
+  font-style: italic;
+}
+.hh-map-compact .hh-pixel-label {
+  display: none;
+}
+
+/* Street map preview on the Settings page */
+.hh-osm-ground {
+  fill: var(--hh-map-bg);
+}
+.hh-osm-green {
+  fill: var(--hh-green);
+}
+.hh-osm-water {
+  fill: var(--hh-water);
+}
+.hh-osm-road {
+  fill: none;
+  stroke: var(--hh-surface);
+  stroke-width: 3;
+}
+.hh-osm-road.is-major {
+  stroke: var(--hh-orange-tint);
+  stroke-width: 5;
+}
+.hh-osm-building {
+  fill: var(--hh-map-building);
+  stroke: var(--hh-building-shadow);
+  stroke-width: 0.75;
+}
+.hh-map-style-option .hh-px-major {
+  stroke-width: 5;
+}
+.hh-map-style-option .hh-px-path {
+  stroke-width: 1.5;
+}

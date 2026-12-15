@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { GROUP_STORAGE_KEY, groupService } from '../services/groupDiscovery'
+import { GROUPS_CHANGED_EVENT } from '../services/groupEvents'
 import type { GroupFilters, GroupView } from '../types/groupDiscovery'
 import { EMPTY_GROUP_FILTERS } from '../types/groupDiscovery'
 
@@ -11,7 +12,10 @@ export function useGroupResults(
 ) {
   const { user } = useAuth()
   const userId = user?.id
+  const currentUserId = useRef(userId)
+  currentUserId.current = userId
   const [groups, setGroups] = useState<GroupView[]>([])
+  const [loadedUserId, setLoadedUserId] = useState<string>()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null)
@@ -37,6 +41,7 @@ export function useGroupResults(
                 : await groupService.listGroups({ query, location, date, timeOfDay, hasSpots })
         if (mounted.current && currentRequest === request.current) {
           setGroups(result)
+          setLoadedUserId(userId)
           setError('')
         }
       } catch (error) {
@@ -63,6 +68,7 @@ export function useGroupResults(
     setNotice(null)
     void refresh()
     const reload = () => {
+      if (submitting.current) return
       void refresh(true)
     }
     const storage = (event: StorageEvent) => {
@@ -71,24 +77,27 @@ export function useGroupResults(
     const timer = window.setInterval(reload, 30_000)
     window.addEventListener('storage', storage)
     window.addEventListener('focus', reload)
+    window.addEventListener(GROUPS_CHANGED_EVENT, reload)
     return () => {
       mounted.current = false
       request.current++
       window.clearInterval(timer)
       window.removeEventListener('storage', storage)
       window.removeEventListener('focus', reload)
+      window.removeEventListener(GROUPS_CHANGED_EVENT, reload)
     }
   }, [refresh])
 
   async function changeMembership(id: string, action: 'join' | 'leave') {
     if (submitting.current) return
+    const actorId = userId
     submitting.current = true
     setPendingGroupId(id)
     setNotice(null)
     try {
       const updated =
         action === 'join' ? await groupService.joinGroup(id) : await groupService.leaveGroup(id)
-      if (!mounted.current) return
+      if (!mounted.current || currentUserId.current !== actorId) return
       setGroups((current) =>
         current
           .map((group) => (group.id === id ? updated : group))
@@ -103,7 +112,7 @@ export function useGroupResults(
       })
       await latestRefresh.current(true)
     } catch (error) {
-      if (mounted.current) {
+      if (mounted.current && currentUserId.current === actorId) {
         setNotice({
           kind: 'error',
           message:
@@ -149,5 +158,14 @@ export function useGroupResults(
     }
   }
 
-  return { groups, loading, error, notice, pendingGroupId, refresh, changeMembership, loadSamples }
+  return {
+    groups: loadedUserId === userId ? groups : [],
+    loading,
+    error,
+    notice,
+    pendingGroupId,
+    refresh,
+    changeMembership,
+    loadSamples,
+  }
 }

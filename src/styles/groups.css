@@ -14,9 +14,9 @@
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
-  border: 2px solid var(--hh-ink);
+  border: var(--hh-bw) solid var(--hh-edge);
   color: var(--hh-ink);
-  background: white;
+  background: var(--hh-surface);
 }
 .hh-spots-filter {
   display: flex;
@@ -45,11 +45,6 @@
 }
 .hh-groups-heading h2 {
   margin: 0;
-}
-.hh-groups-heading a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 .hh-group-grid {
   display: grid;
@@ -85,8 +80,8 @@
   flex-wrap: wrap;
 }
 .hh-joined-label {
-  background: #d8f0ec;
-  color: #125b52;
+  background: var(--hh-teal-tint);
+  color: var(--hh-teal-dark);
   padding: 4px 8px;
   font-weight: 600;
   font-size: 13px;
@@ -168,7 +163,7 @@
   margin-top: 20px;
 }
 .hh-group-detail {
-  box-shadow: 4px 4px 0 var(--hh-ink);
+  box-shadow: var(--hh-shadow-4);
 }
 .hh-group-detail h2 {
   font-size: 30px;

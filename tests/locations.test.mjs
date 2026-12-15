@@ -159,6 +159,8 @@ test('groupsSource defaults to local and only switches for "api"', () => {
   assert.equal(groupsSource('remote'), 'local')
   assert.equal(groupsSource('api'), 'api')
   assert.equal(groupsSource(' API '), 'api')
+  for (const value of [undefined, '', 'local', 'api', 'remote'])
+    assert.equal(groupsSource(value, true), 'api')
 })
 
 test('service returns valid locations and drops unexpected fields', async () => {

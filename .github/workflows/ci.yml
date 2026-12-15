@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [dev, main]
+    branches: [dev, main, feature/cloudflare-api]
   pull_request:
     branches: [dev, main]
 
@@ -14,6 +14,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  shared-groups:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: husky_huddle_groups_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      GROUP_TEST_DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/husky_huddle_groups_test
+      DATABASE_URL: postgresql://postgres:local_test_only@127.0.0.1:5432/husky_huddle_groups_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run db:prepare-group-tests
+      - run: node --test --test-concurrency=1 tests/*.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -51,6 +83,9 @@ jobs:
 
       - name: Group API tests
         run: npm run test:group-api
+
+      - name: Group API client tests
+        run: npm run test:group-client
 
       - name: Server smoke test
         run: |

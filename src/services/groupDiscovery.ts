@@ -6,12 +6,15 @@ import type { GroupEdits, NewStudyGroup, StudyGroup } from '../types/studyGroup'
 import { STUDY_LOCATIONS } from '../types/studyGroup'
 import type { UserProfile } from '../types/user'
 import { createSampleGroups, SAMPLE_ACCOUNTS } from './demoFixtures'
+import { createGroupApiService } from './groupApi'
 import {
   createLocalGroupStore,
   GroupError,
   groupStatus,
   matchesGroupFilters,
+  seatSavedGroups,
 } from './localGroupStore'
+import { groupsSource } from './locationService'
 
 export const GROUP_STORAGE_KEY = 'husky-huddle.groups.v1'
 
@@ -46,6 +49,10 @@ function toView(
     topic: group.topic,
     description: group.description,
     location: group.location,
+    roomSpot: group.roomSpot,
+    floor: group.floor,
+    pinX: group.pinX,
+    pinY: group.pinY,
     startsAt: group.startsAt,
     endsAt: group.endsAt,
     capacity: group.capacity,
@@ -73,13 +80,12 @@ async function context() {
     )
   const adapter = await getAuthAdapter()
   const viewer = await adapter.restoreSession()
-  if (!viewer)
-    throw new GroupError('unauthenticated', 'Sign in with your verified UConn account first.')
+  if (!viewer) throw new GroupError('unauthenticated', 'Sign in with your UConn account first.')
   // Fixture names are presentation only; all acting identities come from Supabase.
   const accounts = [...SAMPLE_ACCOUNTS, viewer]
   const store = createLocalGroupStore({
     storage: {
-      getItem: (key) => localStorage.getItem(key),
+      getItem: (key) => seatSavedGroups(localStorage.getItem(key)),
       setItem: (key, value) => localStorage.setItem(key, value),
     },
     key: GROUP_STORAGE_KEY,
@@ -91,7 +97,8 @@ async function context() {
 
 const pause = () => new Promise<void>((resolve) => window.setTimeout(resolve, 200))
 
-export const groupService = {
+// Browser-local groups for development (VITE_GROUPS_SOURCE=local, the default).
+const localGroupService = {
   async createGroup(input: NewStudyGroup) {
     const { adapter, store, viewer, accounts } = await context()
     await pause()
@@ -150,6 +157,11 @@ export const groupService = {
     return changeMembership(id, 'leave')
   },
 }
+
+// Pages and hooks use groupService. VITE_GROUPS_SOURCE=api switches it to the Express API
+// (docs/planning/API.md); both implementations share the same methods and GroupView results.
+export const groupService: typeof localGroupService =
+  groupsSource() === 'api' ? createGroupApiService() : localGroupService
 
 async function changeMembership(id: string, action: 'join' | 'leave') {
   const { adapter, store, viewer, accounts } = await context()

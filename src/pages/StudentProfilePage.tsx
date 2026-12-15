@@ -61,10 +61,13 @@ export default function StudentProfilePage() {
           <a className="hh-button" href="#/profile/edit">
             Edit profile
           </a>
+          <p className="hh-hint hh-profile-settings">
+            Theme and map style are in <a href="#/settings">Settings</a>.
+          </p>
         </section>
         <aside className="hh-profile-sidebar">
           {details && <ProfileCard profile={details} />}
-          <ProfileGroups />
+          {profileStatus !== 'missing' && <ProfileGroups />}
         </aside>
       </div>
     </>

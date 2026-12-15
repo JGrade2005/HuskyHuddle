@@ -1,6 +1,15 @@
 import type { GroupFilters } from '../types/groupDiscovery'
 import { isMarkerType, markerTypeOrDefault } from '../types/markerTypes.ts'
 import type { GroupEdits, GroupFieldErrors, NewStudyGroup, StudyGroup } from '../types/studyGroup'
+import {
+  findFreeTable,
+  findLevel,
+  floorPlanFor,
+  placePin,
+  TABLE_TAKEN,
+  tableAt,
+  takenTables,
+} from './floorPlans.ts'
 
 interface StoreOptions {
   storage: Pick<Storage, 'getItem' | 'setItem'>
@@ -45,7 +54,79 @@ export function validateGroupInput(
   if (!Number.isFinite(endsAt)) errors.endsAt = 'Enter a valid meeting end date and time.'
   else if (Number.isFinite(startsAt) && endsAt <= startsAt)
     errors.endsAt = 'The end time must be after the start time.'
+  if (input.roomSpot !== undefined && input.roomSpot.trim().length > 80)
+    errors.roomSpot = 'Keep the spot description to 80 characters.'
+  const plan = floorPlanFor(input.location)
+  if (input.floor !== undefined && !(plan && findLevel(plan, input.floor)))
+    errors.floor = 'Choose a listed floor for this building.'
+  else if (input.pinX !== undefined || input.pinY !== undefined) {
+    if (
+      input.floor === undefined ||
+      typeof input.pinX !== 'number' ||
+      typeof input.pinY !== 'number' ||
+      !Number.isFinite(input.pinX) ||
+      !Number.isFinite(input.pinY)
+    )
+      errors.floor = 'Choose a floor before placing a pin.'
+    else {
+      const { check } = placePin(input.location, input.floor, input.pinX, input.pinY)
+      if (!check.ok) errors.floor = `The pin cannot go there. ${check.reason}`
+    }
+  }
   return errors
+}
+
+// A table holds one group at a time, as in the database.
+function requireFreeTable(input: NewStudyGroup, groups: StudyGroup[]) {
+  if (input.floor === undefined || input.pinX === undefined || input.pinY === undefined) return
+  const table = tableAt(input.location, input.floor, input.pinX, input.pinY)
+  if (!table) return
+  const taken = takenTables(groups, input.location, input.floor, input.startsAt, input.endsAt)
+  if (taken.has(table.code))
+    throw new GroupError('table_taken', TABLE_TAKEN, { floor: TABLE_TAKEN })
+}
+
+// Gives groups saved before tables existed a table, so every group in a building with a floor plan
+// has a pin. Groups already at a table or in open seating, and groups elsewhere, are unchanged.
+function withTables(groups: StudyGroup[]): StudyGroup[] {
+  const seated = (group: StudyGroup) =>
+    group.floor !== undefined &&
+    group.pinX !== undefined &&
+    group.pinY !== undefined &&
+    placePin(group.location, group.floor, group.pinX, group.pinY).check.ok
+  const placed = groups.filter(seated)
+  return groups.map((group) => {
+    if (seated(group)) return group
+    const free = findFreeTable(placed, group.location, group.startsAt, group.endsAt)
+    if (!free) return group
+    const { floor, table } = free
+    const moved = { ...group, floor, pinX: table.x, pinY: table.y, roomSpot: table.spot }
+    placed.push(moved)
+    return moved
+  })
+}
+
+// Applies withTables to saved browser data. Data that is not a list of groups is left for the
+// store to report.
+export function seatSavedGroups(saved: string | null): string | null {
+  try {
+    const groups: unknown = JSON.parse(saved ?? '')
+    return Array.isArray(groups) ? JSON.stringify(withTables(groups as StudyGroup[])) : saved
+  } catch {
+    return saved
+  }
+}
+
+// Copies only the indoor placement fields that were given, trimmed.
+function placement(input: NewStudyGroup): Partial<StudyGroup> {
+  const roomSpot = input.roomSpot?.trim()
+  return {
+    ...(roomSpot ? { roomSpot } : {}),
+    ...(input.floor === undefined ? {} : { floor: input.floor }),
+    ...(input.pinX === undefined || input.pinY === undefined
+      ? {}
+      : { pinX: Math.round(input.pinX * 10) / 10, pinY: Math.round(input.pinY * 10) / 10 }),
+  }
 }
 
 export function groupStatus(group: StudyGroup, now: number) {
@@ -122,7 +203,12 @@ export function createLocalGroupStore({
         group.status === 'scheduled' ||
         group.status === 'cancelled') &&
       (group.courseName === undefined || typeof group.courseName === 'string') &&
-      (group.topic === undefined || typeof group.topic === 'string')
+      (group.topic === undefined || typeof group.topic === 'string') &&
+      (group.roomSpot === undefined || typeof group.roomSpot === 'string') &&
+      (group.floor === undefined || typeof group.floor === 'string') &&
+      (group.pinX === undefined ||
+        (typeof group.pinX === 'number' && Number.isFinite(group.pinX))) &&
+      (group.pinY === undefined || (typeof group.pinY === 'number' && Number.isFinite(group.pinY)))
     )
   }
 
@@ -249,6 +335,7 @@ export function createLocalGroupStore({
         throw new GroupError('profile_required', 'Set a display name before creating a group.')
       requireValidInput(input)
       const groups = read()
+      requireFreeTable(input, groups)
       const group: StudyGroup = {
         id: crypto.randomUUID(),
         title: input.title.trim(),
@@ -259,6 +346,7 @@ export function createLocalGroupStore({
         endsAt: new Date(input.endsAt).toISOString(),
         capacity: input.capacity,
         markerType: markerTypeOrDefault(input.markerType),
+        ...placement(input),
         status: 'scheduled',
         organizerId: organizer.id,
         organizerName: organizer.displayName.trim(),
@@ -316,19 +404,24 @@ export function createLocalGroupStore({
     },
     addSampleGroups(viewerId: string) {
       requireViewer(viewerId)
-      const groups = read()
-      const additions = seedGroups()
-        .filter(
-          (sample) =>
-            !groups.some(
-              (group) =>
-                (group.id === sample.id || group.id.startsWith(`${sample.id}-demo-`)) &&
-                group.organizerId === sample.organizerId &&
-                groupStatus(group, now()) === 'upcoming',
-            ),
-        )
+      const samples = seedGroups()
+      const copyOf = (group: StudyGroup, sample: StudyGroup) =>
+        (group.id === sample.id || group.id.startsWith(`${sample.id}-demo-`)) &&
+        group.organizerId === sample.organizerId &&
+        groupStatus(group, now()) === 'upcoming'
+      // Sample copies saved before samples had floor pins get the sample's placement, so they
+      // show on the floor plans. Only sample organizers' groups are touched.
+      let placed = false
+      const groups = read().map((group) => {
+        const sample = samples.find((entry) => copyOf(group, entry))
+        if (!sample || group.floor !== undefined || sample.floor === undefined) return group
+        placed = true
+        return { ...group, ...placement(sample) }
+      })
+      const additions = samples
+        .filter((sample) => !groups.some((group) => copyOf(group, sample)))
         .map((sample) => ({ ...sample, id: `${sample.id}-demo-${crypto.randomUUID()}` }))
-      if (additions.length) write([...groups, ...additions])
+      if (additions.length || placed) write([...groups, ...additions])
       return additions.length
     },
     listGroups(viewerId: string, filters: GroupFilters) {

@@ -41,6 +41,10 @@ erDiagram
     text description
     text location_id FK
     text room_spot
+    text floor_code
+    float pin_x
+    float pin_y
+    text table_code
     timestamptz starts_at
     timestamptz ends_at
     int capacity
@@ -112,6 +116,10 @@ create table study_groups (
   description   text not null default '' check (char_length(description) <= 500),
   location_id   text not null references study_locations (id),
   room_spot     text check (char_length(room_spot) between 1 and 80),
+  floor_code    text,                    -- with pin_x and pin_y: all set or all null
+  pin_x         double precision check (pin_x between 0 and 100),
+  pin_y         double precision check (pin_y between 0 and 100),
+  table_code    text,                    -- such as '1-5', unique within a building
   starts_at     timestamptz not null,
   ends_at       timestamptz not null,
   capacity      integer not null check (capacity between 2 and 50),
@@ -129,6 +137,7 @@ create table study_groups (
 - **`marker_type`** is the group's type, matching `src/types/markerTypes.ts`: `quiet` (Quiet study), `talk` (Group discussion), `exam` (Exam review), `help` (Homework help). Groups without a type use `quiet`, as the frontend does.
 - **`status` values match the frontend's stored values,** `scheduled` and `cancelled`. Expired is derived, not stored (see Derived values).
 - **`room_spot`** is the optional "spot inside" text, such as "Level 4, north tables" (`LOCATIONS.md`, Decision 1, and the wireframes). Null means no spot was given. The booking status idea (`room_status` in `docs/ideas/room-locations.md`) stays a stretch goal and is not in the MVP schema.
+- **Floor, pin, and table** (2026-12-03) place a group on a floor plan. The API requires a pin on a table in buildings with a floor plan and works out `table_code` from it. The migration gives existing groups there a free table. An exclusion constraint (`btree_gist`) lets a table hold one scheduled group at a time; cancelling frees it. `create_study_group` takes an advisory lock per table first, so simultaneous requests get `table_taken` instead of a deadlock. Table numbers live in `src/services/planTableData.ts` and must never be reused.
 - **Time and building are fixed after creation.** The organizer editor only changes title, course, description, capacity, and marker type (`docs/features/group-organizer-management.md`). The API rejects changes to `starts_at`, `ends_at`, and `location_id`.
 
 - **Times are stored in UTC** (`timestamptz`). The browser shows them in UConn local time (`America/New_York`), as `mvp.md` requires.

@@ -5,6 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Husky Huddle helps UConn students connect and study together." />
     <title>Husky Huddle</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      // Apply the saved appearance theme before the page paints (see src/settings/preferences.ts).
+      try {
+        const theme = localStorage.getItem('husky-huddle-theme')
+        if (theme && theme !== 'classic') document.documentElement.dataset.hhTheme = theme
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
